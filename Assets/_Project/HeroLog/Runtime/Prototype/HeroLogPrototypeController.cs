@@ -42,6 +42,7 @@ namespace HeroLog.Prototype
         private Text targetMarker;
         private Image monsterHealthFill;
         private RectTransform heroAvatar;
+        private Animator heroAnimator;
         private MonsterVisual leftMonster;
         private MonsterVisual rightMonster;
         private RectTransform arrow;
@@ -50,6 +51,7 @@ namespace HeroLog.Prototype
         private float attackPulse;
         private float projectileProgress = 1f;
         private int projectileTargetId;
+        private float heroFacing = 1f;
 
         private void Awake()
         {
@@ -78,12 +80,32 @@ namespace HeroLog.Prototype
                 arrowImage.enabled = true;
             }
 
+            if (result.LastHitMonsterId > 0)
+            {
+                GetMonsterVisual(result.LastHitMonsterId).HitPulse = 1f;
+            }
+
             if (result.DefeatedMonsters > 0)
             {
                 gold += result.DefeatedMonsters * (5 + simulation.Stage * 2);
                 statusText.text = result.StageAdvanced
                     ? $"STAGE {simulation.Stage} OPEN!"
-                    : $"+{result.DefeatedMonsters} SLIME  +GOLD";
+                    : $"SLIME DOWN!  +{result.DefeatedMonsters}  +GOLD";
+            }
+
+            if (result.WasMonsterRespawned(leftMonster.Id))
+            {
+                leftMonster.BeginRespawnReveal();
+            }
+
+            if (result.WasMonsterRespawned(rightMonster.Id))
+            {
+                rightMonster.BeginRespawnReveal();
+            }
+
+            if (result.RespawnedMonsterMask != 0)
+            {
+                statusText.text = "NEW SLIME APPROACHING!";
             }
 
             attackPulse = Mathf.MoveTowards(attackPulse, 0f, Time.deltaTime * 5f);
@@ -99,28 +121,46 @@ namespace HeroLog.Prototype
         {
             BattleMonsterSnapshot leftSnapshot = simulation.LeftMonster;
             BattleMonsterSnapshot rightSnapshot = simulation.RightMonster;
-            BattleMonsterSnapshot target = simulation.CurrentTarget;
 
-            UpdateMonsterVisual(leftMonster, leftSnapshot);
-            UpdateMonsterVisual(rightMonster, rightSnapshot);
+            UpdateMonsterVisual(leftMonster, leftSnapshot, Time.deltaTime);
+            UpdateMonsterVisual(rightMonster, rightSnapshot, Time.deltaTime);
 
-            float facing = target.Side == MonsterSide.Left ? -1f : 1f;
+            if (simulation.HasCurrentTarget)
+            {
+                BattleMonsterSnapshot target = simulation.CurrentTarget;
+                heroFacing = target.Side == MonsterSide.Left ? -1f : 1f;
+                MonsterVisual targetVisual = GetMonsterVisual(target.Id);
+                targetMarker.gameObject.SetActive(true);
+                targetMarker.rectTransform.anchoredPosition = new Vector2(
+                    targetVisual.Root.anchoredPosition.x,
+                    76f);
+                targetMarker.text = target.Side == MonsterSide.Left
+                    ? "◀ TARGET"
+                    : "TARGET ▶";
+                if (heroAnimator != null)
+                {
+                    heroAnimator.speed = 1f;
+                }
+            }
+            else
+            {
+                targetMarker.gameObject.SetActive(false);
+                arrowImage.enabled = false;
+                statusText.text = "REINFORCEMENTS INCOMING...";
+                if (heroAnimator != null)
+                {
+                    heroAnimator.speed = 0f;
+                }
+            }
+
             float heroScale = 1f + attackPulse * 0.05f;
             heroAvatar.localScale = new Vector3(
-                facing * heroScale,
+                heroFacing * heroScale,
                 heroScale,
                 1f);
             heroAvatar.anchoredPosition = new Vector2(
                 0f,
                 -20f + Mathf.Sin(Time.time * 2.4f) * 2f);
-
-            MonsterVisual targetVisual = GetMonsterVisual(target.Id);
-            targetMarker.rectTransform.anchoredPosition = new Vector2(
-                targetVisual.Root.anchoredPosition.x,
-                76f);
-            targetMarker.text = target.Side == MonsterSide.Left
-                ? "◀ TARGET"
-                : "TARGET ▶";
 
             if (projectileProgress >= 1f)
             {
@@ -140,29 +180,95 @@ namespace HeroLog.Prototype
 
         private static void UpdateMonsterVisual(
             MonsterVisual visual,
-            BattleMonsterSnapshot snapshot)
+            BattleMonsterSnapshot snapshot,
+            float deltaTime)
         {
             float direction = snapshot.Side == MonsterSide.Left ? -1f : 1f;
-            float x = direction * (48f + snapshot.NormalizedDistance * 82f);
-            visual.Root.anchoredPosition = new Vector2(x, -18f);
-            visual.Root.localScale = new Vector3(
-                snapshot.Side == MonsterSide.Left ? 1f : -1f,
+            visual.HitPulse = Mathf.MoveTowards(
+                visual.HitPulse,
+                0f,
+                deltaTime * 8f);
+            visual.RespawnReveal = Mathf.MoveTowards(
+                visual.RespawnReveal,
                 1f,
+                deltaTime * 4f);
+
+            float x = direction *
+                (48f + snapshot.NormalizedDistance * 82f);
+            float y = -18f;
+            float scale = 1f;
+            float alpha = 1f;
+            float rotation = 0f;
+
+            if (snapshot.LifecycleState == MonsterLifecycleState.Alive)
+            {
+                x += direction * visual.HitPulse * 10f;
+                scale = Mathf.Lerp(0.55f, 1f, visual.RespawnReveal) *
+                    (1f + visual.HitPulse * 0.08f);
+                alpha = visual.RespawnReveal;
+                visual.Image.color = Color.Lerp(
+                    Color.white,
+                    new Color(1f, 0.45f, 0.4f, 1f),
+                    visual.HitPulse);
+                if (visual.Animator != null)
+                {
+                    visual.Animator.enabled = true;
+                }
+            }
+            else if (
+                snapshot.LifecycleState == MonsterLifecycleState.Defeated)
+            {
+                float progress = snapshot.TransitionProgress;
+                y += progress * 22f;
+                scale = Mathf.Lerp(1f, 0.2f, progress);
+                alpha = 1f - progress;
+                rotation = direction * 28f * progress;
+                visual.Image.color = Color.white;
+                if (visual.Animator != null)
+                {
+                    visual.Animator.enabled = false;
+                }
+            }
+            else
+            {
+                scale = 0.2f;
+                alpha = 0f;
+                visual.Image.color = Color.white;
+                if (visual.Animator != null)
+                {
+                    visual.Animator.enabled = false;
+                }
+            }
+
+            visual.Root.anchoredPosition = new Vector2(x, y);
+            visual.Root.localScale = new Vector3(
+                snapshot.Side == MonsterSide.Left ? scale : -scale,
+                scale,
                 1f);
+            visual.Root.localRotation = Quaternion.Euler(0f, 0f, rotation);
+            visual.CanvasGroup.alpha = alpha;
         }
 
         private void RefreshInterface()
         {
-            BattleMonsterSnapshot target = simulation.CurrentTarget;
-            string sideLabel = target.Side == MonsterSide.Left ? "LEFT" : "RIGHT";
-
             stageText.text = $"MEADOW  ·  STAGE {simulation.Stage}";
             progressText.text =
                 $"WAVE {simulation.KillsInStage + 1}/{simulation.KillsRequiredForStage}" +
                 $"     TOTAL {simulation.TotalKills}";
+            goldText.text = $"GOLD  {gold:N0}";
+
+            if (!simulation.HasCurrentTarget)
+            {
+                monsterHealthText.text = "WAITING FOR RESPAWN";
+                monsterHealthFill.fillAmount = 0f;
+                return;
+            }
+
+            BattleMonsterSnapshot target = simulation.CurrentTarget;
+            string sideLabel = target.Side == MonsterSide.Left ? "LEFT" : "RIGHT";
+
             monsterHealthText.text =
                 $"{sideLabel} TARGET  {target.Health}/{target.MaxHealth}";
-            goldText.text = $"GOLD  {gold:N0}";
             monsterHealthFill.fillAmount = target.HealthRatio;
         }
 
@@ -339,6 +445,7 @@ namespace HeroLog.Prototype
                 heroSprite,
                 new Vector2(122f, 172f),
                 heroAttackAnimatorController);
+            heroAnimator = heroAvatar.GetComponent<Animator>();
 
             arrow = CreateImage(
                 "Arrow",
@@ -415,7 +522,13 @@ namespace HeroLog.Prototype
                 new Vector2(94f, 122f),
                 monsterBounceAnimatorController);
 
-            return new MonsterVisual(side, root);
+            CanvasGroup canvasGroup = root.gameObject.AddComponent<CanvasGroup>();
+            return new MonsterVisual(
+                side,
+                root,
+                root.GetComponent<Image>(),
+                root.GetComponent<Animator>(),
+                canvasGroup);
         }
 
         private void BuildBottomNavigation(RectTransform safeArea)
@@ -586,10 +699,19 @@ namespace HeroLog.Prototype
 
         private sealed class MonsterVisual
         {
-            public MonsterVisual(MonsterSide side, RectTransform root)
+            public MonsterVisual(
+                MonsterSide side,
+                RectTransform root,
+                Image image,
+                Animator animator,
+                CanvasGroup canvasGroup)
             {
                 Side = side;
                 Root = root;
+                Image = image;
+                Animator = animator;
+                CanvasGroup = canvasGroup;
+                RespawnReveal = 1f;
             }
 
             public int Id => Side == MonsterSide.Left ? 1 : 2;
@@ -597,6 +719,29 @@ namespace HeroLog.Prototype
             public MonsterSide Side { get; }
 
             public RectTransform Root { get; }
+
+            public Image Image { get; }
+
+            public Animator Animator { get; }
+
+            public CanvasGroup CanvasGroup { get; }
+
+            public float HitPulse { get; set; }
+
+            public float RespawnReveal { get; set; }
+
+            public void BeginRespawnReveal()
+            {
+                RespawnReveal = 0f;
+                if (Animator == null)
+                {
+                    return;
+                }
+
+                Animator.enabled = true;
+                Animator.Rebind();
+                Animator.Update(0f);
+            }
         }
     }
 }

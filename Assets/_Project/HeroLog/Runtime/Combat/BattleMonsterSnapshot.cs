@@ -7,13 +7,17 @@ namespace HeroLog.Combat
             MonsterSide side,
             float normalizedDistance,
             int health,
-            int maxHealth)
+            int maxHealth,
+            MonsterLifecycleState lifecycleState,
+            float transitionProgress)
         {
             Id = id;
             Side = side;
             NormalizedDistance = normalizedDistance;
             Health = health;
             MaxHealth = maxHealth;
+            LifecycleState = lifecycleState;
+            TransitionProgress = transitionProgress;
         }
 
         public int Id { get; }
@@ -26,6 +30,14 @@ namespace HeroLog.Combat
 
         public int MaxHealth { get; }
 
-        public float HealthRatio => Health / (float)MaxHealth;
+        public MonsterLifecycleState LifecycleState { get; }
+
+        public float TransitionProgress { get; }
+
+        public bool IsTargetable => LifecycleState == MonsterLifecycleState.Alive;
+
+        public float HealthRatio => MaxHealth > 0
+            ? Health / (float)MaxHealth
+            : 0f;
     }
 }
