@@ -20,6 +20,15 @@ namespace HeroLog.Party
         UnknownClass
     }
 
+    public enum AdventurerGrowthStatus
+    {
+        Success,
+        Locked,
+        InsufficientGold,
+        MaximumLevel,
+        UnknownClass
+    }
+
     public readonly struct AdventurerSnapshot
     {
         public AdventurerSnapshot(
@@ -27,6 +36,10 @@ namespace HeroLog.Party
             int purchaseCost,
             int combatPower,
             int attackDamage,
+            int level,
+            int maxHealth,
+            float criticalChance,
+            int levelUpCost,
             bool isUnlocked,
             bool isDeployed)
         {
@@ -34,6 +47,10 @@ namespace HeroLog.Party
             PurchaseCost = purchaseCost;
             CombatPower = combatPower;
             AttackDamage = attackDamage;
+            Level = level;
+            MaxHealth = maxHealth;
+            CriticalChance = criticalChance;
+            LevelUpCost = levelUpCost;
             IsUnlocked = isUnlocked;
             IsDeployed = isDeployed;
         }
@@ -45,6 +62,14 @@ namespace HeroLog.Party
         public int CombatPower { get; }
 
         public int AttackDamage { get; }
+
+        public int Level { get; }
+
+        public int MaxHealth { get; }
+
+        public float CriticalChance { get; }
+
+        public int LevelUpCost { get; }
 
         public bool IsUnlocked { get; }
 
@@ -72,9 +97,31 @@ namespace HeroLog.Party
         public bool Succeeded => Status == AdventurerPurchaseStatus.Success;
     }
 
+    public readonly struct AdventurerGrowthResult
+    {
+        public AdventurerGrowthResult(
+            AdventurerGrowthStatus status,
+            int spentGold,
+            int remainingGold)
+        {
+            Status = status;
+            SpentGold = spentGold;
+            RemainingGold = remainingGold;
+        }
+
+        public AdventurerGrowthStatus Status { get; }
+
+        public int SpentGold { get; }
+
+        public int RemainingGold { get; }
+
+        public bool Succeeded => Status == AdventurerGrowthStatus.Success;
+    }
+
     public sealed class AdventurerParty
     {
         public const int MaximumPartySize = 4;
+        public const int MaximumLevel = 99;
 
         private static readonly AdventurerClass[] UnlockOrder =
         {
@@ -95,8 +142,15 @@ namespace HeroLog.Party
                     new AdventurerState(
                         AdventurerClass.Archer,
                         purchaseCost: 0,
-                        combatPower: 1100,
-                        attackDamage: 11,
+                        baseCombatPower: 1100,
+                        combatPowerPerLevel: 180,
+                        baseAttackDamage: 11,
+                        attackDamagePerLevel: 2,
+                        baseMaxHealth: 90,
+                        maxHealthPerLevel: 12,
+                        baseCriticalChance: 0.08f,
+                        criticalChancePerLevel: 0.005f,
+                        baseLevelUpCost: 40,
                         isUnlocked: true)
                 },
                 {
@@ -104,24 +158,45 @@ namespace HeroLog.Party
                     new AdventurerState(
                         AdventurerClass.Warrior,
                         purchaseCost: 120,
-                        combatPower: 1500,
-                        attackDamage: 9)
+                        baseCombatPower: 1500,
+                        combatPowerPerLevel: 220,
+                        baseAttackDamage: 9,
+                        attackDamagePerLevel: 2,
+                        baseMaxHealth: 150,
+                        maxHealthPerLevel: 22,
+                        baseCriticalChance: 0.03f,
+                        criticalChancePerLevel: 0.0025f,
+                        baseLevelUpCost: 60)
                 },
                 {
                     AdventurerClass.Mage,
                     new AdventurerState(
                         AdventurerClass.Mage,
                         purchaseCost: 360,
-                        combatPower: 2200,
-                        attackDamage: 14)
+                        baseCombatPower: 2200,
+                        combatPowerPerLevel: 300,
+                        baseAttackDamage: 14,
+                        attackDamagePerLevel: 3,
+                        baseMaxHealth: 80,
+                        maxHealthPerLevel: 10,
+                        baseCriticalChance: 0.05f,
+                        criticalChancePerLevel: 0.004f,
+                        baseLevelUpCost: 90)
                 },
                 {
                     AdventurerClass.Rogue,
                     new AdventurerState(
                         AdventurerClass.Rogue,
                         purchaseCost: 720,
-                        combatPower: 3200,
-                        attackDamage: 18)
+                        baseCombatPower: 3200,
+                        combatPowerPerLevel: 400,
+                        baseAttackDamage: 18,
+                        attackDamagePerLevel: 4,
+                        baseMaxHealth: 85,
+                        maxHealthPerLevel: 11,
+                        baseCriticalChance: 0.12f,
+                        criticalChancePerLevel: 0.006f,
+                        baseLevelUpCost: 120)
                 }
             };
         }
@@ -251,19 +326,85 @@ namespace HeroLog.Party
                 availableGold - state.PurchaseCost);
         }
 
+        public AdventurerGrowthResult TryLevelUp(
+            AdventurerClass adventurerClass,
+            int availableGold)
+        {
+            if (availableGold < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(availableGold));
+            }
+
+            if (!states.TryGetValue(
+                adventurerClass,
+                out AdventurerState state))
+            {
+                return new AdventurerGrowthResult(
+                    AdventurerGrowthStatus.UnknownClass,
+                    0,
+                    availableGold);
+            }
+
+            if (!state.IsUnlocked)
+            {
+                return new AdventurerGrowthResult(
+                    AdventurerGrowthStatus.Locked,
+                    0,
+                    availableGold);
+            }
+
+            if (state.Level >= MaximumLevel)
+            {
+                return new AdventurerGrowthResult(
+                    AdventurerGrowthStatus.MaximumLevel,
+                    0,
+                    availableGold);
+            }
+
+            int levelUpCost = state.LevelUpCost;
+            if (availableGold < levelUpCost)
+            {
+                return new AdventurerGrowthResult(
+                    AdventurerGrowthStatus.InsufficientGold,
+                    0,
+                    availableGold);
+            }
+
+            state.LevelUp();
+            return new AdventurerGrowthResult(
+                AdventurerGrowthStatus.Success,
+                levelUpCost,
+                availableGold - levelUpCost);
+        }
+
         private sealed class AdventurerState
         {
             public AdventurerState(
                 AdventurerClass adventurerClass,
                 int purchaseCost,
-                int combatPower,
-                int attackDamage,
+                int baseCombatPower,
+                int combatPowerPerLevel,
+                int baseAttackDamage,
+                int attackDamagePerLevel,
+                int baseMaxHealth,
+                int maxHealthPerLevel,
+                float baseCriticalChance,
+                float criticalChancePerLevel,
+                int baseLevelUpCost,
                 bool isUnlocked = false)
             {
                 Class = adventurerClass;
                 PurchaseCost = purchaseCost;
-                CombatPower = combatPower;
-                AttackDamage = attackDamage;
+                BaseCombatPower = baseCombatPower;
+                CombatPowerPerLevel = combatPowerPerLevel;
+                BaseAttackDamage = baseAttackDamage;
+                AttackDamagePerLevel = attackDamagePerLevel;
+                BaseMaxHealth = baseMaxHealth;
+                MaxHealthPerLevel = maxHealthPerLevel;
+                BaseCriticalChance = baseCriticalChance;
+                CriticalChancePerLevel = criticalChancePerLevel;
+                BaseLevelUpCost = baseLevelUpCost;
+                Level = 1;
                 IsUnlocked = isUnlocked;
                 IsDeployed = isUnlocked;
             }
@@ -272,9 +413,41 @@ namespace HeroLog.Party
 
             public int PurchaseCost { get; }
 
-            public int CombatPower { get; }
+            public int BaseCombatPower { get; }
 
-            public int AttackDamage { get; }
+            public int CombatPowerPerLevel { get; }
+
+            public int BaseAttackDamage { get; }
+
+            public int AttackDamagePerLevel { get; }
+
+            public int BaseMaxHealth { get; }
+
+            public int MaxHealthPerLevel { get; }
+
+            public float BaseCriticalChance { get; }
+
+            public float CriticalChancePerLevel { get; }
+
+            public int BaseLevelUpCost { get; }
+
+            public int Level { get; private set; }
+
+            public int CombatPower =>
+                BaseCombatPower + (Level - 1) * CombatPowerPerLevel;
+
+            public int AttackDamage =>
+                BaseAttackDamage + (Level - 1) * AttackDamagePerLevel;
+
+            public int MaxHealth =>
+                BaseMaxHealth + (Level - 1) * MaxHealthPerLevel;
+
+            public float CriticalChance =>
+                BaseCriticalChance + (Level - 1) * CriticalChancePerLevel;
+
+            public int LevelUpCost =>
+                BaseLevelUpCost +
+                (Level - 1) * (BaseLevelUpCost / 2);
 
             public bool IsUnlocked { get; private set; }
 
@@ -286,6 +459,11 @@ namespace HeroLog.Party
                 IsDeployed = true;
             }
 
+            public void LevelUp()
+            {
+                Level++;
+            }
+
             public AdventurerSnapshot ToSnapshot()
             {
                 return new AdventurerSnapshot(
@@ -293,6 +471,10 @@ namespace HeroLog.Party
                     PurchaseCost,
                     CombatPower,
                     AttackDamage,
+                    Level,
+                    MaxHealth,
+                    CriticalChance,
+                    LevelUpCost,
                     IsUnlocked,
                     IsDeployed);
             }

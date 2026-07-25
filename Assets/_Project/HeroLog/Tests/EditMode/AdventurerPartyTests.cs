@@ -91,5 +91,97 @@ namespace HeroLog.Tests
             Assert.That(result.RemainingGold, Is.EqualTo(500));
             Assert.That(party.UnlockedCount, Is.EqualTo(2));
         }
+
+        [Test]
+        public void NewParty_ArcherHasIndependentGrowthStats()
+        {
+            AdventurerParty party = new AdventurerParty();
+
+            AdventurerSnapshot archer =
+                party.GetSnapshot(AdventurerClass.Archer);
+
+            Assert.That(archer.Level, Is.EqualTo(1));
+            Assert.That(archer.LevelUpCost, Is.EqualTo(40));
+            Assert.That(archer.MaxHealth, Is.EqualTo(90));
+            Assert.That(archer.CriticalChance, Is.EqualTo(0.08f));
+        }
+
+        [Test]
+        public void LevelUpArcher_DeductsGoldAndUpdatesPartyStats()
+        {
+            AdventurerParty party = new AdventurerParty();
+
+            AdventurerGrowthResult result = party.TryLevelUp(
+                AdventurerClass.Archer,
+                50);
+            AdventurerSnapshot archer =
+                party.GetSnapshot(AdventurerClass.Archer);
+
+            Assert.That(result.Succeeded, Is.True);
+            Assert.That(result.SpentGold, Is.EqualTo(40));
+            Assert.That(result.RemainingGold, Is.EqualTo(10));
+            Assert.That(archer.Level, Is.EqualTo(2));
+            Assert.That(archer.CombatPower, Is.EqualTo(1280));
+            Assert.That(archer.AttackDamage, Is.EqualTo(13));
+            Assert.That(archer.MaxHealth, Is.EqualTo(102));
+            Assert.That(archer.LevelUpCost, Is.EqualTo(60));
+            Assert.That(party.TotalCombatPower, Is.EqualTo(1280));
+            Assert.That(party.TotalAttackDamage, Is.EqualTo(13));
+        }
+
+        [Test]
+        public void LevelUpArcher_WithInsufficientGold_DoesNotMutate()
+        {
+            AdventurerParty party = new AdventurerParty();
+
+            AdventurerGrowthResult result = party.TryLevelUp(
+                AdventurerClass.Archer,
+                39);
+
+            Assert.That(
+                result.Status,
+                Is.EqualTo(AdventurerGrowthStatus.InsufficientGold));
+            Assert.That(result.RemainingGold, Is.EqualTo(39));
+            Assert.That(
+                party.GetSnapshot(AdventurerClass.Archer).Level,
+                Is.EqualTo(1));
+            Assert.That(party.TotalCombatPower, Is.EqualTo(1100));
+        }
+
+        [Test]
+        public void LevelUpWarrior_WhileLocked_IsBlocked()
+        {
+            AdventurerParty party = new AdventurerParty();
+
+            AdventurerGrowthResult result = party.TryLevelUp(
+                AdventurerClass.Warrior,
+                1000);
+
+            Assert.That(
+                result.Status,
+                Is.EqualTo(AdventurerGrowthStatus.Locked));
+            Assert.That(result.RemainingGold, Is.EqualTo(1000));
+            Assert.That(
+                party.GetSnapshot(AdventurerClass.Warrior).Level,
+                Is.EqualTo(1));
+        }
+
+        [Test]
+        public void LevelUpArcher_DoesNotChangeWarriorLevel()
+        {
+            AdventurerParty party = new AdventurerParty();
+            party.TryPurchase(AdventurerClass.Warrior, 120);
+
+            party.TryLevelUp(AdventurerClass.Archer, 40);
+
+            Assert.That(
+                party.GetSnapshot(AdventurerClass.Archer).Level,
+                Is.EqualTo(2));
+            Assert.That(
+                party.GetSnapshot(AdventurerClass.Warrior).Level,
+                Is.EqualTo(1));
+            Assert.That(party.TotalCombatPower, Is.EqualTo(2780));
+            Assert.That(party.TotalAttackDamage, Is.EqualTo(22));
+        }
     }
 }

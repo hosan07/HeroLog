@@ -51,8 +51,28 @@ namespace HeroLog.Prototype
         private Text statusText;
         private Text targetMarker;
         private Text warriorPurchaseText;
+        private Text growNavigationText;
+        private Text adventureNavigationText;
+        private Text growthClassText;
+        private Text growthLevelText;
+        private Text growthPowerText;
+        private Text growthAttackText;
+        private Text growthHealthText;
+        private Text growthCriticalText;
+        private Text growthStatusText;
+        private Text growthLevelUpText;
         private Image monsterHealthFill;
+        private Image growthPortraitImage;
         private Button warriorPurchaseButton;
+        private Button growNavigationButton;
+        private Button adventureNavigationButton;
+        private Button archerGrowthButton;
+        private Button warriorGrowthButton;
+        private Button mageGrowthButton;
+        private Button rogueGrowthButton;
+        private Button growthLevelUpButton;
+        private RectTransform battlefieldRoot;
+        private RectTransform growthPanel;
         private RectTransform heroAvatar;
         private RectTransform warriorAvatar;
         private CanvasGroup warriorCanvasGroup;
@@ -72,6 +92,8 @@ namespace HeroLog.Prototype
         private float backgroundScrollOffset;
         private float groundScrollOffset;
         private float warriorJoinReveal;
+        private bool isGrowthView;
+        private AdventurerClass selectedGrowthClass = AdventurerClass.Archer;
 
         private void Awake()
         {
@@ -298,7 +320,9 @@ namespace HeroLog.Prototype
 
         private void RefreshInterface()
         {
-            stageText.text = $"MEADOW  ·  STAGE {simulation.Stage}";
+            stageText.text = isGrowthView
+                ? "HERO GROWTH"
+                : $"MEADOW  ·  STAGE {simulation.Stage}";
             progressText.text =
                 $"WAVE {simulation.KillsInStage + 1}/{simulation.KillsRequiredForStage}" +
                 $"     TOTAL {simulation.TotalKills}";
@@ -316,6 +340,8 @@ namespace HeroLog.Prototype
             warriorPurchaseText.text = warrior.IsUnlocked
                 ? "WARRIOR JOINED"
                 : $"BUY WARRIOR  {warrior.PurchaseCost}";
+            RefreshGrowthInterface();
+            RefreshNavigation();
 
             if (!simulation.HasCurrentTarget)
             {
@@ -366,6 +392,7 @@ namespace HeroLog.Prototype
 
             BuildHeader(safeArea);
             BuildBattlefield(safeArea);
+            BuildGrowthPanel(safeArea);
             BuildBottomNavigation(safeArea);
         }
 
@@ -512,6 +539,7 @@ namespace HeroLog.Prototype
                 new Vector2(0.96f, 0.82f),
                 Vector2.zero,
                 Vector2.zero);
+            battlefieldRoot = field;
 
             BuildGroundTrack(field);
 
@@ -695,6 +723,413 @@ namespace HeroLog.Prototype
             RefreshInterface();
         }
 
+        private void BuildGrowthPanel(RectTransform safeArea)
+        {
+            growthPanel = CreateImage(
+                "GrowthPanel",
+                safeArea,
+                new Color32(255, 248, 224, 250),
+                new Vector2(0.04f, 0.2f),
+                new Vector2(0.96f, 0.82f),
+                Vector2.zero,
+                Vector2.zero);
+
+            CreateText(
+                "GrowthEyebrow",
+                growthPanel,
+                "HERO GROWTH",
+                12,
+                Coral,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.92f),
+                new Vector2(0.45f, 1f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            CreateText(
+                "GrowthTitle",
+                growthPanel,
+                "MANAGE YOUR ADVENTURERS",
+                21,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.82f),
+                new Vector2(0.95f, 0.94f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            archerGrowthButton = CreateButton(
+                "ArcherGrowthSelect",
+                growthPanel,
+                "ARCHER\nLv.1",
+                Gold,
+                Navy,
+                new Vector2(0.04f, 0.68f),
+                new Vector2(0.265f, 0.81f),
+                Vector2.zero,
+                Vector2.zero);
+            warriorGrowthButton = CreateButton(
+                "WarriorGrowthSelect",
+                growthPanel,
+                "WARRIOR\nLOCKED",
+                Mint,
+                Navy,
+                new Vector2(0.275f, 0.68f),
+                new Vector2(0.495f, 0.81f),
+                Vector2.zero,
+                Vector2.zero);
+            mageGrowthButton = CreateButton(
+                "MageGrowthSelect",
+                growthPanel,
+                "MAGE\nLOCKED",
+                new Color32(220, 222, 214, 255),
+                Navy,
+                new Vector2(0.505f, 0.68f),
+                new Vector2(0.725f, 0.81f),
+                Vector2.zero,
+                Vector2.zero);
+            rogueGrowthButton = CreateButton(
+                "RogueGrowthSelect",
+                growthPanel,
+                "ROGUE\nLOCKED",
+                new Color32(220, 222, 214, 255),
+                Navy,
+                new Vector2(0.735f, 0.68f),
+                new Vector2(0.96f, 0.81f),
+                Vector2.zero,
+                Vector2.zero);
+
+            archerGrowthButton.onClick.AddListener(
+                () => SelectGrowthClass(AdventurerClass.Archer));
+            warriorGrowthButton.onClick.AddListener(
+                () => SelectGrowthClass(AdventurerClass.Warrior));
+
+            RectTransform heroCard = CreateImage(
+                "GrowthHeroCard",
+                growthPanel,
+                new Color32(208, 239, 245, 255),
+                new Vector2(0.04f, 0.39f),
+                new Vector2(0.96f, 0.65f),
+                Vector2.zero,
+                Vector2.zero);
+
+            RectTransform portrait = CreateImage(
+                "GrowthPortrait",
+                heroCard,
+                Color.white,
+                new Vector2(0.03f, 0.08f),
+                new Vector2(0.38f, 0.92f),
+                Vector2.zero,
+                Vector2.zero);
+            growthPortraitImage = portrait.GetComponent<Image>();
+            growthPortraitImage.preserveAspect = true;
+
+            growthClassText = CreateText(
+                "GrowthClass",
+                heroCard,
+                "ARCHER",
+                13,
+                Coral,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.42f, 0.65f),
+                new Vector2(0.96f, 0.9f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            growthLevelText = CreateText(
+                "GrowthLevel",
+                heroCard,
+                "WINDTRACE  ·  Lv.1",
+                20,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.42f, 0.38f),
+                new Vector2(0.96f, 0.7f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            growthPowerText = CreateText(
+                "GrowthPower",
+                heroCard,
+                "INDIVIDUAL POWER  1,100",
+                13,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.42f, 0.1f),
+                new Vector2(0.96f, 0.42f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            growthAttackText = CreateGrowthStatCard(
+                "GrowthAttack",
+                growthPanel,
+                "ATTACK\n11",
+                new Vector2(0.04f, 0.18f),
+                new Vector2(0.335f, 0.36f));
+            growthHealthText = CreateGrowthStatCard(
+                "GrowthHealth",
+                growthPanel,
+                "MAX HP\n90",
+                new Vector2(0.352f, 0.18f),
+                new Vector2(0.648f, 0.36f));
+            growthCriticalText = CreateGrowthStatCard(
+                "GrowthCritical",
+                growthPanel,
+                "CRITICAL\n8.0%",
+                new Vector2(0.665f, 0.18f),
+                new Vector2(0.96f, 0.36f));
+
+            growthStatusText = CreateText(
+                "GrowthStatus",
+                growthPanel,
+                "SELECT AN ADVENTURER TO MANAGE",
+                11,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.04f, 0.05f),
+                new Vector2(0.52f, 0.16f),
+                new Vector2(4f, 0f),
+                Vector2.zero,
+                FontStyle.Bold);
+            growthStatusText.resizeTextForBestFit = true;
+            growthStatusText.resizeTextMinSize = 8;
+            growthStatusText.resizeTextMaxSize = 11;
+
+            growthLevelUpButton = CreateButton(
+                "GrowthLevelUp",
+                growthPanel,
+                "LEVEL UP  40 GOLD",
+                Gold,
+                Navy,
+                new Vector2(0.54f, 0.05f),
+                new Vector2(0.96f, 0.16f),
+                Vector2.zero,
+                Vector2.zero);
+            growthLevelUpText = growthLevelUpButton
+                .GetComponentInChildren<Text>();
+            growthLevelUpButton.onClick.AddListener(TryLevelUpSelected);
+
+            growthPanel.gameObject.SetActive(false);
+        }
+
+        private Text CreateGrowthStatCard(
+            string name,
+            Transform parent,
+            string value,
+            Vector2 anchorMin,
+            Vector2 anchorMax)
+        {
+            RectTransform card = CreateImage(
+                name,
+                parent,
+                new Color32(255, 255, 255, 190),
+                anchorMin,
+                anchorMax,
+                Vector2.zero,
+                Vector2.zero);
+            return CreateText(
+                "Value",
+                card,
+                value,
+                14,
+                Navy,
+                TextAnchor.MiddleCenter,
+                Vector2.zero,
+                Vector2.one,
+                new Vector2(4f, 4f),
+                new Vector2(-4f, -4f),
+                FontStyle.Bold);
+        }
+
+        private void ShowGrowthView()
+        {
+            isGrowthView = true;
+            if (!party.IsUnlocked(selectedGrowthClass))
+            {
+                selectedGrowthClass = AdventurerClass.Archer;
+            }
+
+            battlefieldRoot.gameObject.SetActive(false);
+            growthPanel.gameObject.SetActive(true);
+            growthStatusText.text = "SELECT AN ADVENTURER TO MANAGE";
+            RefreshInterface();
+        }
+
+        private void ShowAdventureView()
+        {
+            isGrowthView = false;
+            growthPanel.gameObject.SetActive(false);
+            battlefieldRoot.gameObject.SetActive(true);
+            RefreshInterface();
+        }
+
+        private void SelectGrowthClass(AdventurerClass adventurerClass)
+        {
+            if (!party.IsUnlocked(adventurerClass))
+            {
+                return;
+            }
+
+            selectedGrowthClass = adventurerClass;
+            growthStatusText.text =
+                $"{GetClassDisplayName(adventurerClass)} READY FOR GROWTH";
+            RefreshGrowthInterface();
+        }
+
+        private void TryLevelUpSelected()
+        {
+            AdventurerSnapshot before =
+                party.GetSnapshot(selectedGrowthClass);
+            AdventurerGrowthResult result = party.TryLevelUp(
+                selectedGrowthClass,
+                gold);
+
+            if (result.Status == AdventurerGrowthStatus.InsufficientGold)
+            {
+                growthStatusText.text =
+                    $"NEED {before.LevelUpCost - gold:N0} MORE GOLD";
+                return;
+            }
+
+            if (!result.Succeeded)
+            {
+                growthStatusText.text = result.Status ==
+                    AdventurerGrowthStatus.MaximumLevel
+                    ? "MAXIMUM LEVEL REACHED"
+                    : "THIS ADVENTURER IS LOCKED";
+                return;
+            }
+
+            gold = result.RemainingGold;
+            AdventurerSnapshot after =
+                party.GetSnapshot(selectedGrowthClass);
+            simulation.SetHeroDamage(party.TotalAttackDamage);
+            growthStatusText.text =
+                $"{GetClassDisplayName(selectedGrowthClass)} Lv.{after.Level}" +
+                $"  ·  POWER +{after.CombatPower - before.CombatPower:N0}";
+            RefreshInterface();
+        }
+
+        private void RefreshGrowthInterface()
+        {
+            if (growthPanel == null)
+            {
+                return;
+            }
+
+            RefreshGrowthClassButton(
+                archerGrowthButton,
+                AdventurerClass.Archer);
+            RefreshGrowthClassButton(
+                warriorGrowthButton,
+                AdventurerClass.Warrior);
+            RefreshGrowthClassButton(
+                mageGrowthButton,
+                AdventurerClass.Mage);
+            RefreshGrowthClassButton(
+                rogueGrowthButton,
+                AdventurerClass.Rogue);
+
+            AdventurerSnapshot selected =
+                party.GetSnapshot(selectedGrowthClass);
+            growthPortraitImage.sprite = selectedGrowthClass ==
+                AdventurerClass.Warrior
+                ? warriorSprite
+                : heroSprite;
+            growthPortraitImage.color = growthPortraitImage.sprite == null
+                ? Mint
+                : Color.white;
+            growthClassText.text =
+                GetClassDisplayName(selectedGrowthClass).ToUpperInvariant();
+            growthLevelText.text =
+                $"{GetClassNickname(selectedGrowthClass)}  ·  Lv.{selected.Level}";
+            growthPowerText.text =
+                $"INDIVIDUAL POWER  {selected.CombatPower:N0}";
+            growthAttackText.text = $"ATTACK\n{selected.AttackDamage:N0}";
+            growthHealthText.text = $"MAX HP\n{selected.MaxHealth:N0}";
+            growthCriticalText.text =
+                $"CRITICAL\n{selected.CriticalChance * 100f:0.0}%";
+
+            growthLevelUpButton.interactable =
+                selected.IsUnlocked &&
+                selected.Level < AdventurerParty.MaximumLevel;
+            growthLevelUpButton.targetGraphic.color =
+                growthLevelUpButton.interactable
+                    ? Gold
+                    : new Color32(220, 222, 214, 255);
+            growthLevelUpText.text =
+                selected.Level >= AdventurerParty.MaximumLevel
+                    ? "MAX LEVEL"
+                    : $"LEVEL UP  {selected.LevelUpCost:N0} GOLD";
+        }
+
+        private void RefreshGrowthClassButton(
+            Button button,
+            AdventurerClass adventurerClass)
+        {
+            AdventurerSnapshot snapshot = party.GetSnapshot(adventurerClass);
+            bool isSelected = adventurerClass == selectedGrowthClass;
+            button.interactable = snapshot.IsUnlocked;
+            button.targetGraphic.color = !snapshot.IsUnlocked
+                ? new Color32(220, 222, 214, 255)
+                : isSelected
+                    ? Gold
+                    : Mint;
+
+            Text label = button.GetComponentInChildren<Text>();
+            label.text = snapshot.IsUnlocked
+                ? $"{GetClassDisplayName(adventurerClass).ToUpperInvariant()}" +
+                    $"\nLv.{snapshot.Level}"
+                : $"{GetClassDisplayName(adventurerClass).ToUpperInvariant()}" +
+                    "\nLOCKED";
+        }
+
+        private void RefreshNavigation()
+        {
+            if (growNavigationText == null || adventureNavigationText == null)
+            {
+                return;
+            }
+
+            growNavigationText.color = isGrowthView ? Gold : Navy;
+            adventureNavigationText.color = isGrowthView ? Navy : Gold;
+            growNavigationButton.targetGraphic.color = isGrowthView
+                ? new Color32(246, 190, 65, 34)
+                : new Color32(255, 255, 255, 0);
+            adventureNavigationButton.targetGraphic.color = isGrowthView
+                ? new Color32(255, 255, 255, 0)
+                : new Color32(246, 190, 65, 34);
+        }
+
+        private static string GetClassDisplayName(
+            AdventurerClass adventurerClass)
+        {
+            return adventurerClass switch
+            {
+                AdventurerClass.Archer => "Archer",
+                AdventurerClass.Warrior => "Warrior",
+                AdventurerClass.Mage => "Mage",
+                AdventurerClass.Rogue => "Rogue",
+                _ => "Unknown"
+            };
+        }
+
+        private static string GetClassNickname(
+            AdventurerClass adventurerClass)
+        {
+            return adventurerClass switch
+            {
+                AdventurerClass.Archer => "WINDTRACE",
+                AdventurerClass.Warrior => "IRONHEART",
+                AdventurerClass.Mage => "STARWEAVER",
+                AdventurerClass.Rogue => "NIGHTSTEP",
+                _ => "UNKNOWN"
+            };
+        }
+
         private void BuildGroundTrack(RectTransform field)
         {
             groundTileA = CreateGroundTile("GroundTileA", field);
@@ -781,22 +1216,39 @@ namespace HeroLog.Prototype
             {
                 float min = index / (float)labels.Length;
                 float max = (index + 1) / (float)labels.Length;
-                Color color = index == 2 ? Gold : Navy;
-                Text navigationText = CreateText(
-                    labels[index],
+                Button navigationButton = CreateButton(
+                    $"{labels[index]}Navigation",
                     navigation,
                     labels[index],
-                    index == 2 ? 13 : 12,
-                    color,
-                    TextAnchor.MiddleCenter,
+                    new Color32(255, 255, 255, 0),
+                    index == 2 ? Gold : Navy,
                     new Vector2(min, 0f),
                     new Vector2(max, 1f),
                     new Vector2(2f, 0f),
-                    new Vector2(-2f, 0f),
-                    FontStyle.Bold);
+                    new Vector2(-2f, 0f));
+                Text navigationText =
+                    navigationButton.GetComponentInChildren<Text>();
                 navigationText.resizeTextForBestFit = true;
                 navigationText.resizeTextMinSize = 8;
                 navigationText.resizeTextMaxSize = index == 2 ? 12 : 11;
+
+                if (labels[index] == "GROW")
+                {
+                    growNavigationButton = navigationButton;
+                    growNavigationText = navigationText;
+                    growNavigationButton.onClick.AddListener(ShowGrowthView);
+                }
+                else if (labels[index] == "ADVENTURE")
+                {
+                    adventureNavigationButton = navigationButton;
+                    adventureNavigationText = navigationText;
+                    adventureNavigationButton.onClick.AddListener(
+                        ShowAdventureView);
+                }
+                else
+                {
+                    navigationButton.interactable = false;
+                }
             }
         }
 
@@ -1008,7 +1460,7 @@ namespace HeroLog.Prototype
             public void BeginRespawnReveal()
             {
                 RespawnReveal = 0f;
-                if (Animator == null)
+                if (Animator == null || !Root.gameObject.activeInHierarchy)
                 {
                     return;
                 }
