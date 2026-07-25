@@ -1,0 +1,377 @@
+fileFormatVersion: 2
+guid: c026947c5c2c246b3bd6aab173662849
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 9193223582267590512
+    second: EQP_StarterSet_IconAtlas_3x3_v001_0
+  - first:
+      213: -8954650366020987057
+    second: EQP_StarterSet_IconAtlas_3x3_v001_1
+  - first:
+      213: 2902627917558795007
+    second: EQP_StarterSet_IconAtlas_3x3_v001_2
+  - first:
+      213: 8596261402942804430
+    second: EQP_StarterSet_IconAtlas_3x3_v001_3
+  - first:
+      213: 1461541484319441208
+    second: EQP_StarterSet_IconAtlas_3x3_v001_4
+  - first:
+      213: 3647456625359703722
+    second: EQP_StarterSet_IconAtlas_3x3_v001_5
+  - first:
+      213: -7950421398112174292
+    second: EQP_StarterSet_IconAtlas_3x3_v001_6
+  - first:
+      213: -2190953539062169478
+    second: EQP_StarterSet_IconAtlas_3x3_v001_7
+  - first:
+      213: 7656265082268225618
+    second: EQP_StarterSet_IconAtlas_3x3_v001_8
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: EQP_StarterSet_IconAtlas_3x3_v001_0
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 835
+        width: 262
+        height: 379
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 077cdc9e324e49f70800000000000000
+      internalID: 9193223582267590512
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EQP_StarterSet_IconAtlas_3x3_v001_1
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 850
+        width: 312
+        height: 349
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f475f759fe0bab380800000000000000
+      internalID: -8954650366020987057
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EQP_StarterSet_IconAtlas_3x3_v001_2
+      rect:
+        serializedVersion: 2
+        x: 843
+        y: 882
+        width: 336
+        height: 261
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffa493556b4384820800000000000000
+      internalID: 2902627917558795007
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EQP_StarterSet_IconAtlas_3x3_v001_3
+      rect:
+        serializedVersion: 2
+        x: 76
+        y: 478
+        width: 311
+        height: 295
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec19ec6733e0c4770800000000000000
+      internalID: 8596261402942804430
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EQP_StarterSet_IconAtlas_3x3_v001_4
+      rect:
+        serializedVersion: 2
+        x: 467
+        y: 481
+        width: 310
+        height: 283
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8318b558c30784410800000000000000
+      internalID: 1461541484319441208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EQP_StarterSet_IconAtlas_3x3_v001_5
+      rect:
+        serializedVersion: 2
+        x: 854
+        y: 495
+        width: 336
+        height: 225
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aaec538c97e5e9230800000000000000
+      internalID: 3647456625359703722
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EQP_StarterSet_IconAtlas_3x3_v001_6
+      rect:
+        serializedVersion: 2
+        x: 61
+        y: 92
+        width: 322
+        height: 301
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2ffbde8cdd6aa190800000000000000
+      internalID: -7950421398112174292
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EQP_StarterSet_IconAtlas_3x3_v001_7
+      rect:
+        serializedVersion: 2
+        x: 490
+        y: 80
+        width: 272
+        height: 323
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7080d84d5b2891e0800000000000000
+      internalID: -2190953539062169478
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: EQP_StarterSet_IconAtlas_3x3_v001_8
+      rect:
+        serializedVersion: 2
+        x: 877
+        y: 101
+        width: 268
+        height: 248
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25013d61784804a60800000000000000
+      internalID: 7656265082268225618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      EQP_StarterSet_IconAtlas_3x3_v001_0: 9193223582267590512
+      EQP_StarterSet_IconAtlas_3x3_v001_1: -8954650366020987057
+      EQP_StarterSet_IconAtlas_3x3_v001_2: 2902627917558795007
+      EQP_StarterSet_IconAtlas_3x3_v001_3: 8596261402942804430
+      EQP_StarterSet_IconAtlas_3x3_v001_4: 1461541484319441208
+      EQP_StarterSet_IconAtlas_3x3_v001_5: 3647456625359703722
+      EQP_StarterSet_IconAtlas_3x3_v001_6: -7950421398112174292
+      EQP_StarterSet_IconAtlas_3x3_v001_7: -2190953539062169478
+      EQP_StarterSet_IconAtlas_3x3_v001_8: 7656265082268225618
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

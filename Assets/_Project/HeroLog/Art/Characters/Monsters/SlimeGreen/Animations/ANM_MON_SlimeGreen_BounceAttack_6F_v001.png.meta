@@ -1,0 +1,533 @@
+fileFormatVersion: 2
+guid: e72a328e146314d28af9d8cb12e9442c
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 802207541107652082
+    second: ANM_MON_SlimeGreen_BounceAttack_6F_v001_0
+  - first:
+      213: -2890946564081299077
+    second: ANM_MON_SlimeGreen_BounceAttack_6F_v001_1
+  - first:
+      213: -490405307770029189
+    second: ANM_MON_SlimeGreen_BounceAttack_6F_v001_2
+  - first:
+      213: 1794748866808386447
+    second: ANM_MON_SlimeGreen_BounceAttack_6F_v001_3
+  - first:
+      213: -9131055969416071656
+    second: ANM_MON_SlimeGreen_BounceAttack_6F_v001_4
+  - first:
+      213: 9124985595872182362
+    second: ANM_MON_SlimeGreen_BounceAttack_6F_v001_5
+  - first:
+      213: 4449046772633611163
+    second: ANM_MON_SlimeGreen_BounceAttack_6F_v001_6
+  - first:
+      213: -5478638196473374421
+    second: ANM_MON_SlimeGreen_BounceAttack_6F_v001_7
+  - first:
+      213: -8451732916710878251
+    second: ANM_MON_SlimeGreen_BounceAttack_6F_v001_8
+  - first:
+      213: 8523914222145022885
+    second: ANM_MON_SlimeGreen_BounceAttack_6F_v001_9
+  - first:
+      213: 6331114647923096896
+    second: ANM_MON_SlimeGreen_BounceAttack_6F_v001_10
+  - first:
+      213: -8861297227674775452
+    second: ANM_MON_SlimeGreen_BounceAttack_6F_v001_11
+  - first:
+      213: -5110190689210423148
+    second: ANM_MON_SlimeGreen_BounceAttack_6F_v001_12
+  - first:
+      213: -6177037028353683426
+    second: ANM_MON_SlimeGreen_BounceAttack_6F_v001_13
+  - first:
+      213: -4453064279258249461
+    second: ANM_MON_SlimeGreen_BounceAttack_6F_v001_14
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: ANM_MON_SlimeGreen_BounceAttack_6F_v001_0
+      rect:
+        serializedVersion: 2
+        x: 785
+        y: 392
+        width: 26
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f57cd32283022b00800000000000000
+      internalID: 802207541107652082
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ANM_MON_SlimeGreen_BounceAttack_6F_v001_1
+      rect:
+        serializedVersion: 2
+        x: 802
+        y: 165
+        width: 216
+        height: 353
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b715c47ba6b41e7d0800000000000000
+      internalID: -2890946564081299077
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ANM_MON_SlimeGreen_BounceAttack_6F_v001_2
+      rect:
+        serializedVersion: 2
+        x: 1110
+        y: 168
+        width: 289
+        height: 234
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7bb66a88fab139f0800000000000000
+      internalID: -490405307770029189
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ANM_MON_SlimeGreen_BounceAttack_6F_v001_3
+      rect:
+        serializedVersion: 2
+        x: 76
+        y: 167
+        width: 272
+        height: 219
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f83162bd59a38e810800000000000000
+      internalID: 1794748866808386447
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ANM_MON_SlimeGreen_BounceAttack_6F_v001_4
+      rect:
+        serializedVersion: 2
+        x: 779
+        y: 342
+        width: 32
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 816beb669f8f74180800000000000000
+      internalID: -9131055969416071656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ANM_MON_SlimeGreen_BounceAttack_6F_v001_5
+      rect:
+        serializedVersion: 2
+        x: 1447
+        y: 160
+        width: 306
+        height: 194
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a50848e9d0672ae70800000000000000
+      internalID: 9124985595872182362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ANM_MON_SlimeGreen_BounceAttack_6F_v001_6
+      rect:
+        serializedVersion: 2
+        x: 1831
+        y: 160
+        width: 272
+        height: 221
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b9bace7b7703ebd30800000000000000
+      internalID: 4449046772633611163
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ANM_MON_SlimeGreen_BounceAttack_6F_v001_7
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 285
+        width: 36
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b29515e5697f7f3b0800000000000000
+      internalID: -5478638196473374421
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ANM_MON_SlimeGreen_BounceAttack_6F_v001_8
+      rect:
+        serializedVersion: 2
+        x: 423
+        y: 163
+        width: 303
+        height: 158
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d3d8f201b965ba80800000000000000
+      internalID: -8451732916710878251
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ANM_MON_SlimeGreen_BounceAttack_6F_v001_9
+      rect:
+        serializedVersion: 2
+        x: 2075
+        y: 281
+        width: 35
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5abaadac2d60b4670800000000000000
+      internalID: 8523914222145022885
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ANM_MON_SlimeGreen_BounceAttack_6F_v001_10
+      rect:
+        serializedVersion: 2
+        x: 333
+        y: 251
+        width: 28
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04d7ab58a33acd750800000000000000
+      internalID: 6331114647923096896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ANM_MON_SlimeGreen_BounceAttack_6F_v001_11
+      rect:
+        serializedVersion: 2
+        x: 1002
+        y: 243
+        width: 33
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4609a4fde19560580800000000000000
+      internalID: -8861297227674775452
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ANM_MON_SlimeGreen_BounceAttack_6F_v001_12
+      rect:
+        serializedVersion: 2
+        x: 1718
+        y: 229
+        width: 40
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 498aa13a4a4f419b0800000000000000
+      internalID: -5110190689210423148
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ANM_MON_SlimeGreen_BounceAttack_6F_v001_13
+      rect:
+        serializedVersion: 2
+        x: 2087
+        y: 244
+        width: 29
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e105b80dc81c64aa0800000000000000
+      internalID: -6177037028353683426
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ANM_MON_SlimeGreen_BounceAttack_6F_v001_14
+      rect:
+        serializedVersion: 2
+        x: 414
+        y: 221
+        width: 28
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b07c4d0a1a98332c0800000000000000
+      internalID: -4453064279258249461
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      ANM_MON_SlimeGreen_BounceAttack_6F_v001_0: 802207541107652082
+      ANM_MON_SlimeGreen_BounceAttack_6F_v001_1: -2890946564081299077
+      ANM_MON_SlimeGreen_BounceAttack_6F_v001_10: 6331114647923096896
+      ANM_MON_SlimeGreen_BounceAttack_6F_v001_11: -8861297227674775452
+      ANM_MON_SlimeGreen_BounceAttack_6F_v001_12: -5110190689210423148
+      ANM_MON_SlimeGreen_BounceAttack_6F_v001_13: -6177037028353683426
+      ANM_MON_SlimeGreen_BounceAttack_6F_v001_14: -4453064279258249461
+      ANM_MON_SlimeGreen_BounceAttack_6F_v001_2: -490405307770029189
+      ANM_MON_SlimeGreen_BounceAttack_6F_v001_3: 1794748866808386447
+      ANM_MON_SlimeGreen_BounceAttack_6F_v001_4: -9131055969416071656
+      ANM_MON_SlimeGreen_BounceAttack_6F_v001_5: 9124985595872182362
+      ANM_MON_SlimeGreen_BounceAttack_6F_v001_6: 4449046772633611163
+      ANM_MON_SlimeGreen_BounceAttack_6F_v001_7: -5478638196473374421
+      ANM_MON_SlimeGreen_BounceAttack_6F_v001_8: -8451732916710878251
+      ANM_MON_SlimeGreen_BounceAttack_6F_v001_9: 8523914222145022885
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
