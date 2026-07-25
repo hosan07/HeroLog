@@ -2,28 +2,35 @@ using System;
 
 namespace HeroLog.Combat
 {
-    public sealed class DualLaneBattleSimulation
+    public sealed class ForwardBattleSimulation
     {
         private const int MaxAttacksPerStep = 10000;
         private const float SpawnDistance = 1f;
+        private const float FrontSpawnDistance = 0.84f;
         private const float StopDistance = 0.24f;
         private const float ApproachSpeedPerSecond = 0.18f;
         private const float DefeatDurationSeconds = 0.3f;
         private const float RespawnWaitSeconds = 0.35f;
 
         private readonly BattleConfig config;
-        private readonly MonsterState leftMonster;
-        private readonly MonsterState rightMonster;
+        private readonly MonsterState firstMonster;
+        private readonly MonsterState secondMonster;
         private double attackElapsedSeconds;
 
-        public DualLaneBattleSimulation(BattleConfig config)
+        public ForwardBattleSimulation(BattleConfig config)
         {
             this.config = config ?? throw new ArgumentNullException(nameof(config));
             Stage = 1;
 
             int maxHealth = config.GetMonsterMaxHealth(Stage);
-            leftMonster = new MonsterState(1, MonsterSide.Left, 0.72f, maxHealth);
-            rightMonster = new MonsterState(2, MonsterSide.Right, SpawnDistance, maxHealth);
+            firstMonster = new MonsterState(
+                1,
+                FrontSpawnDistance,
+                maxHealth);
+            secondMonster = new MonsterState(
+                2,
+                SpawnDistance,
+                maxHealth);
         }
 
         public int Stage { get; private set; }
@@ -34,9 +41,9 @@ namespace HeroLog.Combat
 
         public int KillsRequiredForStage => config.KillsPerStage;
 
-        public BattleMonsterSnapshot LeftMonster => leftMonster.ToSnapshot();
+        public BattleMonsterSnapshot FirstMonster => firstMonster.ToSnapshot();
 
-        public BattleMonsterSnapshot RightMonster => rightMonster.ToSnapshot();
+        public BattleMonsterSnapshot SecondMonster => secondMonster.ToSnapshot();
 
         public bool HasCurrentTarget => TryGetNearestMonster(out _);
 
@@ -45,7 +52,7 @@ namespace HeroLog.Combat
                 ? target.ToSnapshot()
                 : default;
 
-        public DualLaneBattleStepResult Advance(float deltaTimeSeconds)
+        public ForwardBattleStepResult Advance(float deltaTimeSeconds)
         {
             if (deltaTimeSeconds < 0f)
             {
@@ -59,18 +66,18 @@ namespace HeroLog.Combat
 
             int lastRespawnedMonsterId = 0;
             int respawnedMonsterMask = 0;
-            UpdateLifecycle(
-                leftMonster,
+            float firstMovementTime = UpdateLifecycle(
+                firstMonster,
                 deltaTimeSeconds,
                 ref lastRespawnedMonsterId,
                 ref respawnedMonsterMask);
-            UpdateLifecycle(
-                rightMonster,
+            float secondMovementTime = UpdateLifecycle(
+                secondMonster,
                 deltaTimeSeconds,
                 ref lastRespawnedMonsterId,
                 ref respawnedMonsterMask);
-            MoveMonster(leftMonster, deltaTimeSeconds);
-            MoveMonster(rightMonster, deltaTimeSeconds);
+            MoveMonster(firstMonster, firstMovementTime);
+            MoveMonster(secondMonster, secondMovementTime);
 
             attackElapsedSeconds += deltaTimeSeconds;
             int scheduledAttacks = (int)Math.Min(
@@ -78,7 +85,7 @@ namespace HeroLog.Combat
                 Math.Floor(attackElapsedSeconds / config.AttackIntervalSeconds));
             if (scheduledAttacks == 0)
             {
-                return new DualLaneBattleStepResult(
+                return new ForwardBattleStepResult(
                     0,
                     0,
                     false,
@@ -129,7 +136,7 @@ namespace HeroLog.Combat
                 }
             }
 
-            return new DualLaneBattleStepResult(
+            return new ForwardBattleStepResult(
                 performedAttacks,
                 defeatedMonsters,
                 stageAdvanced,
@@ -154,7 +161,7 @@ namespace HeroLog.Combat
                 monster.Distance - ApproachSpeedPerSecond * deltaTimeSeconds);
         }
 
-        private void UpdateLifecycle(
+        private float UpdateLifecycle(
             MonsterState monster,
             float deltaTimeSeconds,
             ref int lastRespawnedMonsterId,
@@ -183,65 +190,68 @@ namespace HeroLog.Combat
                 lastRespawnedMonsterId = monster.Id;
                 respawnedMonsterMask |= 1 << (monster.Id - 1);
             }
+
+            return monster.IsTargetable ? remainingDelta : 0f;
         }
 
         private bool TryGetNearestMonster(out MonsterState nearest)
         {
-            bool leftTargetable = leftMonster.IsTargetable;
-            bool rightTargetable = rightMonster.IsTargetable;
+            bool firstTargetable = firstMonster.IsTargetable;
+            bool secondTargetable = secondMonster.IsTargetable;
 
-            if (!leftTargetable && !rightTargetable)
+            if (!firstTargetable && !secondTargetable)
             {
                 nearest = null;
                 return false;
             }
 
-            if (!leftTargetable)
+            if (!firstTargetable)
             {
-                nearest = rightMonster;
+                nearest = secondMonster;
                 return true;
             }
 
-            if (!rightTargetable)
+            if (!secondTargetable)
             {
-                nearest = leftMonster;
+                nearest = firstMonster;
                 return true;
             }
 
-            if (leftMonster.Distance < rightMonster.Distance)
+            if (firstMonster.Distance < secondMonster.Distance)
             {
-                nearest = leftMonster;
+                nearest = firstMonster;
                 return true;
             }
 
-            if (rightMonster.Distance < leftMonster.Distance)
+            if (secondMonster.Distance < firstMonster.Distance)
             {
-                nearest = rightMonster;
+                nearest = secondMonster;
                 return true;
             }
 
-            nearest = leftMonster.Id < rightMonster.Id
-                ? leftMonster
-                : rightMonster;
+            nearest = firstMonster.Id < secondMonster.Id
+                ? firstMonster
+                : secondMonster;
             return true;
         }
 
         private void Respawn(MonsterState monster)
         {
             int maxHealth = config.GetMonsterMaxHealth(Stage);
-            monster.Respawn(maxHealth, SpawnDistance);
+            float spawnDistance = monster.Id == 1
+                ? FrontSpawnDistance
+                : SpawnDistance;
+            monster.Respawn(maxHealth, spawnDistance);
         }
 
         private sealed class MonsterState
         {
             public MonsterState(
                 int id,
-                MonsterSide side,
                 float distance,
                 int maxHealth)
             {
                 Id = id;
-                Side = side;
                 Distance = distance;
                 Health = maxHealth;
                 MaxHealth = maxHealth;
@@ -249,8 +259,6 @@ namespace HeroLog.Combat
             }
 
             public int Id { get; }
-
-            public MonsterSide Side { get; }
 
             public float Distance { get; set; }
 
@@ -298,7 +306,7 @@ namespace HeroLog.Combat
 
                 return new BattleMonsterSnapshot(
                     Id,
-                    Side,
+                    MonsterSide.Right,
                     Distance,
                     Health,
                     MaxHealth,

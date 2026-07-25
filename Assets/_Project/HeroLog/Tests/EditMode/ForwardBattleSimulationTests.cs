@@ -4,89 +4,107 @@ using NUnit.Framework;
 
 namespace HeroLog.Tests
 {
-    public sealed class DualLaneBattleSimulationTests
+    public sealed class ForwardBattleSimulationTests
     {
         [Test]
-        public void CurrentTarget_SelectsNearestAliveMonster()
+        public void CurrentTarget_SelectsNearestRightSideMonster()
         {
-            DualLaneBattleSimulation simulation = CreateSimulation();
+            ForwardBattleSimulation simulation = CreateSimulation();
 
             Assert.That(simulation.HasCurrentTarget, Is.True);
-            Assert.That(simulation.CurrentTarget.Side, Is.EqualTo(MonsterSide.Left));
+            Assert.That(simulation.CurrentTarget.Id, Is.EqualTo(1));
+            Assert.That(simulation.CurrentTarget.Side, Is.EqualTo(MonsterSide.Right));
+        }
+
+        [Test]
+        public void Monsters_AreAlwaysOnRightSide()
+        {
+            ForwardBattleSimulation simulation = CreateSimulation();
+
+            Assert.That(simulation.FirstMonster.Side, Is.EqualTo(MonsterSide.Right));
+            Assert.That(simulation.SecondMonster.Side, Is.EqualTo(MonsterSide.Right));
+            Assert.That(
+                simulation.FirstMonster.NormalizedDistance,
+                Is.LessThan(simulation.SecondMonster.NormalizedDistance));
         }
 
         [Test]
         public void Advance_AfterDefeat_LeavesMonsterInDefeatedState()
         {
-            DualLaneBattleSimulation simulation = CreateSimulation();
+            ForwardBattleSimulation simulation = CreateSimulation();
 
-            DualLaneBattleStepResult result = simulation.Advance(1f);
+            ForwardBattleStepResult result = simulation.Advance(1f);
 
             Assert.That(result.DefeatedMonsters, Is.EqualTo(1));
             Assert.That(result.LastHitMonsterId, Is.EqualTo(1));
             Assert.That(result.LastDefeatedMonsterId, Is.EqualTo(1));
             Assert.That(
-                simulation.LeftMonster.LifecycleState,
+                simulation.FirstMonster.LifecycleState,
                 Is.EqualTo(MonsterLifecycleState.Defeated));
-            Assert.That(simulation.LeftMonster.Health, Is.Zero);
+            Assert.That(simulation.FirstMonster.Health, Is.Zero);
         }
 
         [Test]
         public void CurrentTarget_ExcludesDefeatedMonster()
         {
-            DualLaneBattleSimulation simulation = CreateSimulation();
+            ForwardBattleSimulation simulation = CreateSimulation();
 
             simulation.Advance(1f);
 
+            Assert.That(simulation.CurrentTarget.Id, Is.EqualTo(2));
             Assert.That(simulation.CurrentTarget.Side, Is.EqualTo(MonsterSide.Right));
         }
 
         [Test]
         public void Advance_AfterDefeatAndWait_RespawnsMonster()
         {
-            DualLaneBattleSimulation simulation = CreateSimulation();
+            ForwardBattleSimulation simulation = CreateSimulation();
             simulation.Advance(1f);
 
             simulation.Advance(0.3f);
             Assert.That(
-                simulation.LeftMonster.LifecycleState,
+                simulation.FirstMonster.LifecycleState,
                 Is.EqualTo(MonsterLifecycleState.Respawning));
 
-            DualLaneBattleStepResult result = simulation.Advance(0.36f);
+            ForwardBattleStepResult result = simulation.Advance(0.36f);
 
             Assert.That(result.LastRespawnedMonsterId, Is.EqualTo(1));
             Assert.That(result.WasMonsterRespawned(1), Is.True);
             Assert.That(result.WasMonsterRespawned(2), Is.False);
             Assert.That(
-                simulation.LeftMonster.LifecycleState,
+                simulation.FirstMonster.LifecycleState,
                 Is.EqualTo(MonsterLifecycleState.Alive));
-            Assert.That(simulation.LeftMonster.Health, Is.EqualTo(20));
+            Assert.That(simulation.FirstMonster.Health, Is.EqualTo(20));
+            Assert.That(simulation.FirstMonster.Side, Is.EqualTo(MonsterSide.Right));
+            Assert.That(
+                simulation.FirstMonster.NormalizedDistance,
+                Is.EqualTo(0.84f).Within(0.005f));
         }
 
         [Test]
         public void Advance_WhenBothMonstersDefeated_HasNoTarget()
         {
-            DualLaneBattleSimulation simulation =
+            ForwardBattleSimulation simulation =
                 CreateSimulation(heroDamage: 20);
 
-            DualLaneBattleStepResult result = simulation.Advance(1f);
+            ForwardBattleStepResult result = simulation.Advance(1f);
 
             Assert.That(result.AttackCount, Is.EqualTo(2));
             Assert.That(result.DefeatedMonsters, Is.EqualTo(2));
             Assert.That(simulation.HasCurrentTarget, Is.False);
 
-            DualLaneBattleStepResult waitingResult = simulation.Advance(0.1f);
+            ForwardBattleStepResult waitingResult = simulation.Advance(0.1f);
             Assert.That(waitingResult.AttackCount, Is.Zero);
         }
 
         [Test]
         public void Advance_WhenBothMonstersRespawn_ReportsBothEvents()
         {
-            DualLaneBattleSimulation simulation =
+            ForwardBattleSimulation simulation =
                 CreateSimulation(heroDamage: 20);
             simulation.Advance(1f);
 
-            DualLaneBattleStepResult result = simulation.Advance(0.66f);
+            ForwardBattleStepResult result = simulation.Advance(0.66f);
 
             Assert.That(result.WasMonsterRespawned(1), Is.True);
             Assert.That(result.WasMonsterRespawned(2), Is.True);
@@ -95,11 +113,11 @@ namespace HeroLog.Tests
         [Test]
         public void Advance_AfterRequiredKills_AdvancesStage()
         {
-            DualLaneBattleSimulation simulation = CreateSimulation();
+            ForwardBattleSimulation simulation = CreateSimulation();
 
             simulation.Advance(1f);
             simulation.Advance(1f);
-            DualLaneBattleStepResult result = simulation.Advance(1f);
+            ForwardBattleStepResult result = simulation.Advance(1f);
 
             Assert.That(result.StageAdvanced, Is.True);
             Assert.That(simulation.Stage, Is.EqualTo(2));
@@ -109,34 +127,34 @@ namespace HeroLog.Tests
         [Test]
         public void Advance_MovesOnlyAliveMonstersTowardHero()
         {
-            DualLaneBattleSimulation simulation = CreateSimulation();
+            ForwardBattleSimulation simulation = CreateSimulation();
             simulation.Advance(1f);
-            float defeatedDistance = simulation.LeftMonster.NormalizedDistance;
-            float aliveDistance = simulation.RightMonster.NormalizedDistance;
+            float defeatedDistance = simulation.FirstMonster.NormalizedDistance;
+            float aliveDistance = simulation.SecondMonster.NormalizedDistance;
 
             simulation.Advance(0.1f);
 
             Assert.That(
-                simulation.LeftMonster.NormalizedDistance,
+                simulation.FirstMonster.NormalizedDistance,
                 Is.EqualTo(defeatedDistance));
             Assert.That(
-                simulation.RightMonster.NormalizedDistance,
+                simulation.SecondMonster.NormalizedDistance,
                 Is.LessThan(aliveDistance));
         }
 
         [Test]
         public void Advance_WithNegativeTime_Throws()
         {
-            DualLaneBattleSimulation simulation = CreateSimulation();
+            ForwardBattleSimulation simulation = CreateSimulation();
 
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => simulation.Advance(-0.1f));
         }
 
-        private static DualLaneBattleSimulation CreateSimulation(
+        private static ForwardBattleSimulation CreateSimulation(
             int heroDamage = 10)
         {
-            return new DualLaneBattleSimulation(
+            return new ForwardBattleSimulation(
                 new BattleConfig(
                     heroDamage: heroDamage,
                     attackIntervalSeconds: 0.5f,

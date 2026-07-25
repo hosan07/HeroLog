@@ -1,8 +1,8 @@
 namespace HeroLog.Combat
 {
-    public readonly struct DualLaneBattleStepResult
+    public readonly struct ForwardBattleStepResult
     {
-        public DualLaneBattleStepResult(
+        public ForwardBattleStepResult(
             int attackCount,
             int defeatedMonsters,
             bool stageAdvanced,

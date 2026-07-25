@@ -16,53 +16,70 @@ namespace HeroLog.EditorTools
         private const int FrameCount = 6;
         private const string ScenePath =
             "Assets/_Project/HeroLog/Scenes/HeroLogMain.unity";
-        private const string ArcherSheetPath =
+        private const string ArcherAttackSheetPath =
             "Assets/_Project/HeroLog/Art/Characters/Heroes/Archer/" +
             "Animations/Attack/ANM_CHR_Archer_Attack_6F_v001.png";
+        private const string ArcherRunSheetPath =
+            "Assets/_Project/HeroLog/Art/Characters/Heroes/Archer/" +
+            "Animations/Run/ANM_CHR_Archer_Run_6F_v001.png";
         private const string SlimeSheetPath =
             "Assets/_Project/HeroLog/Art/Characters/Monsters/SlimeGreen/" +
             "Animations/ANM_MON_SlimeGreen_BounceAttack_6F_v001.png";
         private const string AnimationDirectory =
             "Assets/_Project/HeroLog/Animations";
-        private const string ArcherClipPath =
+        private const string ArcherAttackClipPath =
             AnimationDirectory + "/ArcherAttackLoop.anim";
+        private const string ArcherRunClipPath =
+            AnimationDirectory + "/ArcherRunLoop.anim";
         private const string SlimeClipPath =
             AnimationDirectory + "/SlimeBounceLoop.anim";
-        private const string ArcherControllerPath =
+        private const string ArcherAttackControllerPath =
             AnimationDirectory + "/ArcherAttack.controller";
+        private const string ArcherRunControllerPath =
+            AnimationDirectory + "/ArcherRun.controller";
         private const string SlimeControllerPath =
             AnimationDirectory + "/SlimeBounce.controller";
 
         [MenuItem("HERO LOG/Setup/Rebuild Sprite Animations")]
         public static void RebuildAll()
         {
-            ConfigureSixFrameSheet(ArcherSheetPath, "ArcherAttack");
+            ConfigureSixFrameSheet(ArcherAttackSheetPath, "ArcherAttack");
+            ConfigureSixFrameSheet(ArcherRunSheetPath, "ArcherRun");
             ConfigureSixFrameSheet(SlimeSheetPath, "SlimeBounce");
             EnsureAnimationDirectory();
 
-            AnimationClip archerClip = BuildLoopClip(
-                ArcherSheetPath,
-                ArcherClipPath,
+            AnimationClip archerAttackClip = BuildLoopClip(
+                ArcherAttackSheetPath,
+                ArcherAttackClipPath,
+                12f);
+            AnimationClip archerRunClip = BuildLoopClip(
+                ArcherRunSheetPath,
+                ArcherRunClipPath,
                 12f);
             AnimationClip slimeClip = BuildLoopClip(
                 SlimeSheetPath,
                 SlimeClipPath,
                 8f);
-            AnimatorController archerController = BuildController(
-                ArcherControllerPath,
+            BuildController(
+                ArcherAttackControllerPath,
                 "Archer Attack",
-                archerClip);
+                archerAttackClip);
+            AnimatorController archerRunController = BuildController(
+                ArcherRunControllerPath,
+                "Archer Run",
+                archerRunClip);
             AnimatorController slimeController = BuildController(
                 SlimeControllerPath,
                 "Slime Bounce",
                 slimeClip);
 
-            AssignControllersToScene(archerController, slimeController);
+            AssignControllersToScene(archerRunController, slimeController);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log(
                 "HERO LOG sprite animation setup complete: " +
-                "6 archer frames, 6 slime frames, scene controllers assigned.");
+                "6 archer run frames, 6 archer attack frames, " +
+                "6 slime frames, scene controllers assigned.");
         }
 
         private static void ConfigureSixFrameSheet(
@@ -234,7 +251,7 @@ namespace HeroLog.EditorTools
         }
 
         private static void AssignControllersToScene(
-            RuntimeAnimatorController archerController,
+            RuntimeAnimatorController archerRunController,
             RuntimeAnimatorController slimeController)
         {
             Scene scene = EditorSceneManager.OpenScene(
@@ -251,8 +268,8 @@ namespace HeroLog.EditorTools
             SerializedObject serializedController =
                 new SerializedObject(prototype);
             serializedController
-                .FindProperty("heroAttackAnimatorController")
-                .objectReferenceValue = archerController;
+                .FindProperty("heroRunAnimatorController")
+                .objectReferenceValue = archerRunController;
             serializedController
                 .FindProperty("monsterBounceAnimatorController")
                 .objectReferenceValue = slimeController;

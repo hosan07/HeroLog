@@ -19,7 +19,7 @@ namespace HeroLog.Prototype
         private Sprite monsterSprite;
 
         [SerializeField]
-        private RuntimeAnimatorController heroAttackAnimatorController;
+        private RuntimeAnimatorController heroRunAnimatorController;
 
         [SerializeField]
         private RuntimeAnimatorController monsterBounceAnimatorController;
@@ -31,8 +31,12 @@ namespace HeroLog.Prototype
         private static readonly Color Lime = new Color32(174, 220, 95, 255);
         private static readonly Color Coral = new Color32(244, 116, 105, 255);
         private static readonly Color Gold = new Color32(246, 190, 65, 255);
+        private const float BackgroundLoopWidth = 390f;
+        private const float BackgroundScrollSpeed = 13f;
+        private const float GroundLoopWidth = 360f;
+        private const float GroundScrollSpeed = 46f;
 
-        private DualLaneBattleSimulation simulation;
+        private ForwardBattleSimulation simulation;
         private Font font;
         private Text stageText;
         private Text progressText;
@@ -43,20 +47,25 @@ namespace HeroLog.Prototype
         private Image monsterHealthFill;
         private RectTransform heroAvatar;
         private Animator heroAnimator;
-        private MonsterVisual leftMonster;
-        private MonsterVisual rightMonster;
+        private MonsterVisual firstMonster;
+        private MonsterVisual secondMonster;
+        private RectTransform backgroundTileA;
+        private RectTransform backgroundTileB;
+        private RectTransform groundTileA;
+        private RectTransform groundTileB;
         private RectTransform arrow;
         private Image arrowImage;
         private int gold;
         private float attackPulse;
         private float projectileProgress = 1f;
         private int projectileTargetId;
-        private float heroFacing = 1f;
+        private float backgroundScrollOffset;
+        private float groundScrollOffset;
 
         private void Awake()
         {
             Application.targetFrameRate = 60;
-            simulation = new DualLaneBattleSimulation(
+            simulation = new ForwardBattleSimulation(
                 new BattleConfig(
                     heroDamage: 11,
                     attackIntervalSeconds: 0.55f,
@@ -71,7 +80,7 @@ namespace HeroLog.Prototype
 
         private void Update()
         {
-            DualLaneBattleStepResult result = simulation.Advance(Time.deltaTime);
+            ForwardBattleStepResult result = simulation.Advance(Time.deltaTime);
             if (result.AttackCount > 0)
             {
                 attackPulse = 1f;
@@ -93,14 +102,14 @@ namespace HeroLog.Prototype
                     : $"SLIME DOWN!  +{result.DefeatedMonsters}  +GOLD";
             }
 
-            if (result.WasMonsterRespawned(leftMonster.Id))
+            if (result.WasMonsterRespawned(firstMonster.Id))
             {
-                leftMonster.BeginRespawnReveal();
+                firstMonster.BeginRespawnReveal();
             }
 
-            if (result.WasMonsterRespawned(rightMonster.Id))
+            if (result.WasMonsterRespawned(secondMonster.Id))
             {
-                rightMonster.BeginRespawnReveal();
+                secondMonster.BeginRespawnReveal();
             }
 
             if (result.RespawnedMonsterMask != 0)
@@ -113,49 +122,39 @@ namespace HeroLog.Prototype
                 projectileProgress,
                 1f,
                 Time.deltaTime / 0.2f);
+            AnimateTravel(Time.deltaTime);
             AnimateBattle();
             RefreshInterface();
         }
 
         private void AnimateBattle()
         {
-            BattleMonsterSnapshot leftSnapshot = simulation.LeftMonster;
-            BattleMonsterSnapshot rightSnapshot = simulation.RightMonster;
+            BattleMonsterSnapshot firstSnapshot = simulation.FirstMonster;
+            BattleMonsterSnapshot secondSnapshot = simulation.SecondMonster;
 
-            UpdateMonsterVisual(leftMonster, leftSnapshot, Time.deltaTime);
-            UpdateMonsterVisual(rightMonster, rightSnapshot, Time.deltaTime);
+            UpdateMonsterVisual(firstMonster, firstSnapshot, Time.deltaTime);
+            UpdateMonsterVisual(secondMonster, secondSnapshot, Time.deltaTime);
 
             if (simulation.HasCurrentTarget)
             {
                 BattleMonsterSnapshot target = simulation.CurrentTarget;
-                heroFacing = target.Side == MonsterSide.Left ? -1f : 1f;
                 MonsterVisual targetVisual = GetMonsterVisual(target.Id);
                 targetMarker.gameObject.SetActive(true);
                 targetMarker.rectTransform.anchoredPosition = new Vector2(
                     targetVisual.Root.anchoredPosition.x,
                     76f);
-                targetMarker.text = target.Side == MonsterSide.Left
-                    ? "◀ TARGET"
-                    : "TARGET ▶";
-                if (heroAnimator != null)
-                {
-                    heroAnimator.speed = 1f;
-                }
+                targetMarker.text = "TARGET ▶";
             }
             else
             {
                 targetMarker.gameObject.SetActive(false);
                 arrowImage.enabled = false;
-                statusText.text = "REINFORCEMENTS INCOMING...";
-                if (heroAnimator != null)
-                {
-                    heroAnimator.speed = 0f;
-                }
+                statusText.text = "NEXT ENCOUNTER APPROACHING...";
             }
 
             float heroScale = 1f + attackPulse * 0.05f;
             heroAvatar.localScale = new Vector3(
-                heroFacing * heroScale,
+                heroScale,
                 heroScale,
                 1f);
             heroAvatar.anchoredPosition = new Vector2(
@@ -169,7 +168,7 @@ namespace HeroLog.Prototype
             }
 
             MonsterVisual projectileTarget = GetMonsterVisual(projectileTargetId);
-            float direction = projectileTarget.Side == MonsterSide.Left ? -1f : 1f;
+            const float direction = 1f;
             Vector2 origin = new Vector2(direction * 22f, -8f);
             Vector2 destination = projectileTarget.Root.anchoredPosition +
                 new Vector2(-direction * 25f, 10f);
@@ -183,7 +182,7 @@ namespace HeroLog.Prototype
             BattleMonsterSnapshot snapshot,
             float deltaTime)
         {
-            float direction = snapshot.Side == MonsterSide.Left ? -1f : 1f;
+            const float direction = 1f;
             visual.HitPulse = Mathf.MoveTowards(
                 visual.HitPulse,
                 0f,
@@ -195,7 +194,7 @@ namespace HeroLog.Prototype
 
             float x = direction *
                 (48f + snapshot.NormalizedDistance * 82f);
-            float y = -18f;
+            float y = visual.Id == 1 ? -14f : -22f;
             float scale = 1f;
             float alpha = 1f;
             float rotation = 0f;
@@ -242,7 +241,7 @@ namespace HeroLog.Prototype
 
             visual.Root.anchoredPosition = new Vector2(x, y);
             visual.Root.localScale = new Vector3(
-                snapshot.Side == MonsterSide.Left ? scale : -scale,
+                -scale,
                 scale,
                 1f);
             visual.Root.localRotation = Quaternion.Euler(0f, 0f, rotation);
@@ -265,10 +264,8 @@ namespace HeroLog.Prototype
             }
 
             BattleMonsterSnapshot target = simulation.CurrentTarget;
-            string sideLabel = target.Side == MonsterSide.Left ? "LEFT" : "RIGHT";
-
             monsterHealthText.text =
-                $"{sideLabel} TARGET  {target.Health}/{target.MaxHealth}";
+                $"RIGHT TARGET  {target.Health}/{target.MaxHealth}";
             monsterHealthFill.fillAmount = target.HealthRatio;
         }
 
@@ -296,21 +293,7 @@ namespace HeroLog.Prototype
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
 
-            RectTransform background = CreateImage(
-                "Background",
-                canvasObject.transform,
-                Sky,
-                Vector2.zero,
-                Vector2.one,
-                Vector2.zero,
-                Vector2.zero);
-            if (backgroundSprite != null)
-            {
-                Image backgroundImage = background.GetComponent<Image>();
-                backgroundImage.sprite = backgroundSprite;
-                backgroundImage.color = Color.white;
-                backgroundImage.preserveAspect = false;
-            }
+            BuildTravelBackground(canvasObject.transform);
 
             GameObject safeAreaObject = CreateObject("SafeArea", canvasObject.transform);
             RectTransform safeArea = safeAreaObject.AddComponent<RectTransform>();
@@ -323,6 +306,75 @@ namespace HeroLog.Prototype
             BuildHeader(safeArea);
             BuildBattlefield(safeArea);
             BuildBottomNavigation(safeArea);
+        }
+
+        private void BuildTravelBackground(Transform parent)
+        {
+            CreateImage(
+                "SkyBase",
+                parent,
+                Sky,
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero);
+
+            backgroundTileA = CreateImage(
+                "BackgroundTileA",
+                parent,
+                Color.white,
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero);
+            backgroundTileB = CreateImage(
+                "BackgroundTileB",
+                parent,
+                Color.white,
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero);
+            backgroundTileB.anchoredPosition =
+                new Vector2(BackgroundLoopWidth, 0f);
+
+            ApplyBackgroundSprite(backgroundTileA);
+            ApplyBackgroundSprite(backgroundTileB);
+        }
+
+        private void ApplyBackgroundSprite(RectTransform tile)
+        {
+            Image image = tile.GetComponent<Image>();
+            if (backgroundSprite == null)
+            {
+                image.color = Sky;
+                return;
+            }
+
+            image.sprite = backgroundSprite;
+            image.color = Color.white;
+            image.preserveAspect = false;
+        }
+
+        private void AnimateTravel(float deltaTime)
+        {
+            backgroundScrollOffset = Mathf.Repeat(
+                backgroundScrollOffset + deltaTime * BackgroundScrollSpeed,
+                BackgroundLoopWidth);
+            backgroundTileA.anchoredPosition =
+                new Vector2(-backgroundScrollOffset, 0f);
+            backgroundTileB.anchoredPosition =
+                new Vector2(
+                    BackgroundLoopWidth - backgroundScrollOffset,
+                    0f);
+
+            groundScrollOffset = Mathf.Repeat(
+                groundScrollOffset + deltaTime * GroundScrollSpeed,
+                GroundLoopWidth);
+            groundTileA.anchoredPosition =
+                new Vector2(-groundScrollOffset, -66f);
+            groundTileB.anchoredPosition =
+                new Vector2(GroundLoopWidth - groundScrollOffset, -66f);
         }
 
         private void BuildHeader(RectTransform safeArea)
@@ -381,11 +433,13 @@ namespace HeroLog.Prototype
             RectTransform field = CreateImage(
                 "Battlefield",
                 safeArea,
-                new Color32(245, 251, 224, 185),
+                new Color32(245, 251, 224, 92),
                 new Vector2(0.04f, 0.2f),
                 new Vector2(0.96f, 0.82f),
                 Vector2.zero,
                 Vector2.zero);
+
+            BuildGroundTrack(field);
 
             CreateText(
                 "Location",
@@ -416,7 +470,7 @@ namespace HeroLog.Prototype
             targetMarker = CreateText(
                 "TargetMarker",
                 field,
-                "◀ TARGET",
+                "TARGET ▶",
                 11,
                 Coral,
                 TextAnchor.MiddleCenter,
@@ -427,14 +481,14 @@ namespace HeroLog.Prototype
                 FontStyle.Bold);
             targetMarker.rectTransform.sizeDelta = new Vector2(92f, 24f);
 
-            leftMonster = CreateMonsterVisual(
-                "LeftSlime",
+            firstMonster = CreateMonsterVisual(
+                "FrontRightSlime",
                 field,
-                MonsterSide.Left);
-            rightMonster = CreateMonsterVisual(
-                "RightSlime",
+                1);
+            secondMonster = CreateMonsterVisual(
+                "RearRightSlime",
                 field,
-                MonsterSide.Right);
+                2);
 
             heroAvatar = CreateAvatar(
                 "Archer",
@@ -444,8 +498,12 @@ namespace HeroLog.Prototype
                 "ARCHER",
                 heroSprite,
                 new Vector2(122f, 172f),
-                heroAttackAnimatorController);
+                heroRunAnimatorController);
             heroAnimator = heroAvatar.GetComponent<Animator>();
+            if (heroAnimator != null)
+            {
+                heroAnimator.speed = 1f;
+            }
 
             arrow = CreateImage(
                 "Arrow",
@@ -483,7 +541,7 @@ namespace HeroLog.Prototype
             monsterHealthText = CreateText(
                 "HealthText",
                 healthBar,
-                "LEFT TARGET  33/33",
+                "RIGHT TARGET  33/33",
                 12,
                 Cream,
                 TextAnchor.MiddleCenter,
@@ -496,7 +554,7 @@ namespace HeroLog.Prototype
             statusText = CreateText(
                 "Status",
                 field,
-                "AUTO BATTLE  ·  NEAREST TARGET",
+                "AUTO RUN  ·  RIGHT-SIDE ENCOUNTERS",
                 13,
                 Navy,
                 TextAnchor.MiddleCenter,
@@ -507,10 +565,56 @@ namespace HeroLog.Prototype
                 FontStyle.Bold);
         }
 
+        private void BuildGroundTrack(RectTransform field)
+        {
+            groundTileA = CreateGroundTile("GroundTileA", field);
+            groundTileB = CreateGroundTile("GroundTileB", field);
+            groundTileA.anchoredPosition = new Vector2(0f, -66f);
+            groundTileB.anchoredPosition =
+                new Vector2(GroundLoopWidth, -66f);
+        }
+
+        private RectTransform CreateGroundTile(string name, Transform parent)
+        {
+            RectTransform tile = CreateImage(
+                name,
+                parent,
+                new Color32(144, 196, 94, 92),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            tile.sizeDelta = new Vector2(GroundLoopWidth, 30f);
+
+            for (int index = 0; index < 6; index++)
+            {
+                RectTransform mark = CreateImage(
+                    $"GrassMark{index + 1}",
+                    tile,
+                    index % 2 == 0
+                        ? new Color32(67, 121, 98, 180)
+                        : new Color32(174, 220, 95, 190),
+                    new Vector2(0.5f, 0.5f),
+                    new Vector2(0.5f, 0.5f),
+                    Vector2.zero,
+                    Vector2.zero);
+                mark.sizeDelta = new Vector2(24f, 5f);
+                mark.anchoredPosition = new Vector2(
+                    -150f + index * 60f,
+                    index % 2 == 0 ? 4f : -5f);
+                mark.localRotation = Quaternion.Euler(
+                    0f,
+                    0f,
+                    index % 2 == 0 ? 12f : -9f);
+            }
+
+            return tile;
+        }
+
         private MonsterVisual CreateMonsterVisual(
             string name,
             Transform parent,
-            MonsterSide side)
+            int id)
         {
             RectTransform root = CreateAvatar(
                 name,
@@ -524,7 +628,7 @@ namespace HeroLog.Prototype
 
             CanvasGroup canvasGroup = root.gameObject.AddComponent<CanvasGroup>();
             return new MonsterVisual(
-                side,
+                id,
                 root,
                 root.GetComponent<Image>(),
                 root.GetComponent<Animator>(),
@@ -675,7 +779,7 @@ namespace HeroLog.Prototype
 
         private MonsterVisual GetMonsterVisual(int id)
         {
-            return leftMonster.Id == id ? leftMonster : rightMonster;
+            return firstMonster.Id == id ? firstMonster : secondMonster;
         }
 
         private static GameObject CreateObject(string name, Transform parent)
@@ -700,13 +804,13 @@ namespace HeroLog.Prototype
         private sealed class MonsterVisual
         {
             public MonsterVisual(
-                MonsterSide side,
+                int id,
                 RectTransform root,
                 Image image,
                 Animator animator,
                 CanvasGroup canvasGroup)
             {
-                Side = side;
+                Id = id;
                 Root = root;
                 Image = image;
                 Animator = animator;
@@ -714,9 +818,7 @@ namespace HeroLog.Prototype
                 RespawnReveal = 1f;
             }
 
-            public int Id => Side == MonsterSide.Left ? 1 : 2;
-
-            public MonsterSide Side { get; }
+            public int Id { get; }
 
             public RectTransform Root { get; }
 

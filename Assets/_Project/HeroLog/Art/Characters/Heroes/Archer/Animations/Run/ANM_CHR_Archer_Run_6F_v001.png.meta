@@ -87,7 +87,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 2048
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -141,159 +141,159 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: ANM_CHR_Archer_Run_6F_v001_0
+      name: ArcherRun_00
       rect:
         serializedVersion: 2
-        x: 33
-        y: 202
-        width: 345
-        height: 341
+        x: 0
+        y: 0
+        width: 362
+        height: 724
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 4c91080782abe4fd0800000000000000
-      internalID: -2355740872219289148
+      spriteID: 3d19c74fd9bc0413dadfbcbed3019c10
+      internalID: 1302860414
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: ANM_CHR_Archer_Run_6F_v001_1
+      name: ArcherRun_01
       rect:
         serializedVersion: 2
-        x: 392
-        y: 174
-        width: 352
-        height: 342
+        x: 362
+        y: 0
+        width: 362
+        height: 724
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 2aa30bab183739b40800000000000000
-      internalID: 5445823375441148578
+      spriteID: 84ae35f60a7e34744aaf7a3bbeb5cd55
+      internalID: 963540919
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: ANM_CHR_Archer_Run_6F_v001_2
+      name: ArcherRun_02
       rect:
         serializedVersion: 2
-        x: 767
-        y: 189
-        width: 347
-        height: 339
+        x: 724
+        y: 0
+        width: 362
+        height: 724
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 860a258d8471aaf30800000000000000
-      internalID: 4587504772064649320
+      spriteID: d364b87f8a35b4a89b447c9a3cd5b07f
+      internalID: -970586441
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: ANM_CHR_Archer_Run_6F_v001_3
+      name: ArcherRun_03
       rect:
         serializedVersion: 2
-        x: 1123
-        y: 209
-        width: 339
-        height: 340
+        x: 1086
+        y: 0
+        width: 362
+        height: 724
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 8ec8647672e347c20800000000000000
-      internalID: 3203253573924588776
+      spriteID: ab80047e02a49432cbb0ae9e2b42c3fd
+      internalID: 1379087916
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: ANM_CHR_Archer_Run_6F_v001_4
+      name: ArcherRun_04
       rect:
         serializedVersion: 2
-        x: 1474
-        y: 189
-        width: 339
-        height: 343
+        x: 1448
+        y: 0
+        width: 362
+        height: 724
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: e79089f5b1b59f0a0800000000000000
-      internalID: -6847341585314084482
+      spriteID: ac058f392aeb347bf9a5c87a5a293cb6
+      internalID: -1102379562
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: ANM_CHR_Archer_Run_6F_v001_5
+      name: ArcherRun_05
       rect:
         serializedVersion: 2
-        x: 1817
-        y: 187
-        width: 330
-        height: 343
+        x: 1810
+        y: 0
+        width: 362
+        height: 724
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: fa36fb1b0a0a8fed0800000000000000
-      internalID: -2379975791027985489
+      spriteID: 027025ee951b141d79c3aacec0da774e
+      internalID: -1638686202
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     outline: []
-    customData: 
+    customData:
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 4d6c76f827da645d4a2a46c876b9200a
     internalID: 0
     vertices: []
-    indices: 
+    indices:
     edges: []
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      ANM_CHR_Archer_Run_6F_v001_0: -2355740872219289148
-      ANM_CHR_Archer_Run_6F_v001_1: 5445823375441148578
-      ANM_CHR_Archer_Run_6F_v001_2: 4587504772064649320
-      ANM_CHR_Archer_Run_6F_v001_3: 3203253573924588776
-      ANM_CHR_Archer_Run_6F_v001_4: -6847341585314084482
-      ANM_CHR_Archer_Run_6F_v001_5: -2379975791027985489
-  mipmapLimitGroupName: 
+      ArcherRun_00: 1302860414
+      ArcherRun_01: 963540919
+      ArcherRun_02: -970586441
+      ArcherRun_03: 1379087916
+      ArcherRun_04: -1102379562
+      ArcherRun_05: -1638686202
+  mipmapLimitGroupName:
   pSDRemoveMatte: 0
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
+  userData:
+  assetBundleName:
+  assetBundleVariant:
