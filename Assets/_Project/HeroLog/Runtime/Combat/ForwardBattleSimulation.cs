@@ -16,10 +16,12 @@ namespace HeroLog.Combat
         private readonly MonsterState firstMonster;
         private readonly MonsterState secondMonster;
         private double attackElapsedSeconds;
+        private int heroDamage;
 
         public ForwardBattleSimulation(BattleConfig config)
         {
             this.config = config ?? throw new ArgumentNullException(nameof(config));
+            heroDamage = config.HeroDamage;
             Stage = 1;
 
             int maxHealth = config.GetMonsterMaxHealth(Stage);
@@ -41,6 +43,8 @@ namespace HeroLog.Combat
 
         public int KillsRequiredForStage => config.KillsPerStage;
 
+        public int HeroDamage => heroDamage;
+
         public BattleMonsterSnapshot FirstMonster => firstMonster.ToSnapshot();
 
         public BattleMonsterSnapshot SecondMonster => secondMonster.ToSnapshot();
@@ -51,6 +55,16 @@ namespace HeroLog.Combat
             TryGetNearestMonster(out MonsterState target)
                 ? target.ToSnapshot()
                 : default;
+
+        public void SetHeroDamage(int damage)
+        {
+            if (damage <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(damage));
+            }
+
+            heroDamage = damage;
+        }
 
         public ForwardBattleStepResult Advance(float deltaTimeSeconds)
         {
@@ -116,7 +130,7 @@ namespace HeroLog.Combat
                 performedAttacks++;
                 lastTargetId = target.Id;
                 lastHitMonsterId = target.Id;
-                target.Health = Math.Max(0, target.Health - config.HeroDamage);
+                target.Health = Math.Max(0, target.Health - heroDamage);
                 if (target.Health > 0)
                 {
                     continue;

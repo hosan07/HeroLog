@@ -151,6 +151,28 @@ namespace HeroLog.Tests
                 () => simulation.Advance(-0.1f));
         }
 
+        [Test]
+        public void SetHeroDamage_ChangesDamageFromNextAttack()
+        {
+            ForwardBattleSimulation simulation = CreateSimulation();
+            simulation.SetHeroDamage(20);
+
+            ForwardBattleStepResult result = simulation.Advance(0.5f);
+
+            Assert.That(simulation.HeroDamage, Is.EqualTo(20));
+            Assert.That(result.DefeatedMonsters, Is.EqualTo(1));
+            Assert.That(simulation.FirstMonster.Health, Is.Zero);
+        }
+
+        [Test]
+        public void SetHeroDamage_WithNonPositiveValue_Throws()
+        {
+            ForwardBattleSimulation simulation = CreateSimulation();
+
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => simulation.SetHeroDamage(0));
+        }
+
         private static ForwardBattleSimulation CreateSimulation(
             int heroDamage = 10)
         {

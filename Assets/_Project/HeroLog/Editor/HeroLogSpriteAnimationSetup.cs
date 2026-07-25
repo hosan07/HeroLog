@@ -25,6 +25,9 @@ namespace HeroLog.EditorTools
         private const string SlimeSheetPath =
             "Assets/_Project/HeroLog/Art/Characters/Monsters/SlimeGreen/" +
             "Animations/ANM_MON_SlimeGreen_BounceAttack_6F_v001.png";
+        private const string ClassRosterPath =
+            "Assets/_Project/HeroLog/Art/Characters/Heroes/ClassRoster/" +
+            "CHR_Hero_ClassRoster_v001.png";
         private const string AnimationDirectory =
             "Assets/_Project/HeroLog/Animations";
         private const string ArcherAttackClipPath =
@@ -46,6 +49,7 @@ namespace HeroLog.EditorTools
             ConfigureSixFrameSheet(ArcherAttackSheetPath, "ArcherAttack");
             ConfigureSixFrameSheet(ArcherRunSheetPath, "ArcherRun");
             ConfigureSixFrameSheet(SlimeSheetPath, "SlimeBounce");
+            Sprite warriorSprite = ConfigureClassRoster();
             EnsureAnimationDirectory();
 
             AnimationClip archerAttackClip = BuildLoopClip(
@@ -73,13 +77,106 @@ namespace HeroLog.EditorTools
                 "Slime Bounce",
                 slimeClip);
 
-            AssignControllersToScene(archerRunController, slimeController);
+            AssignControllersToScene(
+                archerRunController,
+                slimeController,
+                warriorSprite);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log(
                 "HERO LOG sprite animation setup complete: " +
                 "6 archer run frames, 6 archer attack frames, " +
-                "6 slime frames, scene controllers assigned.");
+                "6 slime frames, class roster slices, scene assets assigned.");
+        }
+
+        private static Sprite ConfigureClassRoster()
+        {
+            TextureImporter importer =
+                AssetImporter.GetAtPath(ClassRosterPath) as TextureImporter;
+            if (importer == null)
+            {
+                throw new MissingReferenceException(
+                    $"Texture importer not found: {ClassRosterPath}");
+            }
+
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Multiple;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.maxTextureSize = 4096;
+            importer.SaveAndReimport();
+
+            SpriteDataProviderFactories factories =
+                new SpriteDataProviderFactories();
+            factories.Init();
+            ISpriteEditorDataProvider dataProvider =
+                factories.GetSpriteEditorDataProviderFromObject(importer);
+            dataProvider.InitSpriteEditorDataProvider();
+
+            Dictionary<string, GUID> existingIds = dataProvider
+                .GetSpriteRects()
+                .ToDictionary(rect => rect.name, rect => rect.spriteID);
+            SpriteRect[] spriteRects =
+            {
+                CreateRosterRect(
+                    "Warrior",
+                    new Rect(60f, 215f, 420f, 545f),
+                    existingIds),
+                CreateRosterRect(
+                    "Archer",
+                    new Rect(400f, 190f, 535f, 570f),
+                    existingIds),
+                CreateRosterRect(
+                    "Mage",
+                    new Rect(915f, 200f, 455f, 550f),
+                    existingIds),
+                CreateRosterRect(
+                    "Rogue",
+                    new Rect(1235f, 205f, 480f, 500f),
+                    existingIds)
+            };
+
+            dataProvider.SetSpriteRects(spriteRects);
+            ISpriteNameFileIdDataProvider nameProvider =
+                dataProvider.GetDataProvider<ISpriteNameFileIdDataProvider>();
+            nameProvider.SetNameFileIdPairs(
+                spriteRects
+                    .Select(rect => new SpriteNameFileIdPair(
+                        rect.name,
+                        rect.spriteID))
+                    .ToList());
+            dataProvider.Apply();
+            importer.SaveAndReimport();
+
+            Sprite warrior = AssetDatabase
+                .LoadAllAssetsAtPath(ClassRosterPath)
+                .OfType<Sprite>()
+                .FirstOrDefault(sprite => sprite.name == "Warrior");
+            if (warrior == null)
+            {
+                throw new MissingReferenceException(
+                    $"Warrior sprite not generated at {ClassRosterPath}.");
+            }
+
+            return warrior;
+        }
+
+        private static SpriteRect CreateRosterRect(
+            string name,
+            Rect rect,
+            IReadOnlyDictionary<string, GUID> existingIds)
+        {
+            return new SpriteRect
+            {
+                name = name,
+                rect = rect,
+                alignment = SpriteAlignment.Custom,
+                pivot = new Vector2(0.5f, 0.08f),
+                spriteID = existingIds.TryGetValue(name, out GUID id)
+                    ? id
+                    : GUID.Generate()
+            };
         }
 
         private static void ConfigureSixFrameSheet(
@@ -238,12 +335,22 @@ namespace HeroLog.EditorTools
 
             AnimatorStateMachine stateMachine =
                 controller.layers[0].stateMachine;
-            foreach (ChildAnimatorState childState in stateMachine.states)
+            ChildAnimatorState[] childStates = stateMachine.states;
+            AnimatorState state;
+            if (childStates.Length == 0)
             {
-                stateMachine.RemoveState(childState.state);
+                state = stateMachine.AddState(stateName);
+            }
+            else
+            {
+                state = childStates[0].state;
+                for (int index = 1; index < childStates.Length; index++)
+                {
+                    stateMachine.RemoveState(childStates[index].state);
+                }
             }
 
-            AnimatorState state = stateMachine.AddState(stateName);
+            state.name = stateName;
             state.motion = clip;
             stateMachine.defaultState = state;
             EditorUtility.SetDirty(controller);
@@ -252,7 +359,8 @@ namespace HeroLog.EditorTools
 
         private static void AssignControllersToScene(
             RuntimeAnimatorController archerRunController,
-            RuntimeAnimatorController slimeController)
+            RuntimeAnimatorController slimeController,
+            Sprite warriorSprite)
         {
             Scene scene = EditorSceneManager.OpenScene(
                 ScenePath,
@@ -273,6 +381,9 @@ namespace HeroLog.EditorTools
             serializedController
                 .FindProperty("monsterBounceAnimatorController")
                 .objectReferenceValue = slimeController;
+            serializedController
+                .FindProperty("warriorSprite")
+                .objectReferenceValue = warriorSprite;
             serializedController.ApplyModifiedPropertiesWithoutUndo();
 
             EditorUtility.SetDirty(prototype);

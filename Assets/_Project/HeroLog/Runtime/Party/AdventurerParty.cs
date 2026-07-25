@@ -1,0 +1,301 @@
+using System;
+using System.Collections.Generic;
+
+namespace HeroLog.Party
+{
+    public enum AdventurerClass
+    {
+        Archer,
+        Warrior,
+        Mage,
+        Rogue
+    }
+
+    public enum AdventurerPurchaseStatus
+    {
+        Success,
+        AlreadyOwned,
+        InsufficientGold,
+        PreviousClassRequired,
+        UnknownClass
+    }
+
+    public readonly struct AdventurerSnapshot
+    {
+        public AdventurerSnapshot(
+            AdventurerClass adventurerClass,
+            int purchaseCost,
+            int combatPower,
+            int attackDamage,
+            bool isUnlocked,
+            bool isDeployed)
+        {
+            Class = adventurerClass;
+            PurchaseCost = purchaseCost;
+            CombatPower = combatPower;
+            AttackDamage = attackDamage;
+            IsUnlocked = isUnlocked;
+            IsDeployed = isDeployed;
+        }
+
+        public AdventurerClass Class { get; }
+
+        public int PurchaseCost { get; }
+
+        public int CombatPower { get; }
+
+        public int AttackDamage { get; }
+
+        public bool IsUnlocked { get; }
+
+        public bool IsDeployed { get; }
+    }
+
+    public readonly struct AdventurerPurchaseResult
+    {
+        public AdventurerPurchaseResult(
+            AdventurerPurchaseStatus status,
+            int spentGold,
+            int remainingGold)
+        {
+            Status = status;
+            SpentGold = spentGold;
+            RemainingGold = remainingGold;
+        }
+
+        public AdventurerPurchaseStatus Status { get; }
+
+        public int SpentGold { get; }
+
+        public int RemainingGold { get; }
+
+        public bool Succeeded => Status == AdventurerPurchaseStatus.Success;
+    }
+
+    public sealed class AdventurerParty
+    {
+        public const int MaximumPartySize = 4;
+
+        private static readonly AdventurerClass[] UnlockOrder =
+        {
+            AdventurerClass.Archer,
+            AdventurerClass.Warrior,
+            AdventurerClass.Mage,
+            AdventurerClass.Rogue
+        };
+
+        private readonly Dictionary<AdventurerClass, AdventurerState> states;
+
+        public AdventurerParty()
+        {
+            states = new Dictionary<AdventurerClass, AdventurerState>
+            {
+                {
+                    AdventurerClass.Archer,
+                    new AdventurerState(
+                        AdventurerClass.Archer,
+                        purchaseCost: 0,
+                        combatPower: 1100,
+                        attackDamage: 11,
+                        isUnlocked: true)
+                },
+                {
+                    AdventurerClass.Warrior,
+                    new AdventurerState(
+                        AdventurerClass.Warrior,
+                        purchaseCost: 120,
+                        combatPower: 1500,
+                        attackDamage: 9)
+                },
+                {
+                    AdventurerClass.Mage,
+                    new AdventurerState(
+                        AdventurerClass.Mage,
+                        purchaseCost: 360,
+                        combatPower: 2200,
+                        attackDamage: 14)
+                },
+                {
+                    AdventurerClass.Rogue,
+                    new AdventurerState(
+                        AdventurerClass.Rogue,
+                        purchaseCost: 720,
+                        combatPower: 3200,
+                        attackDamage: 18)
+                }
+            };
+        }
+
+        public int UnlockedCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (AdventurerState state in states.Values)
+                {
+                    if (state.IsUnlocked)
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+        }
+
+        public int TotalCombatPower
+        {
+            get
+            {
+                int total = 0;
+                foreach (AdventurerState state in states.Values)
+                {
+                    if (state.IsDeployed)
+                    {
+                        total += state.CombatPower;
+                    }
+                }
+
+                return total;
+            }
+        }
+
+        public int TotalAttackDamage
+        {
+            get
+            {
+                int total = 0;
+                foreach (AdventurerState state in states.Values)
+                {
+                    if (state.IsDeployed)
+                    {
+                        total += state.AttackDamage;
+                    }
+                }
+
+                return total;
+            }
+        }
+
+        public bool IsUnlocked(AdventurerClass adventurerClass)
+        {
+            return states.TryGetValue(
+                adventurerClass,
+                out AdventurerState state) &&
+                state.IsUnlocked;
+        }
+
+        public AdventurerSnapshot GetSnapshot(
+            AdventurerClass adventurerClass)
+        {
+            if (!states.TryGetValue(
+                adventurerClass,
+                out AdventurerState state))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(adventurerClass));
+            }
+
+            return state.ToSnapshot();
+        }
+
+        public AdventurerPurchaseResult TryPurchase(
+            AdventurerClass adventurerClass,
+            int availableGold)
+        {
+            if (availableGold < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(availableGold));
+            }
+
+            if (!states.TryGetValue(
+                adventurerClass,
+                out AdventurerState state))
+            {
+                return new AdventurerPurchaseResult(
+                    AdventurerPurchaseStatus.UnknownClass,
+                    0,
+                    availableGold);
+            }
+
+            if (state.IsUnlocked)
+            {
+                return new AdventurerPurchaseResult(
+                    AdventurerPurchaseStatus.AlreadyOwned,
+                    0,
+                    availableGold);
+            }
+
+            int unlockIndex = Array.IndexOf(UnlockOrder, adventurerClass);
+            AdventurerClass previousClass = UnlockOrder[unlockIndex - 1];
+            if (!IsUnlocked(previousClass))
+            {
+                return new AdventurerPurchaseResult(
+                    AdventurerPurchaseStatus.PreviousClassRequired,
+                    0,
+                    availableGold);
+            }
+
+            if (availableGold < state.PurchaseCost)
+            {
+                return new AdventurerPurchaseResult(
+                    AdventurerPurchaseStatus.InsufficientGold,
+                    0,
+                    availableGold);
+            }
+
+            state.UnlockAndDeploy();
+            return new AdventurerPurchaseResult(
+                AdventurerPurchaseStatus.Success,
+                state.PurchaseCost,
+                availableGold - state.PurchaseCost);
+        }
+
+        private sealed class AdventurerState
+        {
+            public AdventurerState(
+                AdventurerClass adventurerClass,
+                int purchaseCost,
+                int combatPower,
+                int attackDamage,
+                bool isUnlocked = false)
+            {
+                Class = adventurerClass;
+                PurchaseCost = purchaseCost;
+                CombatPower = combatPower;
+                AttackDamage = attackDamage;
+                IsUnlocked = isUnlocked;
+                IsDeployed = isUnlocked;
+            }
+
+            public AdventurerClass Class { get; }
+
+            public int PurchaseCost { get; }
+
+            public int CombatPower { get; }
+
+            public int AttackDamage { get; }
+
+            public bool IsUnlocked { get; private set; }
+
+            public bool IsDeployed { get; private set; }
+
+            public void UnlockAndDeploy()
+            {
+                IsUnlocked = true;
+                IsDeployed = true;
+            }
+
+            public AdventurerSnapshot ToSnapshot()
+            {
+                return new AdventurerSnapshot(
+                    Class,
+                    PurchaseCost,
+                    CombatPower,
+                    AttackDamage,
+                    IsUnlocked,
+                    IsDeployed);
+            }
+        }
+    }
+}

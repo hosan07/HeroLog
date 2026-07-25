@@ -87,7 +87,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 2048
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -141,159 +141,113 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: CHR_Hero_ClassRoster_v001_0
+      name: Warrior
       rect:
         serializedVersion: 2
-        x: 72
-        y: 231
-        width: 399
-        height: 505
-      alignment: 0
-      pivot: {x: 0, y: 0}
+        x: 60
+        y: 215
+        width: 420
+        height: 545
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 770565ef1eccee410800000000000000
-      internalID: 1508368196222472311
+      spriteID: e66670323bf0e4a2ea58acec5a92c7d9
+      internalID: 35800998
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: CHR_Hero_ClassRoster_v001_1
+      name: Archer
       rect:
         serializedVersion: 2
-        x: 413
-        y: 224
-        width: 502
-        height: 505
-      alignment: 0
-      pivot: {x: 0, y: 0}
+        x: 400
+        y: 190
+        width: 535
+        height: 570
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 2c978f0b04ffb6230800000000000000
-      internalID: 3633278177716500930
+      spriteID: 3769fe6e4e4aa4ce793266c155e3b33c
+      internalID: -1021989803
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: CHR_Hero_ClassRoster_v001_2
+      name: Mage
       rect:
         serializedVersion: 2
-        x: 929
-        y: 229
-        width: 387
-        height: 458
-      alignment: 0
-      pivot: {x: 0, y: 0}
+        x: 915
+        y: 200
+        width: 455
+        height: 550
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: d2dfe3a2c88e3de40800000000000000
-      internalID: 5680139243746164013
+      spriteID: b5ad28487cb074d779bcf40d621045c2
+      internalID: -722636795
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: CHR_Hero_ClassRoster_v001_3
+      name: Rogue
       rect:
         serializedVersion: 2
-        x: 1200
-        y: 677
-        width: 24
-        height: 30
-      alignment: 0
-      pivot: {x: 0, y: 0}
+        x: 1235
+        y: 205
+        width: 480
+        height: 500
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 270029cb1a6eaf3b0800000000000000
-      internalID: -5477812414414978958
+      spriteID: a128448969083465fa0480c655f68058
+      internalID: -2068763318
       vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: CHR_Hero_ClassRoster_v001_4
-      rect:
-        serializedVersion: 2
-        x: 1309
-        y: 648
-        width: 23
-        height: 28
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 99ec71bb68208a900800000000000000
-      internalID: 695808920116514457
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: CHR_Hero_ClassRoster_v001_5
-      rect:
-        serializedVersion: 2
-        x: 1245
-        y: 235
-        width: 418
-        height: 371
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 88be347a5d9f17320800000000000000
-      internalID: 2554097159725378440
-      vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     outline: []
-    customData: 
+    customData:
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: c9c9793ebc948441c8b1b481a4681381
     internalID: 0
     vertices: []
-    indices: 
+    indices:
     edges: []
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      CHR_Hero_ClassRoster_v001_0: 1508368196222472311
-      CHR_Hero_ClassRoster_v001_1: 3633278177716500930
-      CHR_Hero_ClassRoster_v001_2: 5680139243746164013
-      CHR_Hero_ClassRoster_v001_3: -5477812414414978958
-      CHR_Hero_ClassRoster_v001_4: 695808920116514457
-      CHR_Hero_ClassRoster_v001_5: 2554097159725378440
-  mipmapLimitGroupName: 
+      Archer: -1021989803
+      Mage: -722636795
+      Rogue: -2068763318
+      Warrior: 35800998
+  mipmapLimitGroupName:
   pSDRemoveMatte: 0
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
+  userData:
+  assetBundleName:
+  assetBundleVariant:

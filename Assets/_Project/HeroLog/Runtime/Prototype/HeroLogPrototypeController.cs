@@ -1,4 +1,5 @@
 using HeroLog.Combat;
+using HeroLog.Party;
 using HeroLog.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -14,6 +15,9 @@ namespace HeroLog.Prototype
 
         [SerializeField]
         private Sprite heroSprite;
+
+        [SerializeField]
+        private Sprite warriorSprite;
 
         [SerializeField]
         private Sprite monsterSprite;
@@ -37,15 +41,21 @@ namespace HeroLog.Prototype
         private const float GroundScrollSpeed = 46f;
 
         private ForwardBattleSimulation simulation;
+        private AdventurerParty party;
         private Font font;
         private Text stageText;
         private Text progressText;
         private Text monsterHealthText;
         private Text goldText;
+        private Text partyPowerText;
         private Text statusText;
         private Text targetMarker;
+        private Text warriorPurchaseText;
         private Image monsterHealthFill;
+        private Button warriorPurchaseButton;
         private RectTransform heroAvatar;
+        private RectTransform warriorAvatar;
+        private CanvasGroup warriorCanvasGroup;
         private Animator heroAnimator;
         private MonsterVisual firstMonster;
         private MonsterVisual secondMonster;
@@ -61,13 +71,15 @@ namespace HeroLog.Prototype
         private int projectileTargetId;
         private float backgroundScrollOffset;
         private float groundScrollOffset;
+        private float warriorJoinReveal;
 
         private void Awake()
         {
             Application.targetFrameRate = 60;
+            party = new AdventurerParty();
             simulation = new ForwardBattleSimulation(
                 new BattleConfig(
-                    heroDamage: 11,
+                    heroDamage: party.TotalAttackDamage,
                     attackIntervalSeconds: 0.55f,
                     baseMonsterHealth: 33,
                     monsterHealthPerStage: 9,
@@ -80,6 +92,11 @@ namespace HeroLog.Prototype
 
         private void Update()
         {
+            if (simulation == null)
+            {
+                return;
+            }
+
             ForwardBattleStepResult result = simulation.Advance(Time.deltaTime);
             if (result.AttackCount > 0)
             {
@@ -158,8 +175,9 @@ namespace HeroLog.Prototype
                 heroScale,
                 1f);
             heroAvatar.anchoredPosition = new Vector2(
-                0f,
+                party.IsUnlocked(AdventurerClass.Warrior) ? 18f : 0f,
                 -20f + Mathf.Sin(Time.time * 2.4f) * 2f);
+            AnimateWarrior();
 
             if (projectileProgress >= 1f)
             {
@@ -175,6 +193,36 @@ namespace HeroLog.Prototype
             float easedProgress = 1f - Mathf.Pow(1f - projectileProgress, 2f);
             arrow.anchoredPosition = Vector2.Lerp(origin, destination, easedProgress);
             arrow.localScale = new Vector3(direction, 1f, 1f);
+        }
+
+        private void AnimateWarrior()
+        {
+            bool isUnlocked = party.IsUnlocked(AdventurerClass.Warrior);
+            if (!isUnlocked)
+            {
+                warriorAvatar.gameObject.SetActive(false);
+                return;
+            }
+
+            warriorAvatar.gameObject.SetActive(true);
+            warriorJoinReveal = Mathf.MoveTowards(
+                warriorJoinReveal,
+                1f,
+                Time.deltaTime * 3.5f);
+            warriorCanvasGroup.alpha = warriorJoinReveal;
+
+            float joinScale = Mathf.Lerp(
+                0.55f,
+                1f,
+                1f - Mathf.Pow(1f - warriorJoinReveal, 2f));
+            float runPulse = 1f + Mathf.Sin(Time.time * 7f) * 0.015f;
+            warriorAvatar.localScale = new Vector3(
+                joinScale * runPulse,
+                joinScale * runPulse,
+                1f);
+            warriorAvatar.anchoredPosition = new Vector2(
+                -48f,
+                -24f + Mathf.Sin(Time.time * 2.4f + 0.8f) * 2f);
         }
 
         private static void UpdateMonsterVisual(
@@ -255,6 +303,19 @@ namespace HeroLog.Prototype
                 $"WAVE {simulation.KillsInStage + 1}/{simulation.KillsRequiredForStage}" +
                 $"     TOTAL {simulation.TotalKills}";
             goldText.text = $"GOLD  {gold:N0}";
+            partyPowerText.text =
+                $"PARTY {party.UnlockedCount}/{AdventurerParty.MaximumPartySize}" +
+                $"  ·  POWER {party.TotalCombatPower:N0}";
+
+            AdventurerSnapshot warrior =
+                party.GetSnapshot(AdventurerClass.Warrior);
+            warriorPurchaseButton.interactable = !warrior.IsUnlocked;
+            warriorPurchaseButton.targetGraphic.color = warrior.IsUnlocked
+                ? new Color32(166, 205, 171, 255)
+                : Gold;
+            warriorPurchaseText.text = warrior.IsUnlocked
+                ? "WARRIOR JOINED"
+                : $"BUY WARRIOR  {warrior.PurchaseCost}";
 
             if (!simulation.HasCurrentTarget)
             {
@@ -420,11 +481,24 @@ namespace HeroLog.Prototype
                 "MEADOW  ·  STAGE 1",
                 17,
                 Navy,
-                TextAnchor.MiddleCenter,
+                TextAnchor.MiddleLeft,
                 Vector2.zero,
+                new Vector2(0.5f, 0.45f),
+                new Vector2(18f, 0f),
+                Vector2.zero,
+                FontStyle.Bold);
+
+            partyPowerText = CreateText(
+                "PartyPower",
+                header,
+                "PARTY 1/4  ·  POWER 1,100",
+                14,
+                Navy,
+                TextAnchor.MiddleRight,
+                new Vector2(0.44f, 0f),
                 new Vector2(1f, 0.45f),
-                new Vector2(12f, 0f),
-                new Vector2(-12f, 0f),
+                Vector2.zero,
+                new Vector2(-18f, 0f),
                 FontStyle.Bold);
         }
 
@@ -505,6 +579,20 @@ namespace HeroLog.Prototype
                 heroAnimator.speed = 1f;
             }
 
+            warriorAvatar = CreateAvatar(
+                "Warrior",
+                field,
+                Coral,
+                new Vector2(-48f, -24f),
+                "WARRIOR",
+                warriorSprite,
+                new Vector2(86f, 128f),
+                null);
+            warriorCanvasGroup =
+                warriorAvatar.gameObject.AddComponent<CanvasGroup>();
+            warriorCanvasGroup.alpha = 0f;
+            warriorAvatar.gameObject.SetActive(false);
+
             arrow = CreateImage(
                 "Arrow",
                 field,
@@ -555,14 +643,56 @@ namespace HeroLog.Prototype
                 "Status",
                 field,
                 "AUTO RUN  ·  RIGHT-SIDE ENCOUNTERS",
-                13,
+                12,
                 Navy,
-                TextAnchor.MiddleCenter,
+                TextAnchor.MiddleLeft,
                 new Vector2(0f, 0.12f),
-                new Vector2(1f, 0.22f),
-                Vector2.zero,
+                new Vector2(0.54f, 0.22f),
+                new Vector2(12f, 0f),
                 Vector2.zero,
                 FontStyle.Bold);
+
+            warriorPurchaseButton = CreateButton(
+                "WarriorPurchase",
+                field,
+                "BUY WARRIOR  120",
+                Gold,
+                Navy,
+                new Vector2(0.56f, 0.12f),
+                new Vector2(0.96f, 0.22f),
+                Vector2.zero,
+                Vector2.zero);
+            warriorPurchaseText = warriorPurchaseButton
+                .GetComponentInChildren<Text>();
+            warriorPurchaseButton.onClick.AddListener(TryPurchaseWarrior);
+        }
+
+        private void TryPurchaseWarrior()
+        {
+            AdventurerSnapshot warrior =
+                party.GetSnapshot(AdventurerClass.Warrior);
+            AdventurerPurchaseResult result = party.TryPurchase(
+                AdventurerClass.Warrior,
+                gold);
+
+            if (result.Status == AdventurerPurchaseStatus.InsufficientGold)
+            {
+                statusText.text =
+                    $"NEED {warrior.PurchaseCost - gold:N0} MORE GOLD";
+                return;
+            }
+
+            if (!result.Succeeded)
+            {
+                return;
+            }
+
+            gold = result.RemainingGold;
+            simulation.SetHeroDamage(party.TotalAttackDamage);
+            warriorJoinReveal = 0f;
+            warriorAvatar.gameObject.SetActive(true);
+            statusText.text = "WARRIOR JOINED THE PARTY!";
+            RefreshInterface();
         }
 
         private void BuildGroundTrack(RectTransform field)
@@ -775,6 +905,49 @@ namespace HeroLog.Prototype
             text.resizeTextForBestFit = false;
             text.raycastTarget = false;
             return text;
+        }
+
+        private Button CreateButton(
+            string name,
+            Transform parent,
+            string label,
+            Color backgroundColor,
+            Color textColor,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Vector2 offsetMin,
+            Vector2 offsetMax)
+        {
+            RectTransform root = CreateImage(
+                name,
+                parent,
+                backgroundColor,
+                anchorMin,
+                anchorMax,
+                offsetMin,
+                offsetMax);
+            Image background = root.GetComponent<Image>();
+            background.raycastTarget = true;
+
+            Button button = root.gameObject.AddComponent<Button>();
+            button.targetGraphic = background;
+
+            Text labelText = CreateText(
+                "Label",
+                root,
+                label,
+                12,
+                textColor,
+                TextAnchor.MiddleCenter,
+                Vector2.zero,
+                Vector2.one,
+                new Vector2(4f, 2f),
+                new Vector2(-4f, -2f),
+                FontStyle.Bold);
+            labelText.resizeTextForBestFit = true;
+            labelText.resizeTextMinSize = 9;
+            labelText.resizeTextMaxSize = 12;
+            return button;
         }
 
         private MonsterVisual GetMonsterVisual(int id)
