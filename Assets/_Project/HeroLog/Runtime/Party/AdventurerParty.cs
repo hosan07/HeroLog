@@ -40,6 +40,11 @@ namespace HeroLog.Party
             int maxHealth,
             float criticalChance,
             int levelUpCost,
+            int equipmentCombatPower,
+            int equipmentAttackDamage,
+            int equipmentMaxHealth,
+            float equipmentCriticalChance,
+            int equippedItemCount,
             bool isUnlocked,
             bool isDeployed)
         {
@@ -51,6 +56,11 @@ namespace HeroLog.Party
             MaxHealth = maxHealth;
             CriticalChance = criticalChance;
             LevelUpCost = levelUpCost;
+            EquipmentCombatPower = equipmentCombatPower;
+            EquipmentAttackDamage = equipmentAttackDamage;
+            EquipmentMaxHealth = equipmentMaxHealth;
+            EquipmentCriticalChance = equipmentCriticalChance;
+            EquippedItemCount = equippedItemCount;
             IsUnlocked = isUnlocked;
             IsDeployed = isDeployed;
         }
@@ -70,6 +80,16 @@ namespace HeroLog.Party
         public float CriticalChance { get; }
 
         public int LevelUpCost { get; }
+
+        public int EquipmentCombatPower { get; }
+
+        public int EquipmentAttackDamage { get; }
+
+        public int EquipmentMaxHealth { get; }
+
+        public float EquipmentCriticalChance { get; }
+
+        public int EquippedItemCount { get; }
 
         public bool IsUnlocked { get; }
 
@@ -132,9 +152,11 @@ namespace HeroLog.Party
         };
 
         private readonly Dictionary<AdventurerClass, AdventurerState> states;
+        private readonly AdventurerEquipment equipment;
 
         public AdventurerParty()
         {
+            equipment = new AdventurerEquipment();
             states = new Dictionary<AdventurerClass, AdventurerState>
             {
                 {
@@ -227,7 +249,9 @@ namespace HeroLog.Party
                 {
                     if (state.IsDeployed)
                     {
-                        total += state.CombatPower;
+                        EquipmentBonuses bonuses =
+                            equipment.GetBonuses(state.Class);
+                        total += state.CombatPower + bonuses.CombatPower;
                     }
                 }
 
@@ -244,7 +268,9 @@ namespace HeroLog.Party
                 {
                     if (state.IsDeployed)
                     {
-                        total += state.AttackDamage;
+                        EquipmentBonuses bonuses =
+                            equipment.GetBonuses(state.Class);
+                        total += state.AttackDamage + bonuses.AttackDamage;
                     }
                 }
 
@@ -271,7 +297,30 @@ namespace HeroLog.Party
                     nameof(adventurerClass));
             }
 
-            return state.ToSnapshot();
+            return state.ToSnapshot(equipment.GetBonuses(adventurerClass));
+        }
+
+        public EquipmentItemSnapshot[] GetOwnedEquipment(
+            AdventurerClass adventurerClass)
+        {
+            return equipment.GetOwnedItems(adventurerClass);
+        }
+
+        public EquipmentItemSnapshot? GetEquippedItem(
+            AdventurerClass adventurerClass,
+            EquipmentSlot slot)
+        {
+            return equipment.GetEquippedItem(adventurerClass, slot);
+        }
+
+        public EquipmentEquipResult TryEquip(
+            AdventurerClass adventurerClass,
+            string itemId)
+        {
+            return equipment.TryEquip(
+                adventurerClass,
+                itemId,
+                IsUnlocked(adventurerClass));
         }
 
         public AdventurerPurchaseResult TryPurchase(
@@ -464,17 +513,23 @@ namespace HeroLog.Party
                 Level++;
             }
 
-            public AdventurerSnapshot ToSnapshot()
+            public AdventurerSnapshot ToSnapshot(
+                EquipmentBonuses equipmentBonuses)
             {
                 return new AdventurerSnapshot(
                     Class,
                     PurchaseCost,
-                    CombatPower,
-                    AttackDamage,
+                    CombatPower + equipmentBonuses.CombatPower,
+                    AttackDamage + equipmentBonuses.AttackDamage,
                     Level,
-                    MaxHealth,
-                    CriticalChance,
+                    MaxHealth + equipmentBonuses.MaxHealth,
+                    CriticalChance + equipmentBonuses.CriticalChance,
                     LevelUpCost,
+                    equipmentBonuses.CombatPower,
+                    equipmentBonuses.AttackDamage,
+                    equipmentBonuses.MaxHealth,
+                    equipmentBonuses.CriticalChance,
+                    equipmentBonuses.EquippedCount,
                     IsUnlocked,
                     IsDeployed);
             }

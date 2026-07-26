@@ -52,6 +52,7 @@ namespace HeroLog.Prototype
         private Text targetMarker;
         private Text warriorPurchaseText;
         private Text growNavigationText;
+        private Text gearNavigationText;
         private Text adventureNavigationText;
         private Text growthClassText;
         private Text growthLevelText;
@@ -61,18 +62,30 @@ namespace HeroLog.Prototype
         private Text growthCriticalText;
         private Text growthStatusText;
         private Text growthLevelUpText;
+        private Text equipmentClassText;
+        private Text equipmentPowerText;
+        private Text equipmentDetailTitleText;
+        private Text equipmentDetailStatsText;
+        private Text equipmentStatusText;
         private Image monsterHealthFill;
         private Image growthPortraitImage;
+        private Image equipmentPortraitImage;
         private Button warriorPurchaseButton;
         private Button growNavigationButton;
+        private Button gearNavigationButton;
         private Button adventureNavigationButton;
         private Button archerGrowthButton;
         private Button warriorGrowthButton;
         private Button mageGrowthButton;
         private Button rogueGrowthButton;
         private Button growthLevelUpButton;
+        private Button archerEquipmentButton;
+        private Button warriorEquipmentButton;
+        private Button mageEquipmentButton;
+        private Button rogueEquipmentButton;
         private RectTransform battlefieldRoot;
         private RectTransform growthPanel;
+        private RectTransform equipmentPanel;
         private RectTransform heroAvatar;
         private RectTransform warriorAvatar;
         private CanvasGroup warriorCanvasGroup;
@@ -93,7 +106,14 @@ namespace HeroLog.Prototype
         private float groundScrollOffset;
         private float warriorJoinReveal;
         private bool isGrowthView;
+        private bool isEquipmentView;
         private AdventurerClass selectedGrowthClass = AdventurerClass.Archer;
+        private AdventurerClass selectedEquipmentClass =
+            AdventurerClass.Archer;
+        private int selectedEquipmentItemIndex;
+        private readonly Text[] equipmentSlotTexts = new Text[9];
+        private readonly Button[] equipmentInventoryButtons = new Button[5];
+        private readonly Text[] equipmentInventoryTexts = new Text[5];
 
         private void Awake()
         {
@@ -320,9 +340,11 @@ namespace HeroLog.Prototype
 
         private void RefreshInterface()
         {
-            stageText.text = isGrowthView
-                ? "HERO GROWTH"
-                : $"MEADOW  ·  STAGE {simulation.Stage}";
+            stageText.text = isEquipmentView
+                ? "ADVENTURE GEAR"
+                : isGrowthView
+                    ? "HERO GROWTH"
+                    : $"MEADOW  ·  STAGE {simulation.Stage}";
             progressText.text =
                 $"WAVE {simulation.KillsInStage + 1}/{simulation.KillsRequiredForStage}" +
                 $"     TOTAL {simulation.TotalKills}";
@@ -341,6 +363,7 @@ namespace HeroLog.Prototype
                 ? "WARRIOR JOINED"
                 : $"BUY WARRIOR  {warrior.PurchaseCost}";
             RefreshGrowthInterface();
+            RefreshEquipmentInterface();
             RefreshNavigation();
 
             if (!simulation.HasCurrentTarget)
@@ -393,6 +416,7 @@ namespace HeroLog.Prototype
             BuildHeader(safeArea);
             BuildBattlefield(safeArea);
             BuildGrowthPanel(safeArea);
+            BuildEquipmentPanel(safeArea);
             BuildBottomNavigation(safeArea);
         }
 
@@ -723,6 +747,469 @@ namespace HeroLog.Prototype
             RefreshInterface();
         }
 
+        private void BuildEquipmentPanel(RectTransform safeArea)
+        {
+            equipmentPanel = CreateImage(
+                "EquipmentPanel",
+                safeArea,
+                new Color32(255, 248, 224, 250),
+                new Vector2(0.04f, 0.2f),
+                new Vector2(0.96f, 0.82f),
+                Vector2.zero,
+                Vector2.zero);
+
+            CreateText(
+                "EquipmentEyebrow",
+                equipmentPanel,
+                "ADVENTURE GEAR",
+                12,
+                Coral,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.92f),
+                new Vector2(0.45f, 1f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            CreateText(
+                "EquipmentTitle",
+                equipmentPanel,
+                "GEAR BAG  ·  9 SLOTS",
+                21,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.83f),
+                new Vector2(0.7f, 0.94f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            equipmentPowerText = CreateText(
+                "EquipmentPower",
+                equipmentPanel,
+                "POWER  1,100",
+                12,
+                Navy,
+                TextAnchor.MiddleRight,
+                new Vector2(0.68f, 0.84f),
+                new Vector2(0.96f, 0.94f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            archerEquipmentButton = CreateButton(
+                "ArcherEquipmentSelect",
+                equipmentPanel,
+                "ARCHER",
+                Gold,
+                Navy,
+                new Vector2(0.04f, 0.74f),
+                new Vector2(0.265f, 0.83f),
+                Vector2.zero,
+                Vector2.zero);
+            warriorEquipmentButton = CreateButton(
+                "WarriorEquipmentSelect",
+                equipmentPanel,
+                "WARRIOR\nLOCKED",
+                Mint,
+                Navy,
+                new Vector2(0.275f, 0.74f),
+                new Vector2(0.495f, 0.83f),
+                Vector2.zero,
+                Vector2.zero);
+            mageEquipmentButton = CreateButton(
+                "MageEquipmentSelect",
+                equipmentPanel,
+                "MAGE\nLOCKED",
+                new Color32(220, 222, 214, 255),
+                Navy,
+                new Vector2(0.505f, 0.74f),
+                new Vector2(0.725f, 0.83f),
+                Vector2.zero,
+                Vector2.zero);
+            rogueEquipmentButton = CreateButton(
+                "RogueEquipmentSelect",
+                equipmentPanel,
+                "ROGUE\nLOCKED",
+                new Color32(220, 222, 214, 255),
+                Navy,
+                new Vector2(0.735f, 0.74f),
+                new Vector2(0.96f, 0.83f),
+                Vector2.zero,
+                Vector2.zero);
+
+            archerEquipmentButton.onClick.AddListener(
+                () => SelectEquipmentClass(AdventurerClass.Archer));
+            warriorEquipmentButton.onClick.AddListener(
+                () => SelectEquipmentClass(AdventurerClass.Warrior));
+
+            RectTransform loadoutCard = CreateImage(
+                "EquipmentLoadoutCard",
+                equipmentPanel,
+                new Color32(208, 239, 245, 255),
+                new Vector2(0.04f, 0.37f),
+                new Vector2(0.96f, 0.72f),
+                Vector2.zero,
+                Vector2.zero);
+
+            RectTransform portrait = CreateImage(
+                "EquipmentPortrait",
+                loadoutCard,
+                Color.white,
+                new Vector2(0.31f, 0.23f),
+                new Vector2(0.69f, 0.9f),
+                Vector2.zero,
+                Vector2.zero);
+            equipmentPortraitImage = portrait.GetComponent<Image>();
+            equipmentPortraitImage.preserveAspect = true;
+
+            equipmentClassText = CreateText(
+                "EquipmentClass",
+                loadoutCard,
+                "WINDTRACE",
+                12,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.27f, 0.23f),
+                new Vector2(0.73f, 0.35f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            Vector2[] slotMins =
+            {
+                new Vector2(0.02f, 0.68f),
+                new Vector2(0.78f, 0.68f),
+                new Vector2(0.02f, 0.44f),
+                new Vector2(0.78f, 0.44f),
+                new Vector2(0.02f, 0.2f),
+                new Vector2(0.78f, 0.2f),
+                new Vector2(0.18f, 0.02f),
+                new Vector2(0.4f, 0.02f),
+                new Vector2(0.62f, 0.02f)
+            };
+            Vector2[] slotMaxs =
+            {
+                new Vector2(0.22f, 0.96f),
+                new Vector2(0.98f, 0.96f),
+                new Vector2(0.22f, 0.72f),
+                new Vector2(0.98f, 0.72f),
+                new Vector2(0.22f, 0.48f),
+                new Vector2(0.98f, 0.48f),
+                new Vector2(0.38f, 0.25f),
+                new Vector2(0.6f, 0.25f),
+                new Vector2(0.82f, 0.25f)
+            };
+
+            for (int index = 0;
+                 index < AdventurerEquipment.Slots.Count;
+                 index++)
+            {
+                RectTransform slotCard = CreateImage(
+                    $"{AdventurerEquipment.Slots[index]}Slot",
+                    loadoutCard,
+                    new Color32(255, 255, 255, 220),
+                    slotMins[index],
+                    slotMaxs[index],
+                    new Vector2(2f, 2f),
+                    new Vector2(-2f, -2f));
+                equipmentSlotTexts[index] = CreateText(
+                    "Value",
+                    slotCard,
+                    $"{GetSlotDisplayName(AdventurerEquipment.Slots[index])}" +
+                        "\nEMPTY",
+                    9,
+                    Navy,
+                    TextAnchor.MiddleCenter,
+                    Vector2.zero,
+                    Vector2.one,
+                    new Vector2(2f, 2f),
+                    new Vector2(-2f, -2f),
+                    FontStyle.Bold);
+                equipmentSlotTexts[index].resizeTextForBestFit = true;
+                equipmentSlotTexts[index].resizeTextMinSize = 6;
+                equipmentSlotTexts[index].resizeTextMaxSize = 9;
+            }
+
+            RectTransform detailCard = CreateImage(
+                "EquipmentDetailCard",
+                equipmentPanel,
+                Color.white,
+                new Vector2(0.04f, 0.19f),
+                new Vector2(0.96f, 0.35f),
+                Vector2.zero,
+                Vector2.zero);
+            equipmentDetailTitleText = CreateText(
+                "EquipmentDetailTitle",
+                detailCard,
+                "COMMON  ·  SPROUT BOW",
+                13,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.03f, 0.45f),
+                new Vector2(0.68f, 0.95f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            equipmentDetailStatsText = CreateText(
+                "EquipmentDetailStats",
+                detailCard,
+                "ATTACK +2  ·  POWER +200",
+                10,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.03f, 0.05f),
+                new Vector2(0.68f, 0.52f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Normal);
+            equipmentStatusText = CreateText(
+                "EquipmentStatus",
+                detailCard,
+                "TAP AN ITEM TO EQUIP",
+                10,
+                Coral,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.69f, 0.08f),
+                new Vector2(0.98f, 0.92f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            equipmentStatusText.resizeTextForBestFit = true;
+            equipmentStatusText.resizeTextMinSize = 7;
+            equipmentStatusText.resizeTextMaxSize = 10;
+
+            for (int index = 0;
+                 index < equipmentInventoryButtons.Length;
+                 index++)
+            {
+                int capturedIndex = index;
+                float minimum = 0.04f + index * 0.184f;
+                equipmentInventoryButtons[index] = CreateButton(
+                    $"EquipmentInventory{index + 1}",
+                    equipmentPanel,
+                    "EMPTY",
+                    new Color32(220, 222, 214, 255),
+                    Navy,
+                    new Vector2(minimum, 0.025f),
+                    new Vector2(minimum + 0.174f, 0.165f),
+                    Vector2.zero,
+                    Vector2.zero);
+                equipmentInventoryTexts[index] =
+                    equipmentInventoryButtons[index]
+                        .GetComponentInChildren<Text>();
+                equipmentInventoryTexts[index].resizeTextMinSize = 6;
+                equipmentInventoryTexts[index].resizeTextMaxSize = 9;
+                equipmentInventoryButtons[index].onClick.AddListener(
+                    () => TryEquipInventoryIndex(capturedIndex));
+            }
+
+            equipmentPanel.gameObject.SetActive(false);
+        }
+
+        private void ShowEquipmentView()
+        {
+            isGrowthView = false;
+            isEquipmentView = true;
+            if (!party.IsUnlocked(selectedEquipmentClass))
+            {
+                selectedEquipmentClass = AdventurerClass.Archer;
+                selectedEquipmentItemIndex = 0;
+            }
+
+            battlefieldRoot.gameObject.SetActive(false);
+            growthPanel.gameObject.SetActive(false);
+            equipmentPanel.gameObject.SetActive(true);
+            equipmentStatusText.text = "TAP AN ITEM TO EQUIP";
+            RefreshInterface();
+        }
+
+        private void SelectEquipmentClass(
+            AdventurerClass adventurerClass)
+        {
+            if (!party.IsUnlocked(adventurerClass))
+            {
+                return;
+            }
+
+            selectedEquipmentClass = adventurerClass;
+            selectedEquipmentItemIndex = 0;
+            equipmentStatusText.text =
+                $"{GetClassDisplayName(adventurerClass).ToUpperInvariant()}" +
+                " LOADOUT";
+            RefreshEquipmentInterface();
+        }
+
+        private void TryEquipInventoryIndex(int itemIndex)
+        {
+            EquipmentItemSnapshot[] items =
+                party.GetOwnedEquipment(selectedEquipmentClass);
+            if (itemIndex < 0 || itemIndex >= items.Length)
+            {
+                return;
+            }
+
+            selectedEquipmentItemIndex = itemIndex;
+            EquipmentItemSnapshot item = items[itemIndex];
+            EquipmentEquipResult result = party.TryEquip(
+                selectedEquipmentClass,
+                item.Id);
+
+            if (result.Status == EquipmentEquipStatus.AlreadyEquipped)
+            {
+                equipmentStatusText.text = "ALREADY EQUIPPED";
+                RefreshEquipmentInterface();
+                return;
+            }
+
+            if (!result.Succeeded)
+            {
+                equipmentStatusText.text = result.Status ==
+                    EquipmentEquipStatus.LockedAdventurer
+                    ? "ADVENTURER LOCKED"
+                    : "CANNOT EQUIP";
+                return;
+            }
+
+            simulation.SetHeroDamage(party.TotalAttackDamage);
+            equipmentStatusText.text =
+                string.IsNullOrEmpty(result.ReplacedItemId)
+                    ? $"{item.DisplayName} EQUIPPED"
+                    : $"{item.DisplayName} REPLACED SLOT";
+            RefreshInterface();
+        }
+
+        private void RefreshEquipmentInterface()
+        {
+            if (equipmentPanel == null)
+            {
+                return;
+            }
+
+            RefreshEquipmentClassButton(
+                archerEquipmentButton,
+                AdventurerClass.Archer);
+            RefreshEquipmentClassButton(
+                warriorEquipmentButton,
+                AdventurerClass.Warrior);
+            RefreshEquipmentClassButton(
+                mageEquipmentButton,
+                AdventurerClass.Mage);
+            RefreshEquipmentClassButton(
+                rogueEquipmentButton,
+                AdventurerClass.Rogue);
+
+            AdventurerSnapshot selected =
+                party.GetSnapshot(selectedEquipmentClass);
+            equipmentPortraitImage.sprite = selectedEquipmentClass ==
+                AdventurerClass.Warrior
+                ? warriorSprite
+                : heroSprite;
+            equipmentPortraitImage.color =
+                equipmentPortraitImage.sprite == null
+                    ? Mint
+                    : Color.white;
+            equipmentClassText.text =
+                $"{GetClassNickname(selectedEquipmentClass)}" +
+                $"  ·  {selected.EquippedItemCount}/9";
+            equipmentPowerText.text =
+                $"POWER  {selected.CombatPower:N0}";
+
+            for (int index = 0;
+                 index < AdventurerEquipment.Slots.Count;
+                 index++)
+            {
+                EquipmentSlot slot = AdventurerEquipment.Slots[index];
+                EquipmentItemSnapshot? equipped =
+                    party.GetEquippedItem(selectedEquipmentClass, slot);
+                equipmentSlotTexts[index].text = equipped.HasValue
+                    ? $"{GetSlotDisplayName(slot)}\n" +
+                        $"{GetShortItemName(equipped.Value.DisplayName)}"
+                    : $"{GetSlotDisplayName(slot)}\nEMPTY";
+                equipmentSlotTexts[index].color = equipped.HasValue
+                    ? GetRarityColor(equipped.Value.Rarity)
+                    : Navy;
+            }
+
+            EquipmentItemSnapshot[] items =
+                party.GetOwnedEquipment(selectedEquipmentClass);
+            if (selectedEquipmentItemIndex >= items.Length)
+            {
+                selectedEquipmentItemIndex = 0;
+            }
+
+            for (int index = 0;
+                 index < equipmentInventoryButtons.Length;
+                 index++)
+            {
+                bool hasItem = index < items.Length;
+                equipmentInventoryButtons[index].gameObject.SetActive(hasItem);
+                if (!hasItem)
+                {
+                    continue;
+                }
+
+                EquipmentItemSnapshot item = items[index];
+                equipmentInventoryButtons[index].targetGraphic.color =
+                    item.IsEquipped
+                        ? Gold
+                        : GetRarityBackground(item.Rarity);
+                equipmentInventoryTexts[index].text =
+                    $"{GetShortItemName(item.DisplayName)}\n" +
+                    $"{item.Rarity.ToString().ToUpperInvariant()}" +
+                    (item.IsEquipped ? "\nEQUIPPED" : "\nEQUIP");
+            }
+
+            if (items.Length == 0)
+            {
+                equipmentDetailTitleText.text = "NO EQUIPMENT";
+                equipmentDetailStatsText.text =
+                    "UNLOCK OR EARN CLASS EQUIPMENT";
+                return;
+            }
+
+            EquipmentItemSnapshot selectedItem =
+                items[selectedEquipmentItemIndex];
+            EquipmentItemSnapshot? current = party.GetEquippedItem(
+                selectedEquipmentClass,
+                selectedItem.Slot);
+            int currentPower = current.HasValue
+                ? current.Value.CombatPower
+                : 0;
+            int powerDifference =
+                selectedItem.CombatPower - currentPower;
+            equipmentDetailTitleText.text =
+                $"{selectedItem.Rarity.ToString().ToUpperInvariant()}" +
+                $"  ·  {selectedItem.DisplayName}";
+            equipmentDetailTitleText.color =
+                GetRarityColor(selectedItem.Rarity);
+            equipmentDetailStatsText.text =
+                $"{FormatEquipmentStats(selectedItem)}" +
+                $"  ·  VS SLOT {powerDifference:+#;-#;0}";
+        }
+
+        private void RefreshEquipmentClassButton(
+            Button button,
+            AdventurerClass adventurerClass)
+        {
+            AdventurerSnapshot snapshot =
+                party.GetSnapshot(adventurerClass);
+            bool isSelected =
+                adventurerClass == selectedEquipmentClass;
+            button.interactable = snapshot.IsUnlocked;
+            button.targetGraphic.color = !snapshot.IsUnlocked
+                ? new Color32(220, 222, 214, 255)
+                : isSelected
+                    ? Gold
+                    : Mint;
+            button.GetComponentInChildren<Text>().text =
+                snapshot.IsUnlocked
+                    ? $"{GetClassDisplayName(adventurerClass).ToUpperInvariant()}" +
+                        $"\n{snapshot.EquippedItemCount}/9"
+                    : $"{GetClassDisplayName(adventurerClass).ToUpperInvariant()}" +
+                        "\nLOCKED";
+        }
+
         private void BuildGrowthPanel(RectTransform safeArea)
         {
             growthPanel = CreateImage(
@@ -947,12 +1434,14 @@ namespace HeroLog.Prototype
         private void ShowGrowthView()
         {
             isGrowthView = true;
+            isEquipmentView = false;
             if (!party.IsUnlocked(selectedGrowthClass))
             {
                 selectedGrowthClass = AdventurerClass.Archer;
             }
 
             battlefieldRoot.gameObject.SetActive(false);
+            equipmentPanel.gameObject.SetActive(false);
             growthPanel.gameObject.SetActive(true);
             growthStatusText.text = "SELECT AN ADVENTURER TO MANAGE";
             RefreshInterface();
@@ -961,7 +1450,9 @@ namespace HeroLog.Prototype
         private void ShowAdventureView()
         {
             isGrowthView = false;
+            isEquipmentView = false;
             growthPanel.gameObject.SetActive(false);
+            equipmentPanel.gameObject.SetActive(false);
             battlefieldRoot.gameObject.SetActive(true);
             RefreshInterface();
         }
@@ -1089,19 +1580,29 @@ namespace HeroLog.Prototype
 
         private void RefreshNavigation()
         {
-            if (growNavigationText == null || adventureNavigationText == null)
+            if (growNavigationText == null ||
+                gearNavigationText == null ||
+                adventureNavigationText == null)
             {
                 return;
             }
 
             growNavigationText.color = isGrowthView ? Gold : Navy;
-            adventureNavigationText.color = isGrowthView ? Navy : Gold;
+            gearNavigationText.color = isEquipmentView ? Gold : Navy;
+            adventureNavigationText.color =
+                !isGrowthView && !isEquipmentView
+                    ? Gold
+                    : Navy;
             growNavigationButton.targetGraphic.color = isGrowthView
                 ? new Color32(246, 190, 65, 34)
                 : new Color32(255, 255, 255, 0);
-            adventureNavigationButton.targetGraphic.color = isGrowthView
-                ? new Color32(255, 255, 255, 0)
-                : new Color32(246, 190, 65, 34);
+            gearNavigationButton.targetGraphic.color = isEquipmentView
+                ? new Color32(246, 190, 65, 34)
+                : new Color32(255, 255, 255, 0);
+            adventureNavigationButton.targetGraphic.color =
+                !isGrowthView && !isEquipmentView
+                    ? new Color32(246, 190, 65, 34)
+                    : new Color32(255, 255, 255, 0);
         }
 
         private static string GetClassDisplayName(
@@ -1127,6 +1628,89 @@ namespace HeroLog.Prototype
                 AdventurerClass.Mage => "STARWEAVER",
                 AdventurerClass.Rogue => "NIGHTSTEP",
                 _ => "UNKNOWN"
+            };
+        }
+
+        private static string GetSlotDisplayName(EquipmentSlot slot)
+        {
+            return slot switch
+            {
+                EquipmentSlot.Weapon => "WEAPON",
+                EquipmentSlot.Offhand => "OFFHAND",
+                EquipmentSlot.Head => "HEAD",
+                EquipmentSlot.Chest => "CHEST",
+                EquipmentSlot.Legs => "LEGS",
+                EquipmentSlot.Gloves => "GLOVES",
+                EquipmentSlot.Boots => "BOOTS",
+                EquipmentSlot.Necklace => "NECKLACE",
+                EquipmentSlot.Ring => "RING",
+                _ => "SLOT"
+            };
+        }
+
+        private static string GetShortItemName(string displayName)
+        {
+            return displayName.Length <= 13
+                ? displayName
+                : displayName.Substring(0, 12) + "…";
+        }
+
+        private static string FormatEquipmentStats(
+            EquipmentItemSnapshot item)
+        {
+            string value = $"POWER +{item.CombatPower:N0}";
+            if (item.AttackDamage > 0)
+            {
+                value = $"ATT +{item.AttackDamage}  ·  " + value;
+            }
+
+            if (item.MaxHealth > 0)
+            {
+                value = $"HP +{item.MaxHealth}  ·  " + value;
+            }
+
+            if (item.CriticalChance > 0f)
+            {
+                value =
+                    $"CRIT +{item.CriticalChance * 100f:0.0}%  ·  " +
+                    value;
+            }
+
+            return value;
+        }
+
+        private static Color GetRarityColor(EquipmentRarity rarity)
+        {
+            return rarity switch
+            {
+                EquipmentRarity.Common => Navy,
+                EquipmentRarity.Uncommon => new Color32(37, 143, 95, 255),
+                EquipmentRarity.Rare => new Color32(45, 116, 190, 255),
+                EquipmentRarity.Epic => new Color32(126, 76, 176, 255),
+                EquipmentRarity.Legendary => new Color32(201, 137, 24, 255),
+                EquipmentRarity.Mythic => Coral,
+                _ => Navy
+            };
+        }
+
+        private static Color GetRarityBackground(
+            EquipmentRarity rarity)
+        {
+            return rarity switch
+            {
+                EquipmentRarity.Common =>
+                    new Color32(238, 239, 234, 255),
+                EquipmentRarity.Uncommon =>
+                    new Color32(203, 238, 211, 255),
+                EquipmentRarity.Rare =>
+                    new Color32(199, 228, 247, 255),
+                EquipmentRarity.Epic =>
+                    new Color32(222, 207, 243, 255),
+                EquipmentRarity.Legendary =>
+                    new Color32(255, 224, 142, 255),
+                EquipmentRarity.Mythic =>
+                    new Color32(255, 199, 191, 255),
+                _ => Color.white
             };
         }
 
@@ -1237,6 +1821,13 @@ namespace HeroLog.Prototype
                     growNavigationButton = navigationButton;
                     growNavigationText = navigationText;
                     growNavigationButton.onClick.AddListener(ShowGrowthView);
+                }
+                else if (labels[index] == "GEAR")
+                {
+                    gearNavigationButton = navigationButton;
+                    gearNavigationText = navigationText;
+                    gearNavigationButton.onClick.AddListener(
+                        ShowEquipmentView);
                 }
                 else if (labels[index] == "ADVENTURE")
                 {

@@ -183,5 +183,161 @@ namespace HeroLog.Tests
             Assert.That(party.TotalCombatPower, Is.EqualTo(2780));
             Assert.That(party.TotalAttackDamage, Is.EqualTo(22));
         }
+
+        [Test]
+        public void EquipmentModel_ContainsNineSlotsAndSixRarities()
+        {
+            Assert.That(AdventurerEquipment.Slots.Count, Is.EqualTo(9));
+            Assert.That(
+                System.Enum.GetValues(typeof(EquipmentRarity)).Length,
+                Is.EqualTo(6));
+        }
+
+        [Test]
+        public void NewParty_ArcherOwnsStarterEquipment()
+        {
+            AdventurerParty party = new AdventurerParty();
+
+            EquipmentItemSnapshot[] items =
+                party.GetOwnedEquipment(AdventurerClass.Archer);
+
+            Assert.That(items.Length, Is.EqualTo(5));
+            Assert.That(
+                items[0].RequiredClass,
+                Is.EqualTo(AdventurerClass.Archer));
+            Assert.That(items[0].IsEquipped, Is.False);
+        }
+
+        [Test]
+        public void EquipArcherBow_UpdatesIndividualAndPartyStats()
+        {
+            AdventurerParty party = new AdventurerParty();
+
+            EquipmentEquipResult result = party.TryEquip(
+                AdventurerClass.Archer,
+                "archer_sprout_bow");
+            AdventurerSnapshot archer =
+                party.GetSnapshot(AdventurerClass.Archer);
+
+            Assert.That(result.Succeeded, Is.True);
+            Assert.That(archer.AttackDamage, Is.EqualTo(13));
+            Assert.That(archer.CombatPower, Is.EqualTo(1300));
+            Assert.That(archer.EquipmentAttackDamage, Is.EqualTo(2));
+            Assert.That(archer.EquippedItemCount, Is.EqualTo(1));
+            Assert.That(party.TotalAttackDamage, Is.EqualTo(13));
+            Assert.That(party.TotalCombatPower, Is.EqualTo(1300));
+        }
+
+        [Test]
+        public void EquipLockedWarriorItem_IsBlocked()
+        {
+            AdventurerParty party = new AdventurerParty();
+
+            EquipmentEquipResult result = party.TryEquip(
+                AdventurerClass.Warrior,
+                "warrior_iron_sword");
+
+            Assert.That(
+                result.Status,
+                Is.EqualTo(EquipmentEquipStatus.LockedAdventurer));
+            Assert.That(
+                party.GetSnapshot(AdventurerClass.Warrior)
+                    .EquippedItemCount,
+                Is.Zero);
+        }
+
+        [Test]
+        public void EquipItemFromAnotherClass_IsIncompatible()
+        {
+            AdventurerParty party = new AdventurerParty();
+
+            EquipmentEquipResult result = party.TryEquip(
+                AdventurerClass.Archer,
+                "warrior_iron_sword");
+
+            Assert.That(
+                result.Status,
+                Is.EqualTo(EquipmentEquipStatus.IncompatibleClass));
+            Assert.That(party.TotalCombatPower, Is.EqualTo(1100));
+        }
+
+        [Test]
+        public void ReplaceWeapon_ReturnsPreviousItemAndUsesNewBonuses()
+        {
+            AdventurerParty party = new AdventurerParty();
+            party.TryEquip(
+                AdventurerClass.Archer,
+                "archer_sprout_bow");
+
+            EquipmentEquipResult result = party.TryEquip(
+                AdventurerClass.Archer,
+                "archer_dawn_bow");
+            EquipmentItemSnapshot? equipped = party.GetEquippedItem(
+                AdventurerClass.Archer,
+                EquipmentSlot.Weapon);
+
+            Assert.That(result.Succeeded, Is.True);
+            Assert.That(
+                result.ReplacedItemId,
+                Is.EqualTo("archer_sprout_bow"));
+            Assert.That(equipped.HasValue, Is.True);
+            Assert.That(
+                equipped.Value.Id,
+                Is.EqualTo("archer_dawn_bow"));
+            Assert.That(
+                party.GetSnapshot(AdventurerClass.Archer).AttackDamage,
+                Is.EqualTo(16));
+        }
+
+        [Test]
+        public void WarriorEquipment_RemainsIndependentFromArcher()
+        {
+            AdventurerParty party = new AdventurerParty();
+            party.TryPurchase(AdventurerClass.Warrior, 120);
+            party.TryEquip(
+                AdventurerClass.Archer,
+                "archer_sprout_bow");
+
+            party.TryEquip(
+                AdventurerClass.Warrior,
+                "warrior_apprentice_shield");
+
+            AdventurerSnapshot archer =
+                party.GetSnapshot(AdventurerClass.Archer);
+            AdventurerSnapshot warrior =
+                party.GetSnapshot(AdventurerClass.Warrior);
+            Assert.That(archer.EquippedItemCount, Is.EqualTo(1));
+            Assert.That(archer.MaxHealth, Is.EqualTo(90));
+            Assert.That(warrior.EquippedItemCount, Is.EqualTo(1));
+            Assert.That(warrior.MaxHealth, Is.EqualTo(185));
+            Assert.That(party.TotalCombatPower, Is.EqualTo(2975));
+        }
+
+        [Test]
+        public void MultipleEquipmentBonuses_AreAggregated()
+        {
+            AdventurerParty party = new AdventurerParty();
+
+            party.TryEquip(
+                AdventurerClass.Archer,
+                "archer_dawn_bow");
+            party.TryEquip(
+                AdventurerClass.Archer,
+                "archer_traveler_hat");
+            party.TryEquip(
+                AdventurerClass.Archer,
+                "archer_forest_ring");
+            AdventurerSnapshot archer =
+                party.GetSnapshot(AdventurerClass.Archer);
+
+            Assert.That(archer.AttackDamage, Is.EqualTo(16));
+            Assert.That(archer.MaxHealth, Is.EqualTo(110));
+            Assert.That(
+                archer.CriticalChance,
+                Is.EqualTo(0.10f).Within(0.0001f));
+            Assert.That(archer.EquipmentCombatPower, Is.EqualTo(1000));
+            Assert.That(archer.CombatPower, Is.EqualTo(2100));
+            Assert.That(archer.EquippedItemCount, Is.EqualTo(3));
+        }
     }
 }
