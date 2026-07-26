@@ -194,29 +194,26 @@ namespace HeroLog.Tests
         }
 
         [Test]
-        public void NewParty_ArcherOwnsStarterEquipment()
+        public void NewParty_StartsWithoutPreFilledEquipment()
         {
             AdventurerParty party = new AdventurerParty();
 
-            EquipmentItemSnapshot[] items =
-                party.GetOwnedEquipment(AdventurerClass.Archer);
-
-            Assert.That(items.Length, Is.EqualTo(9));
             Assert.That(
-                items[0].RequiredClass,
-                Is.EqualTo(AdventurerClass.Archer));
+                party.GetOwnedEquipment(
+                    AdventurerClass.Archer).Length,
+                Is.Zero);
             Assert.That(
-                items[0].Id,
-                Is.EqualTo("eqp.archer.starter.weapon"));
-            Assert.That(items[0].CombatPower, Is.EqualTo(2228));
-            Assert.That(items[0].DismantleReward, Is.EqualTo(80));
-            Assert.That(items[0].IsEquipped, Is.False);
+                party.GetOwnedEquipment(
+                    AdventurerClass.Warrior).Length,
+                Is.Zero);
+            Assert.That(party.GetEquipmentCatalog().Length, Is.EqualTo(18));
         }
 
         [Test]
         public void EquipArcherBow_UpdatesIndividualAndPartyStats()
         {
             AdventurerParty party = new AdventurerParty();
+            GrantAllStarterEquipment(party);
 
             EquipmentEquipResult result = party.TryEquip(
                 AdventurerClass.Archer,
@@ -237,6 +234,7 @@ namespace HeroLog.Tests
         public void EquipLockedWarriorItem_IsBlocked()
         {
             AdventurerParty party = new AdventurerParty();
+            GrantAllStarterEquipment(party);
 
             EquipmentEquipResult result = party.TryEquip(
                 AdventurerClass.Warrior,
@@ -255,6 +253,7 @@ namespace HeroLog.Tests
         public void EquipItemFromAnotherClass_IsIncompatible()
         {
             AdventurerParty party = new AdventurerParty();
+            GrantAllStarterEquipment(party);
 
             EquipmentEquipResult result = party.TryEquip(
                 AdventurerClass.Archer,
@@ -270,6 +269,7 @@ namespace HeroLog.Tests
         public void EquipSameItemTwice_IsRejectedWithoutChangingBonuses()
         {
             AdventurerParty party = new AdventurerParty();
+            GrantAllStarterEquipment(party);
             party.TryEquip(
                 AdventurerClass.Archer,
                 "eqp.archer.starter.weapon");
@@ -297,6 +297,7 @@ namespace HeroLog.Tests
         public void WarriorEquipment_RemainsIndependentFromArcher()
         {
             AdventurerParty party = new AdventurerParty();
+            GrantAllStarterEquipment(party);
             party.TryPurchase(AdventurerClass.Warrior, 120);
             party.TryEquip(
                 AdventurerClass.Archer,
@@ -321,6 +322,7 @@ namespace HeroLog.Tests
         public void MultipleEquipmentBonuses_AreAggregated()
         {
             AdventurerParty party = new AdventurerParty();
+            GrantAllStarterEquipment(party);
 
             party.TryEquip(
                 AdventurerClass.Archer,
@@ -348,8 +350,11 @@ namespace HeroLog.Tests
         public void EquipmentCatalog_UsesPerItemBalanceValues()
         {
             AdventurerParty party = new AdventurerParty();
-            EquipmentItemSnapshot item =
-                party.GetOwnedEquipment(AdventurerClass.Archer)[5];
+            EquipmentItemSnapshot item = System.Array.Find(
+                party.GetEquipmentCatalog(),
+                candidate =>
+                    candidate.Id ==
+                    "eqp.archer.starter.gloves");
 
             Assert.That(item.Id, Is.EqualTo("eqp.archer.starter.gloves"));
             Assert.That(item.AttackDamage, Is.EqualTo(38));
@@ -368,6 +373,7 @@ namespace HeroLog.Tests
         public void DismantleUnequippedItem_RemovesItemAndGrantsDust()
         {
             AdventurerParty party = new AdventurerParty();
+            GrantAllStarterEquipment(party);
 
             EquipmentDismantleResult result =
                 party.TryDismantleEquipment(
@@ -388,6 +394,7 @@ namespace HeroLog.Tests
         public void DismantleEquippedItem_IsProtected()
         {
             AdventurerParty party = new AdventurerParty();
+            GrantAllStarterEquipment(party);
             party.TryEquip(
                 AdventurerClass.Archer,
                 "eqp.archer.starter.weapon");
@@ -413,6 +420,7 @@ namespace HeroLog.Tests
         public void BulkDismantle_RemovesUnequippedCommonAndUncommon()
         {
             AdventurerParty party = new AdventurerParty();
+            GrantAllStarterEquipment(party);
             party.TryEquip(
                 AdventurerClass.Archer,
                 "eqp.archer.starter.weapon");
@@ -439,6 +447,7 @@ namespace HeroLog.Tests
         public void BulkDismantle_DoesNotChangeOtherClassInventory()
         {
             AdventurerParty party = new AdventurerParty();
+            GrantAllStarterEquipment(party);
             party.TryPurchase(AdventurerClass.Warrior, 120);
 
             party.TryDismantleLowRarityEquipment(
@@ -459,6 +468,7 @@ namespace HeroLog.Tests
         public void BulkDismantleLockedAdventurer_IsBlocked()
         {
             AdventurerParty party = new AdventurerParty();
+            GrantAllStarterEquipment(party);
 
             EquipmentDismantleResult result =
                 party.TryDismantleLowRarityEquipment(
@@ -479,6 +489,7 @@ namespace HeroLog.Tests
         public void BulkDismantleWithNoEligibleItems_DoesNotMutate()
         {
             AdventurerParty party = new AdventurerParty();
+            GrantAllStarterEquipment(party);
             party.TryDismantleLowRarityEquipment(
                 AdventurerClass.Archer);
             int dustBefore = party.ForgeDust;
@@ -497,6 +508,20 @@ namespace HeroLog.Tests
                 party.GetOwnedEquipment(
                     AdventurerClass.Archer).Length,
                 Is.EqualTo(3));
+        }
+
+        private static void GrantAllStarterEquipment(
+            AdventurerParty party)
+        {
+            EquipmentItemSnapshot[] catalog =
+                party.GetEquipmentCatalog();
+            for (int index = 0; index < catalog.Length; index++)
+            {
+                EquipmentItemSnapshot item = catalog[index];
+                party.GrantEquipment(
+                    item.Id,
+                    item.Rarity);
+            }
         }
     }
 }

@@ -288,6 +288,36 @@ namespace HeroLog.Party
 
         public int ForgeDust => equipment.ForgeDust;
 
+        public AdventurerClass[] GetUnlockedClasses()
+        {
+            List<AdventurerClass> result =
+                new List<AdventurerClass>();
+            foreach (AdventurerClass adventurerClass in UnlockOrder)
+            {
+                if (IsUnlocked(adventurerClass))
+                {
+                    result.Add(adventurerClass);
+                }
+            }
+
+            return result.ToArray();
+        }
+
+        public AdventurerClass[] GetDeployedClasses()
+        {
+            List<AdventurerClass> result =
+                new List<AdventurerClass>();
+            foreach (AdventurerClass adventurerClass in UnlockOrder)
+            {
+                if (states[adventurerClass].IsDeployed)
+                {
+                    result.Add(adventurerClass);
+                }
+            }
+
+            return result.ToArray();
+        }
+
         public AdventurerSnapshot GetSnapshot(
             AdventurerClass adventurerClass)
         {
@@ -306,6 +336,35 @@ namespace HeroLog.Party
             AdventurerClass adventurerClass)
         {
             return equipment.GetOwnedItems(adventurerClass);
+        }
+
+        public EquipmentItemSnapshot[] GetEquipmentCatalog()
+        {
+            return equipment.GetCatalogItems();
+        }
+
+        public EquipmentGrantResult GrantEquipment(
+            string itemId,
+            EquipmentRarity rarity,
+            EquipmentRarity? autoDismantleMaximum = null,
+            bool protectFromDismantle = false)
+        {
+            return equipment.TryGrant(
+                itemId,
+                rarity,
+                autoDismantleMaximum,
+                protectFromDismantle);
+        }
+
+        public EquipmentInventorySaveData CaptureEquipmentState()
+        {
+            return equipment.CaptureState();
+        }
+
+        public void RestoreEquipmentState(
+            EquipmentInventorySaveData saveData)
+        {
+            equipment.RestoreState(saveData);
         }
 
         public EquipmentItemSnapshot? GetEquippedItem(

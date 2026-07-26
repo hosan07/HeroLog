@@ -62,6 +62,26 @@ namespace HeroLog.UI
         CannotDismantle,
         EquippedProtected,
         NoLowRarity,
+        NormalDrop,
+        LowChance,
+        Rules,
+        EquipmentAcquired,
+        EquipmentAutoDismantled,
+        BossFirstClearReward,
+        EquipmentAcquisitionRoute,
+        SmartDropRule,
+        DungeonEyebrow,
+        DungeonTitle,
+        DungeonSelection,
+        DungeonRewardRule,
+        StartExpedition,
+        OfflineTitle,
+        OfflineDescription,
+        OfflineGold,
+        OfflineExperience,
+        OfflineEquipment,
+        OfflineAutoDismantle,
+        ClaimOfflineRecord,
         Adventure,
         Growth,
         Equipment,
@@ -135,6 +155,37 @@ namespace HeroLog.UI
                     "장착 중인 장비는 보호됩니다.",
                 [HeroLogTextKey.NoLowRarity] =
                     "분해할 낮은 등급 장비가 없습니다.",
+                [HeroLogTextKey.NormalDrop] = "일반 드롭",
+                [HeroLogTextKey.LowChance] = "낮은 확률",
+                [HeroLogTextKey.Rules] = "규칙 보기",
+                [HeroLogTextKey.EquipmentAcquired] =
+                    "{0} 획득 · {1}",
+                [HeroLogTextKey.EquipmentAutoDismantled] =
+                    "{0} 자동 분해 · 강화 가루 +{1:N0}",
+                [HeroLogTextKey.BossFirstClearReward] =
+                    "보스 첫 처치 확정 · {0}",
+                [HeroLogTextKey.EquipmentAcquisitionRoute] =
+                    "장비 획득 경로",
+                [HeroLogTextKey.SmartDropRule] =
+                    "출전 직업 80% · 다른 보유 직업 20%",
+                [HeroLogTextKey.DungeonEyebrow] = "장비 던전",
+                [HeroLogTextKey.DungeonTitle] = "잊힌 장비 유적",
+                [HeroLogTextKey.DungeonSelection] =
+                    "집중 파밍할 슬롯을 선택하세요.",
+                [HeroLogTextKey.DungeonRewardRule] =
+                    "선택 슬롯 · 레어 이상 · 스마트 드롭 적용",
+                [HeroLogTextKey.StartExpedition] = "원정 시작",
+                [HeroLogTextKey.OfflineTitle] =
+                    "모험은 계속되고 있었어요",
+                [HeroLogTextKey.OfflineDescription] =
+                    "꺼져 있는 동안 {0}시간 {1}분의 기록이 쌓였습니다.",
+                [HeroLogTextKey.OfflineGold] = "골드 {0:N0}",
+                [HeroLogTextKey.OfflineExperience] = "경험치 {0:N0}",
+                [HeroLogTextKey.OfflineEquipment] = "장비 {0}개",
+                [HeroLogTextKey.OfflineAutoDismantle] =
+                    "자동 분해 {0}개 · 강화 가루 +{1:N0}",
+                [HeroLogTextKey.ClaimOfflineRecord] =
+                    "모험 기록 받기",
                 [HeroLogTextKey.Adventure] = "모험",
                 [HeroLogTextKey.Growth] = "성장",
                 [HeroLogTextKey.Equipment] = "장비",

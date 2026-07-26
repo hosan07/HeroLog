@@ -1,0 +1,13 @@
+{
+  "version": "v001",
+  "source": "Docs/ArtResources/HERO_LOG_Design_Resource_Catalog_v004.xlsx#Equipment Acquisition",
+  "activePartyWeight": 0.8,
+  "otherOwnedWeight": 0.2,
+  "bossFirstClearCount": 1,
+  "tutorialWeaponCount": 2,
+  "offlineCapHours": 12,
+  "bossRepeatDropMultiplier": 1.5,
+  "offlineKillsPerHour": 120,
+  "dungeonMinimumRarity": "Rare",
+  "inventoryCapacityPerClass": 60
+}

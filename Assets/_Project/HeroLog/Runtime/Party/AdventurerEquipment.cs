@@ -43,8 +43,18 @@ namespace HeroLog.Party
         ItemNotFound,
         IncompatibleClass,
         EquippedItemProtected,
+        TutorialItemProtected,
         NoEligibleItems,
         UnknownClass
+    }
+
+    public enum EquipmentGrantStatus
+    {
+        AddedToInventory,
+        UpgradedExisting,
+        AutoDismantled,
+        DuplicateConvertedToDust,
+        ItemNotFound
     }
 
     public readonly struct EquipmentBonuses
@@ -92,7 +102,8 @@ namespace HeroLog.Party
             int enhancementCost,
             float promotionChance,
             float failurePity,
-            bool isEquipped)
+            bool isEquipped,
+            bool isDismantleProtected)
         {
             Id = id;
             DisplayName = displayName;
@@ -110,6 +121,7 @@ namespace HeroLog.Party
             PromotionChance = promotionChance;
             FailurePity = failurePity;
             IsEquipped = isEquipped;
+            IsDismantleProtected = isDismantleProtected;
         }
 
         public string Id { get; }
@@ -143,6 +155,8 @@ namespace HeroLog.Party
         public float FailurePity { get; }
 
         public bool IsEquipped { get; }
+
+        public bool IsDismantleProtected { get; }
     }
 
     public readonly struct EquipmentEquipResult
@@ -192,6 +206,55 @@ namespace HeroLog.Party
             Status == EquipmentDismantleStatus.Success;
     }
 
+    public readonly struct EquipmentGrantResult
+    {
+        public EquipmentGrantResult(
+            EquipmentGrantStatus status,
+            EquipmentItemSnapshot item,
+            int gainedForgeDust,
+            int totalForgeDust)
+        {
+            Status = status;
+            Item = item;
+            GainedForgeDust = gainedForgeDust;
+            TotalForgeDust = totalForgeDust;
+        }
+
+        public EquipmentGrantStatus Status { get; }
+
+        public EquipmentItemSnapshot Item { get; }
+
+        public int GainedForgeDust { get; }
+
+        public int TotalForgeDust { get; }
+
+        public bool AddedToInventory =>
+            Status == EquipmentGrantStatus.AddedToInventory ||
+            Status == EquipmentGrantStatus.UpgradedExisting;
+
+        public bool WasDismantled =>
+            Status == EquipmentGrantStatus.AutoDismantled ||
+            Status == EquipmentGrantStatus.DuplicateConvertedToDust;
+    }
+
+    [Serializable]
+    public sealed class EquipmentInventorySaveData
+    {
+        public int forgeDust;
+        public EquipmentOwnedSaveRecord[] ownedItems =
+            Array.Empty<EquipmentOwnedSaveRecord>();
+    }
+
+    [Serializable]
+    public sealed class EquipmentOwnedSaveRecord
+    {
+        public string itemId;
+        public string requiredClass;
+        public string rarity;
+        public bool isEquipped;
+        public bool isDismantleProtected;
+    }
+
     public sealed class AdventurerEquipment
     {
         private static readonly EquipmentSlot[] SlotOrder =
@@ -215,8 +278,6 @@ namespace HeroLog.Party
         public AdventurerEquipment()
         {
             items = new Dictionary<string, EquipmentItemDefinition>();
-            List<string> archerItemIds = new List<string>();
-            List<string> warriorItemIds = new List<string>();
             EquipmentBalanceRecord[] records = EquipmentBalanceCatalog.Load();
             for (int index = 0; index < records.Length; index++)
             {
@@ -236,27 +297,12 @@ namespace HeroLog.Party
                             record.rarity,
                             record.id));
                 items.Add(item.Id, item);
-
-                if (requiredClass == AdventurerClass.Archer)
-                {
-                    archerItemIds.Add(item.Id);
-                }
-                else if (requiredClass == AdventurerClass.Warrior)
-                {
-                    warriorItemIds.Add(item.Id);
-                }
             }
 
             states = new Dictionary<AdventurerClass, EquipmentState>
             {
-                {
-                    AdventurerClass.Archer,
-                    new EquipmentState(archerItemIds)
-                },
-                {
-                    AdventurerClass.Warrior,
-                    new EquipmentState(warriorItemIds)
-                },
+                { AdventurerClass.Archer, new EquipmentState() },
+                { AdventurerClass.Warrior, new EquipmentState() },
                 { AdventurerClass.Mage, new EquipmentState(Array.Empty<string>()) },
                 { AdventurerClass.Rogue, new EquipmentState(Array.Empty<string>()) }
             };
@@ -281,9 +327,31 @@ namespace HeroLog.Party
                 string itemId = state.OwnedItemIds[index];
                 EquipmentItemDefinition item = items[itemId];
                 snapshots[index] = item.ToSnapshot(
-                    state.IsEquipped(itemId));
+                    state.IsEquipped(itemId),
+                    state.GetRarity(itemId, item.Rarity),
+                    state.IsDismantleProtected(itemId));
             }
 
+            return snapshots;
+        }
+
+        public EquipmentItemSnapshot[] GetCatalogItems()
+        {
+            EquipmentItemSnapshot[] snapshots =
+                new EquipmentItemSnapshot[items.Count];
+            int index = 0;
+            foreach (EquipmentItemDefinition item in items.Values)
+            {
+                snapshots[index] = item.ToSnapshot(
+                    isEquipped: false,
+                    item.Rarity,
+                    isDismantleProtected: false);
+                index++;
+            }
+
+            Array.Sort(
+                snapshots,
+                (left, right) => string.CompareOrdinal(left.Id, right.Id));
             return snapshots;
         }
 
@@ -299,7 +367,93 @@ namespace HeroLog.Party
                 return null;
             }
 
-            return items[itemId].ToSnapshot(isEquipped: true);
+            EquipmentItemDefinition item = items[itemId];
+            return item.ToSnapshot(
+                isEquipped: true,
+                state.GetRarity(itemId, item.Rarity),
+                state.IsDismantleProtected(itemId));
+        }
+
+        public EquipmentGrantResult TryGrant(
+            string itemId,
+            EquipmentRarity rarity,
+            EquipmentRarity? autoDismantleMaximum,
+            bool protectFromDismantle)
+        {
+            if (!items.TryGetValue(
+                itemId,
+                out EquipmentItemDefinition item) ||
+                !states.TryGetValue(
+                    item.RequiredClass,
+                    out EquipmentState state))
+            {
+                return new EquipmentGrantResult(
+                    EquipmentGrantStatus.ItemNotFound,
+                    default,
+                    0,
+                    ForgeDust);
+            }
+
+            EquipmentRarity effectiveRarity =
+                rarity < item.Rarity ? item.Rarity : rarity;
+            bool isAutoDismantled =
+                autoDismantleMaximum.HasValue &&
+                effectiveRarity <= autoDismantleMaximum.Value &&
+                !protectFromDismantle;
+            EquipmentItemSnapshot snapshot = item.ToSnapshot(
+                isEquipped: false,
+                effectiveRarity,
+                protectFromDismantle);
+            if (isAutoDismantled)
+            {
+                ForgeDust += item.DismantleReward;
+                return new EquipmentGrantResult(
+                    EquipmentGrantStatus.AutoDismantled,
+                    snapshot,
+                    item.DismantleReward,
+                    ForgeDust);
+            }
+
+            if (state.OwnedItemIds.Contains(itemId))
+            {
+                EquipmentRarity currentRarity =
+                    state.GetRarity(itemId, item.Rarity);
+                if (effectiveRarity > currentRarity)
+                {
+                    state.SetRarity(itemId, effectiveRarity);
+                    state.SetDismantleProtection(
+                        itemId,
+                        protectFromDismantle);
+                    return new EquipmentGrantResult(
+                        EquipmentGrantStatus.UpgradedExisting,
+                        item.ToSnapshot(
+                            state.IsEquipped(itemId),
+                            effectiveRarity,
+                            protectFromDismantle),
+                        0,
+                        ForgeDust);
+                }
+
+                ForgeDust += item.DismantleReward;
+                return new EquipmentGrantResult(
+                    EquipmentGrantStatus.DuplicateConvertedToDust,
+                    snapshot,
+                    item.DismantleReward,
+                    ForgeDust);
+            }
+
+            state.Add(
+                itemId,
+                effectiveRarity,
+                protectFromDismantle);
+            return new EquipmentGrantResult(
+                EquipmentGrantStatus.AddedToInventory,
+                item.ToSnapshot(
+                    isEquipped: false,
+                    effectiveRarity,
+                    protectFromDismantle),
+                0,
+                ForgeDust);
         }
 
         public EquipmentBonuses GetBonuses(
@@ -448,8 +602,14 @@ namespace HeroLog.Party
                     EquipmentDismantleStatus.EquippedItemProtected);
             }
 
+            if (state.IsDismantleProtected(itemId))
+            {
+                return DismantleFailure(
+                    EquipmentDismantleStatus.TutorialItemProtected);
+            }
+
             int reward = item.DismantleReward;
-            state.OwnedItemIds.Remove(itemId);
+            state.Remove(itemId);
             ForgeDust += reward;
             return new EquipmentDismantleResult(
                 EquipmentDismantleStatus.Success,
@@ -485,16 +645,18 @@ namespace HeroLog.Party
                 string itemId = state.OwnedItemIds[index];
                 EquipmentItemDefinition item = items[itemId];
                 bool isLowRarity =
-                    item.Rarity == EquipmentRarity.Common ||
-                    item.Rarity == EquipmentRarity.Uncommon;
-                if (!isLowRarity || state.IsEquipped(itemId))
+                    state.GetRarity(itemId, item.Rarity) <=
+                    EquipmentRarity.Uncommon;
+                if (!isLowRarity ||
+                    state.IsEquipped(itemId) ||
+                    state.IsDismantleProtected(itemId))
                 {
                     continue;
                 }
 
                 gainedForgeDust += item.DismantleReward;
                 dismantledCount++;
-                state.OwnedItemIds.RemoveAt(index);
+                state.Remove(itemId);
             }
 
             if (dismantledCount == 0)
@@ -521,6 +683,95 @@ namespace HeroLog.Party
                 ForgeDust);
         }
 
+        public EquipmentInventorySaveData CaptureState()
+        {
+            List<EquipmentOwnedSaveRecord> records =
+                new List<EquipmentOwnedSaveRecord>();
+            foreach (KeyValuePair<AdventurerClass, EquipmentState> pair
+                     in states)
+            {
+                EquipmentState state = pair.Value;
+                for (int index = 0;
+                     index < state.OwnedItemIds.Count;
+                     index++)
+                {
+                    string itemId = state.OwnedItemIds[index];
+                    EquipmentItemDefinition item = items[itemId];
+                    records.Add(new EquipmentOwnedSaveRecord
+                    {
+                        itemId = itemId,
+                        requiredClass = pair.Key.ToString(),
+                        rarity = state.GetRarity(
+                            itemId,
+                            item.Rarity).ToString(),
+                        isEquipped = state.IsEquipped(itemId),
+                        isDismantleProtected =
+                            state.IsDismantleProtected(itemId)
+                    });
+                }
+            }
+
+            return new EquipmentInventorySaveData
+            {
+                forgeDust = ForgeDust,
+                ownedItems = records.ToArray()
+            };
+        }
+
+        public void RestoreState(EquipmentInventorySaveData saveData)
+        {
+            foreach (EquipmentState state in states.Values)
+            {
+                state.Clear();
+            }
+
+            ForgeDust = saveData == null
+                ? 0
+                : Math.Max(0, saveData.forgeDust);
+            if (saveData?.ownedItems == null)
+            {
+                return;
+            }
+
+            for (int index = 0;
+                 index < saveData.ownedItems.Length;
+                 index++)
+            {
+                EquipmentOwnedSaveRecord record =
+                    saveData.ownedItems[index];
+                if (record == null ||
+                    !items.TryGetValue(
+                        record.itemId,
+                        out EquipmentItemDefinition item) ||
+                    !states.TryGetValue(
+                        item.RequiredClass,
+                        out EquipmentState state))
+                {
+                    continue;
+                }
+
+                EquipmentRarity rarity = item.Rarity;
+                if (Enum.TryParse(
+                    record.rarity,
+                    ignoreCase: false,
+                    out EquipmentRarity parsedRarity))
+                {
+                    rarity = parsedRarity < item.Rarity
+                        ? item.Rarity
+                        : parsedRarity;
+                }
+
+                state.Add(
+                    item.Id,
+                    rarity,
+                    record.isDismantleProtected);
+                if (record.isEquipped)
+                {
+                    state.Equip(item.Slot, item.Id);
+                }
+            }
+        }
+
         private static T ParseEnum<T>(
             string value,
             string itemId)
@@ -539,6 +790,17 @@ namespace HeroLog.Party
         {
             private readonly Dictionary<EquipmentSlot, string> equippedItems =
                 new Dictionary<EquipmentSlot, string>();
+
+            private readonly Dictionary<string, EquipmentRarity>
+                rarityOverrides =
+                    new Dictionary<string, EquipmentRarity>();
+            private readonly HashSet<string> dismantleProtectedItems =
+                new HashSet<string>();
+
+            public EquipmentState()
+                : this(Array.Empty<string>())
+            {
+            }
 
             public EquipmentState(IEnumerable<string> ownedItemIds)
             {
@@ -565,6 +827,74 @@ namespace HeroLog.Party
             public void Equip(EquipmentSlot slot, string itemId)
             {
                 equippedItems[slot] = itemId;
+            }
+
+            public void Add(
+                string itemId,
+                EquipmentRarity rarity,
+                bool isDismantleProtected)
+            {
+                if (!OwnedItemIds.Contains(itemId))
+                {
+                    OwnedItemIds.Add(itemId);
+                }
+
+                rarityOverrides[itemId] = rarity;
+                SetDismantleProtection(
+                    itemId,
+                    isDismantleProtected);
+            }
+
+            public void Remove(string itemId)
+            {
+                OwnedItemIds.Remove(itemId);
+                rarityOverrides.Remove(itemId);
+                dismantleProtectedItems.Remove(itemId);
+            }
+
+            public EquipmentRarity GetRarity(
+                string itemId,
+                EquipmentRarity fallback)
+            {
+                return rarityOverrides.TryGetValue(
+                    itemId,
+                    out EquipmentRarity rarity)
+                        ? rarity
+                        : fallback;
+            }
+
+            public void SetRarity(
+                string itemId,
+                EquipmentRarity rarity)
+            {
+                rarityOverrides[itemId] = rarity;
+            }
+
+            public bool IsDismantleProtected(string itemId)
+            {
+                return dismantleProtectedItems.Contains(itemId);
+            }
+
+            public void SetDismantleProtection(
+                string itemId,
+                bool isProtected)
+            {
+                if (isProtected)
+                {
+                    dismantleProtectedItems.Add(itemId);
+                }
+                else
+                {
+                    dismantleProtectedItems.Remove(itemId);
+                }
+            }
+
+            public void Clear()
+            {
+                equippedItems.Clear();
+                rarityOverrides.Clear();
+                dismantleProtectedItems.Clear();
+                OwnedItemIds.Clear();
             }
         }
 
@@ -658,14 +988,17 @@ namespace HeroLog.Party
 
             public float FailurePity { get; }
 
-            public EquipmentItemSnapshot ToSnapshot(bool isEquipped)
+            public EquipmentItemSnapshot ToSnapshot(
+                bool isEquipped,
+                EquipmentRarity rarity,
+                bool isDismantleProtected)
             {
                 return new EquipmentItemSnapshot(
                     Id,
                     DisplayName,
                     RequiredClass,
                     Slot,
-                    Rarity,
+                    rarity,
                     AttackDamage,
                     MaxHealth,
                     CriticalChance,
@@ -676,7 +1009,8 @@ namespace HeroLog.Party
                     EnhancementCost,
                     PromotionChance,
                     FailurePity,
-                    isEquipped);
+                    isEquipped,
+                    isDismantleProtected);
             }
         }
     }
