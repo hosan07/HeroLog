@@ -201,10 +201,15 @@ namespace HeroLog.Tests
             EquipmentItemSnapshot[] items =
                 party.GetOwnedEquipment(AdventurerClass.Archer);
 
-            Assert.That(items.Length, Is.EqualTo(5));
+            Assert.That(items.Length, Is.EqualTo(9));
             Assert.That(
                 items[0].RequiredClass,
                 Is.EqualTo(AdventurerClass.Archer));
+            Assert.That(
+                items[0].Id,
+                Is.EqualTo("eqp.archer.starter.weapon"));
+            Assert.That(items[0].CombatPower, Is.EqualTo(2228));
+            Assert.That(items[0].DismantleReward, Is.EqualTo(80));
             Assert.That(items[0].IsEquipped, Is.False);
         }
 
@@ -215,17 +220,17 @@ namespace HeroLog.Tests
 
             EquipmentEquipResult result = party.TryEquip(
                 AdventurerClass.Archer,
-                "archer_sprout_bow");
+                "eqp.archer.starter.weapon");
             AdventurerSnapshot archer =
                 party.GetSnapshot(AdventurerClass.Archer);
 
             Assert.That(result.Succeeded, Is.True);
-            Assert.That(archer.AttackDamage, Is.EqualTo(13));
-            Assert.That(archer.CombatPower, Is.EqualTo(1300));
-            Assert.That(archer.EquipmentAttackDamage, Is.EqualTo(2));
+            Assert.That(archer.AttackDamage, Is.EqualTo(231));
+            Assert.That(archer.CombatPower, Is.EqualTo(3328));
+            Assert.That(archer.EquipmentAttackDamage, Is.EqualTo(220));
             Assert.That(archer.EquippedItemCount, Is.EqualTo(1));
-            Assert.That(party.TotalAttackDamage, Is.EqualTo(13));
-            Assert.That(party.TotalCombatPower, Is.EqualTo(1300));
+            Assert.That(party.TotalAttackDamage, Is.EqualTo(231));
+            Assert.That(party.TotalCombatPower, Is.EqualTo(3328));
         }
 
         [Test]
@@ -235,7 +240,7 @@ namespace HeroLog.Tests
 
             EquipmentEquipResult result = party.TryEquip(
                 AdventurerClass.Warrior,
-                "warrior_iron_sword");
+                "eqp.warrior.starter.weapon");
 
             Assert.That(
                 result.Status,
@@ -253,7 +258,7 @@ namespace HeroLog.Tests
 
             EquipmentEquipResult result = party.TryEquip(
                 AdventurerClass.Archer,
-                "warrior_iron_sword");
+                "eqp.warrior.starter.weapon");
 
             Assert.That(
                 result.Status,
@@ -262,31 +267,30 @@ namespace HeroLog.Tests
         }
 
         [Test]
-        public void ReplaceWeapon_ReturnsPreviousItemAndUsesNewBonuses()
+        public void EquipSameItemTwice_IsRejectedWithoutChangingBonuses()
         {
             AdventurerParty party = new AdventurerParty();
             party.TryEquip(
                 AdventurerClass.Archer,
-                "archer_sprout_bow");
+                "eqp.archer.starter.weapon");
 
             EquipmentEquipResult result = party.TryEquip(
                 AdventurerClass.Archer,
-                "archer_dawn_bow");
+                "eqp.archer.starter.weapon");
             EquipmentItemSnapshot? equipped = party.GetEquippedItem(
                 AdventurerClass.Archer,
                 EquipmentSlot.Weapon);
 
-            Assert.That(result.Succeeded, Is.True);
             Assert.That(
-                result.ReplacedItemId,
-                Is.EqualTo("archer_sprout_bow"));
+                result.Status,
+                Is.EqualTo(EquipmentEquipStatus.AlreadyEquipped));
             Assert.That(equipped.HasValue, Is.True);
             Assert.That(
                 equipped.Value.Id,
-                Is.EqualTo("archer_dawn_bow"));
+                Is.EqualTo("eqp.archer.starter.weapon"));
             Assert.That(
                 party.GetSnapshot(AdventurerClass.Archer).AttackDamage,
-                Is.EqualTo(16));
+                Is.EqualTo(231));
         }
 
         [Test]
@@ -296,21 +300,21 @@ namespace HeroLog.Tests
             party.TryPurchase(AdventurerClass.Warrior, 120);
             party.TryEquip(
                 AdventurerClass.Archer,
-                "archer_sprout_bow");
+                "eqp.archer.starter.weapon");
 
             party.TryEquip(
                 AdventurerClass.Warrior,
-                "warrior_apprentice_shield");
+                "eqp.warrior.starter.offhand");
 
             AdventurerSnapshot archer =
                 party.GetSnapshot(AdventurerClass.Archer);
             AdventurerSnapshot warrior =
                 party.GetSnapshot(AdventurerClass.Warrior);
             Assert.That(archer.EquippedItemCount, Is.EqualTo(1));
-            Assert.That(archer.MaxHealth, Is.EqualTo(90));
+            Assert.That(archer.MaxHealth, Is.EqualTo(180));
             Assert.That(warrior.EquippedItemCount, Is.EqualTo(1));
-            Assert.That(warrior.MaxHealth, Is.EqualTo(185));
-            Assert.That(party.TotalCombatPower, Is.EqualTo(2975));
+            Assert.That(warrior.MaxHealth, Is.EqualTo(275));
+            Assert.That(party.TotalCombatPower, Is.EqualTo(5553));
         }
 
         [Test]
@@ -320,53 +324,44 @@ namespace HeroLog.Tests
 
             party.TryEquip(
                 AdventurerClass.Archer,
-                "archer_dawn_bow");
+                "eqp.archer.starter.weapon");
             party.TryEquip(
                 AdventurerClass.Archer,
-                "archer_traveler_hat");
+                "eqp.archer.starter.hat");
             party.TryEquip(
                 AdventurerClass.Archer,
-                "archer_forest_ring");
+                "eqp.archer.starter.ring");
             AdventurerSnapshot archer =
                 party.GetSnapshot(AdventurerClass.Archer);
 
-            Assert.That(archer.AttackDamage, Is.EqualTo(16));
-            Assert.That(archer.MaxHealth, Is.EqualTo(110));
+            Assert.That(archer.AttackDamage, Is.EqualTo(307));
+            Assert.That(archer.MaxHealth, Is.EqualTo(930));
             Assert.That(
                 archer.CriticalChance,
-                Is.EqualTo(0.10f).Within(0.0001f));
-            Assert.That(archer.EquipmentCombatPower, Is.EqualTo(1000));
-            Assert.That(archer.CombatPower, Is.EqualTo(2100));
+                Is.EqualTo(0.108f).Within(0.0001f));
+            Assert.That(archer.EquipmentCombatPower, Is.EqualTo(3156));
+            Assert.That(archer.CombatPower, Is.EqualTo(4256));
             Assert.That(archer.EquippedItemCount, Is.EqualTo(3));
         }
 
         [Test]
-        public void DismantleReward_UsesRarityTable()
+        public void EquipmentCatalog_UsesPerItemBalanceValues()
         {
-            Assert.That(
-                AdventurerEquipment.GetDismantleReward(
-                    EquipmentRarity.Common),
-                Is.EqualTo(5));
-            Assert.That(
-                AdventurerEquipment.GetDismantleReward(
-                    EquipmentRarity.Uncommon),
-                Is.EqualTo(12));
-            Assert.That(
-                AdventurerEquipment.GetDismantleReward(
-                    EquipmentRarity.Rare),
-                Is.EqualTo(30));
-            Assert.That(
-                AdventurerEquipment.GetDismantleReward(
-                    EquipmentRarity.Epic),
-                Is.EqualTo(75));
-            Assert.That(
-                AdventurerEquipment.GetDismantleReward(
-                    EquipmentRarity.Legendary),
-                Is.EqualTo(180));
-            Assert.That(
-                AdventurerEquipment.GetDismantleReward(
-                    EquipmentRarity.Mythic),
-                Is.EqualTo(450));
+            AdventurerParty party = new AdventurerParty();
+            EquipmentItemSnapshot item =
+                party.GetOwnedEquipment(AdventurerClass.Archer)[5];
+
+            Assert.That(item.Id, Is.EqualTo("eqp.archer.starter.gloves"));
+            Assert.That(item.AttackDamage, Is.EqualTo(38));
+            Assert.That(item.MaxHealth, Is.EqualTo(265));
+            Assert.That(item.CriticalChance, Is.EqualTo(0.015f));
+            Assert.That(item.CombatPower, Is.EqualTo(448));
+            Assert.That(item.DropStage, Is.EqualTo("2-2"));
+            Assert.That(item.DropChance, Is.EqualTo(0.06f));
+            Assert.That(item.DismantleReward, Is.EqualTo(255));
+            Assert.That(item.EnhancementCost, Is.EqualTo(450));
+            Assert.That(item.PromotionChance, Is.EqualTo(0.48f));
+            Assert.That(item.FailurePity, Is.EqualTo(0.07f));
         }
 
         [Test]
@@ -377,16 +372,16 @@ namespace HeroLog.Tests
             EquipmentDismantleResult result =
                 party.TryDismantleEquipment(
                     AdventurerClass.Archer,
-                    "archer_sprout_bow");
+                    "eqp.archer.starter.weapon");
 
             Assert.That(result.Succeeded, Is.True);
             Assert.That(result.DismantledCount, Is.EqualTo(1));
-            Assert.That(result.GainedForgeDust, Is.EqualTo(5));
-            Assert.That(result.TotalForgeDust, Is.EqualTo(5));
-            Assert.That(party.ForgeDust, Is.EqualTo(5));
+            Assert.That(result.GainedForgeDust, Is.EqualTo(80));
+            Assert.That(result.TotalForgeDust, Is.EqualTo(80));
+            Assert.That(party.ForgeDust, Is.EqualTo(80));
             Assert.That(
                 party.GetOwnedEquipment(AdventurerClass.Archer).Length,
-                Is.EqualTo(4));
+                Is.EqualTo(8));
         }
 
         [Test]
@@ -395,12 +390,12 @@ namespace HeroLog.Tests
             AdventurerParty party = new AdventurerParty();
             party.TryEquip(
                 AdventurerClass.Archer,
-                "archer_sprout_bow");
+                "eqp.archer.starter.weapon");
 
             EquipmentDismantleResult result =
                 party.TryDismantleEquipment(
                     AdventurerClass.Archer,
-                    "archer_sprout_bow");
+                    "eqp.archer.starter.weapon");
 
             Assert.That(
                 result.Status,
@@ -410,8 +405,8 @@ namespace HeroLog.Tests
             Assert.That(party.ForgeDust, Is.Zero);
             Assert.That(
                 party.GetOwnedEquipment(AdventurerClass.Archer).Length,
-                Is.EqualTo(5));
-            Assert.That(party.TotalCombatPower, Is.EqualTo(1300));
+                Is.EqualTo(9));
+            Assert.That(party.TotalCombatPower, Is.EqualTo(3328));
         }
 
         [Test]
@@ -420,7 +415,7 @@ namespace HeroLog.Tests
             AdventurerParty party = new AdventurerParty();
             party.TryEquip(
                 AdventurerClass.Archer,
-                "archer_sprout_bow");
+                "eqp.archer.starter.weapon");
 
             EquipmentDismantleResult result =
                 party.TryDismantleLowRarityEquipment(
@@ -429,15 +424,15 @@ namespace HeroLog.Tests
                 party.GetOwnedEquipment(AdventurerClass.Archer);
 
             Assert.That(result.Succeeded, Is.True);
-            Assert.That(result.DismantledCount, Is.EqualTo(3));
-            Assert.That(result.GainedForgeDust, Is.EqualTo(29));
-            Assert.That(remaining.Length, Is.EqualTo(2));
+            Assert.That(result.DismantledCount, Is.EqualTo(5));
+            Assert.That(result.GainedForgeDust, Is.EqualTo(925));
+            Assert.That(remaining.Length, Is.EqualTo(4));
             Assert.That(
                 party.GetEquippedItem(
                     AdventurerClass.Archer,
                     EquipmentSlot.Weapon).Value.Id,
-                Is.EqualTo("archer_sprout_bow"));
-            Assert.That(party.TotalCombatPower, Is.EqualTo(1300));
+                Is.EqualTo("eqp.archer.starter.weapon"));
+            Assert.That(party.TotalCombatPower, Is.EqualTo(3328));
         }
 
         [Test]
@@ -452,12 +447,12 @@ namespace HeroLog.Tests
             Assert.That(
                 party.GetOwnedEquipment(
                     AdventurerClass.Archer).Length,
-                Is.EqualTo(1));
+                Is.EqualTo(3));
             Assert.That(
                 party.GetOwnedEquipment(
                     AdventurerClass.Warrior).Length,
-                Is.EqualTo(4));
-            Assert.That(party.ForgeDust, Is.EqualTo(34));
+                Is.EqualTo(9));
+            Assert.That(party.ForgeDust, Is.EqualTo(1005));
         }
 
         [Test]
@@ -477,7 +472,7 @@ namespace HeroLog.Tests
             Assert.That(
                 party.GetOwnedEquipment(
                     AdventurerClass.Warrior).Length,
-                Is.EqualTo(4));
+                Is.EqualTo(9));
         }
 
         [Test]
@@ -501,7 +496,7 @@ namespace HeroLog.Tests
             Assert.That(
                 party.GetOwnedEquipment(
                     AdventurerClass.Archer).Length,
-                Is.EqualTo(1));
+                Is.EqualTo(3));
         }
     }
 }

@@ -85,6 +85,13 @@ namespace HeroLog.Party
             int attackDamage,
             int maxHealth,
             float criticalChance,
+            int combatPower,
+            string dropStage,
+            float dropChance,
+            int dismantleReward,
+            int enhancementCost,
+            float promotionChance,
+            float failurePity,
             bool isEquipped)
         {
             Id = id;
@@ -95,6 +102,13 @@ namespace HeroLog.Party
             AttackDamage = attackDamage;
             MaxHealth = maxHealth;
             CriticalChance = criticalChance;
+            CombatPower = combatPower;
+            DropStage = dropStage;
+            DropChance = dropChance;
+            DismantleReward = dismantleReward;
+            EnhancementCost = enhancementCost;
+            PromotionChance = promotionChance;
+            FailurePity = failurePity;
             IsEquipped = isEquipped;
         }
 
@@ -114,12 +128,21 @@ namespace HeroLog.Party
 
         public float CriticalChance { get; }
 
-        public bool IsEquipped { get; }
+        public int CombatPower { get; }
 
-        public int CombatPower =>
-            AttackDamage * 100 +
-            MaxHealth * 5 +
-            (int)Math.Round(CriticalChance * 10000f) * 2;
+        public string DropStage { get; }
+
+        public float DropChance { get; }
+
+        public int DismantleReward { get; }
+
+        public int EnhancementCost { get; }
+
+        public float PromotionChance { get; }
+
+        public float FailurePity { get; }
+
+        public bool IsEquipped { get; }
     }
 
     public readonly struct EquipmentEquipResult
@@ -192,100 +215,51 @@ namespace HeroLog.Party
         public AdventurerEquipment()
         {
             items = new Dictionary<string, EquipmentItemDefinition>();
+            List<string> archerItemIds = new List<string>();
+            List<string> warriorItemIds = new List<string>();
+            EquipmentBalanceRecord[] records = EquipmentBalanceCatalog.Load();
+            for (int index = 0; index < records.Length; index++)
+            {
+                EquipmentBalanceRecord record = records[index];
+                AdventurerClass requiredClass =
+                    ParseEnum<AdventurerClass>(
+                        record.requiredClass,
+                        record.id);
+                EquipmentItemDefinition item =
+                    EquipmentItemDefinition.FromRecord(
+                        record,
+                        requiredClass,
+                        ParseEnum<EquipmentSlot>(
+                            record.slot,
+                            record.id),
+                        ParseEnum<EquipmentRarity>(
+                            record.rarity,
+                            record.id));
+                items.Add(item.Id, item);
+
+                if (requiredClass == AdventurerClass.Archer)
+                {
+                    archerItemIds.Add(item.Id);
+                }
+                else if (requiredClass == AdventurerClass.Warrior)
+                {
+                    warriorItemIds.Add(item.Id);
+                }
+            }
+
             states = new Dictionary<AdventurerClass, EquipmentState>
             {
                 {
                     AdventurerClass.Archer,
-                    new EquipmentState(new[]
-                    {
-                        "archer_sprout_bow",
-                        "archer_dawn_bow",
-                        "archer_breeze_quiver",
-                        "archer_traveler_hat",
-                        "archer_forest_ring"
-                    })
+                    new EquipmentState(archerItemIds)
                 },
                 {
                     AdventurerClass.Warrior,
-                    new EquipmentState(new[]
-                    {
-                        "warrior_iron_sword",
-                        "warrior_apprentice_shield",
-                        "warrior_vanguard_armor",
-                        "warrior_guard_gloves"
-                    })
+                    new EquipmentState(warriorItemIds)
                 },
                 { AdventurerClass.Mage, new EquipmentState(Array.Empty<string>()) },
                 { AdventurerClass.Rogue, new EquipmentState(Array.Empty<string>()) }
             };
-
-            AddItem(
-                "archer_sprout_bow",
-                "SPROUT BOW",
-                AdventurerClass.Archer,
-                EquipmentSlot.Weapon,
-                EquipmentRarity.Common,
-                attackDamage: 2);
-            AddItem(
-                "archer_dawn_bow",
-                "DAWNWOOD BOW",
-                AdventurerClass.Archer,
-                EquipmentSlot.Weapon,
-                EquipmentRarity.Rare,
-                attackDamage: 5,
-                criticalChance: 0.01f);
-            AddItem(
-                "archer_breeze_quiver",
-                "BREEZE QUIVER",
-                AdventurerClass.Archer,
-                EquipmentSlot.Offhand,
-                EquipmentRarity.Uncommon,
-                attackDamage: 1,
-                criticalChance: 0.005f);
-            AddItem(
-                "archer_traveler_hat",
-                "TRAVELER HAT",
-                AdventurerClass.Archer,
-                EquipmentSlot.Head,
-                EquipmentRarity.Common,
-                maxHealth: 20);
-            AddItem(
-                "archer_forest_ring",
-                "FOREST RING",
-                AdventurerClass.Archer,
-                EquipmentSlot.Ring,
-                EquipmentRarity.Uncommon,
-                criticalChance: 0.01f);
-
-            AddItem(
-                "warrior_iron_sword",
-                "IRON SWORD",
-                AdventurerClass.Warrior,
-                EquipmentSlot.Weapon,
-                EquipmentRarity.Common,
-                attackDamage: 2);
-            AddItem(
-                "warrior_apprentice_shield",
-                "APPRENTICE SHIELD",
-                AdventurerClass.Warrior,
-                EquipmentSlot.Offhand,
-                EquipmentRarity.Uncommon,
-                maxHealth: 35);
-            AddItem(
-                "warrior_vanguard_armor",
-                "VANGUARD ARMOR",
-                AdventurerClass.Warrior,
-                EquipmentSlot.Chest,
-                EquipmentRarity.Rare,
-                attackDamage: 1,
-                maxHealth: 60);
-            AddItem(
-                "warrior_guard_gloves",
-                "GUARD GLOVES",
-                AdventurerClass.Warrior,
-                EquipmentSlot.Gloves,
-                EquipmentRarity.Common,
-                criticalChance: 0.005f);
         }
 
         public static IReadOnlyList<EquipmentSlot> Slots => SlotOrder;
@@ -474,7 +448,7 @@ namespace HeroLog.Party
                     EquipmentDismantleStatus.EquippedItemProtected);
             }
 
-            int reward = GetDismantleReward(item.Rarity);
+            int reward = item.DismantleReward;
             state.OwnedItemIds.Remove(itemId);
             ForgeDust += reward;
             return new EquipmentDismantleResult(
@@ -518,8 +492,7 @@ namespace HeroLog.Party
                     continue;
                 }
 
-                gainedForgeDust +=
-                    GetDismantleReward(item.Rarity);
+                gainedForgeDust += item.DismantleReward;
                 dismantledCount++;
                 state.OwnedItemIds.RemoveAt(index);
             }
@@ -538,22 +511,6 @@ namespace HeroLog.Party
                 ForgeDust);
         }
 
-        public static int GetDismantleReward(
-            EquipmentRarity rarity)
-        {
-            return rarity switch
-            {
-                EquipmentRarity.Common => 5,
-                EquipmentRarity.Uncommon => 12,
-                EquipmentRarity.Rare => 30,
-                EquipmentRarity.Epic => 75,
-                EquipmentRarity.Legendary => 180,
-                EquipmentRarity.Mythic => 450,
-                _ => throw new ArgumentOutOfRangeException(
-                    nameof(rarity))
-            };
-        }
-
         private EquipmentDismantleResult DismantleFailure(
             EquipmentDismantleStatus status)
         {
@@ -564,27 +521,18 @@ namespace HeroLog.Party
                 ForgeDust);
         }
 
-        private void AddItem(
-            string id,
-            string displayName,
-            AdventurerClass requiredClass,
-            EquipmentSlot slot,
-            EquipmentRarity rarity,
-            int attackDamage = 0,
-            int maxHealth = 0,
-            float criticalChance = 0f)
+        private static T ParseEnum<T>(
+            string value,
+            string itemId)
+            where T : struct
         {
-            items.Add(
-                id,
-                new EquipmentItemDefinition(
-                    id,
-                    displayName,
-                    requiredClass,
-                    slot,
-                    rarity,
-                    attackDamage,
-                    maxHealth,
-                    criticalChance));
+            if (Enum.TryParse(value, ignoreCase: false, out T parsed))
+            {
+                return parsed;
+            }
+
+            throw new InvalidOperationException(
+                $"Invalid {typeof(T).Name} '{value}' for {itemId}.");
         }
 
         private sealed class EquipmentState
@@ -630,7 +578,14 @@ namespace HeroLog.Party
                 EquipmentRarity rarity,
                 int attackDamage,
                 int maxHealth,
-                float criticalChance)
+                float criticalChance,
+                int combatPower,
+                string dropStage,
+                float dropChance,
+                int dismantleReward,
+                int enhancementCost,
+                float promotionChance,
+                float failurePity)
             {
                 Id = id;
                 DisplayName = displayName;
@@ -640,6 +595,37 @@ namespace HeroLog.Party
                 AttackDamage = attackDamage;
                 MaxHealth = maxHealth;
                 CriticalChance = criticalChance;
+                CombatPower = combatPower;
+                DropStage = dropStage;
+                DropChance = dropChance;
+                DismantleReward = dismantleReward;
+                EnhancementCost = enhancementCost;
+                PromotionChance = promotionChance;
+                FailurePity = failurePity;
+            }
+
+            public static EquipmentItemDefinition FromRecord(
+                EquipmentBalanceRecord record,
+                AdventurerClass requiredClass,
+                EquipmentSlot slot,
+                EquipmentRarity rarity)
+            {
+                return new EquipmentItemDefinition(
+                    record.id,
+                    record.displayName,
+                    requiredClass,
+                    slot,
+                    rarity,
+                    record.attackDamage,
+                    record.maxHealth,
+                    record.criticalChance,
+                    record.combatPower,
+                    record.dropStage,
+                    record.dropChance,
+                    record.dismantleReward,
+                    record.enhancementCost,
+                    record.promotionChance,
+                    record.failurePity);
             }
 
             public string Id { get; }
@@ -658,10 +644,19 @@ namespace HeroLog.Party
 
             public float CriticalChance { get; }
 
-            public int CombatPower =>
-                AttackDamage * 100 +
-                MaxHealth * 5 +
-                (int)Math.Round(CriticalChance * 10000f) * 2;
+            public int CombatPower { get; }
+
+            public string DropStage { get; }
+
+            public float DropChance { get; }
+
+            public int DismantleReward { get; }
+
+            public int EnhancementCost { get; }
+
+            public float PromotionChance { get; }
+
+            public float FailurePity { get; }
 
             public EquipmentItemSnapshot ToSnapshot(bool isEquipped)
             {
@@ -674,6 +669,13 @@ namespace HeroLog.Party
                     AttackDamage,
                     MaxHealth,
                     CriticalChance,
+                    CombatPower,
+                    DropStage,
+                    DropChance,
+                    DismantleReward,
+                    EnhancementCost,
+                    PromotionChance,
+                    FailurePity,
                     isEquipped);
             }
         }

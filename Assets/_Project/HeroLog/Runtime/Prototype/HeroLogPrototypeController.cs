@@ -14,6 +14,9 @@ namespace HeroLog.Prototype
         private Sprite backgroundSprite;
 
         [SerializeField]
+        private Sprite forestBackgroundSprite;
+
+        [SerializeField]
         private Sprite heroSprite;
 
         [SerializeField]
@@ -23,10 +26,19 @@ namespace HeroLog.Prototype
         private Sprite monsterSprite;
 
         [SerializeField]
+        private Sprite acornBanditSprite;
+
+        [SerializeField]
         private RuntimeAnimatorController heroRunAnimatorController;
 
         [SerializeField]
         private RuntimeAnimatorController monsterBounceAnimatorController;
+
+        [SerializeField]
+        private RuntimeAnimatorController warriorRunAnimatorController;
+
+        [SerializeField]
+        private RuntimeAnimatorController acornAttackAnimatorController;
 
         private static readonly Color Navy = new Color32(35, 52, 76, 255);
         private static readonly Color Sky = new Color32(208, 239, 245, 255);
@@ -44,6 +56,7 @@ namespace HeroLog.Prototype
         private AdventurerParty party;
         private Font font;
         private Text stageText;
+        private Text locationText;
         private Text progressText;
         private Text monsterHealthText;
         private Text goldText;
@@ -115,8 +128,8 @@ namespace HeroLog.Prototype
             AdventurerClass.Archer;
         private int selectedEquipmentItemIndex;
         private readonly Text[] equipmentSlotTexts = new Text[9];
-        private readonly Button[] equipmentInventoryButtons = new Button[5];
-        private readonly Text[] equipmentInventoryTexts = new Text[5];
+        private readonly Button[] equipmentInventoryButtons = new Button[9];
+        private readonly Text[] equipmentInventoryTexts = new Text[9];
 
         private void Awake()
         {
@@ -334,7 +347,7 @@ namespace HeroLog.Prototype
 
             visual.Root.anchoredPosition = new Vector2(x, y);
             visual.Root.localScale = new Vector3(
-                -scale,
+                visual.FacingScaleX * scale,
                 scale,
                 1f);
             visual.Root.localRotation = Quaternion.Euler(0f, 0f, rotation);
@@ -343,11 +356,22 @@ namespace HeroLog.Prototype
 
         private void RefreshInterface()
         {
+            bool isForestStage = simulation.Stage >= 2;
             stageText.text = isEquipmentView
                 ? "ADVENTURE GEAR"
                 : isGrowthView
                     ? "HERO GROWTH"
-                    : $"MEADOW  ·  STAGE {simulation.Stage}";
+                    : $"{(isForestStage ? "FOREST" : "MEADOW")}" +
+                        $"  ·  STAGE {simulation.Stage}";
+            if (locationText != null)
+            {
+                locationText.text = isForestStage
+                    ? "WHISPERING FOREST"
+                    : "SUNNY MEADOW";
+            }
+
+            ApplyBackgroundSprite(backgroundTileA);
+            ApplyBackgroundSprite(backgroundTileB);
             progressText.text =
                 $"WAVE {simulation.KillsInStage + 1}/{simulation.KillsRequiredForStage}" +
                 $"     TOTAL {simulation.TotalKills}";
@@ -460,13 +484,19 @@ namespace HeroLog.Prototype
         private void ApplyBackgroundSprite(RectTransform tile)
         {
             Image image = tile.GetComponent<Image>();
-            if (backgroundSprite == null)
+            Sprite selectedBackground =
+                simulation != null &&
+                simulation.Stage >= 2 &&
+                forestBackgroundSprite != null
+                    ? forestBackgroundSprite
+                    : backgroundSprite;
+            if (selectedBackground == null)
             {
                 image.color = Sky;
                 return;
             }
 
-            image.sprite = backgroundSprite;
+            image.sprite = selectedBackground;
             image.color = Color.white;
             image.preserveAspect = false;
         }
@@ -570,7 +600,7 @@ namespace HeroLog.Prototype
 
             BuildGroundTrack(field);
 
-            CreateText(
+            locationText = CreateText(
                 "Location",
                 field,
                 "SUNNY MEADOW",
@@ -613,11 +643,21 @@ namespace HeroLog.Prototype
             firstMonster = CreateMonsterVisual(
                 "FrontRightSlime",
                 field,
-                1);
+                1,
+                "SLIME",
+                monsterSprite,
+                new Vector2(94f, 122f),
+                monsterBounceAnimatorController,
+                -1f);
             secondMonster = CreateMonsterVisual(
-                "RearRightSlime",
+                "RearRightAcornBandit",
                 field,
-                2);
+                2,
+                "ACORN",
+                acornBanditSprite,
+                new Vector2(106f, 130f),
+                acornAttackAnimatorController,
+                1f);
 
             heroAvatar = CreateAvatar(
                 "Archer",
@@ -642,7 +682,7 @@ namespace HeroLog.Prototype
                 "WARRIOR",
                 warriorSprite,
                 new Vector2(86f, 128f),
-                null);
+                warriorRunAnimatorController);
             warriorCanvasGroup =
                 warriorAvatar.gameObject.AddComponent<CanvasGroup>();
             warriorCanvasGroup.alpha = 0f;
@@ -1026,22 +1066,25 @@ namespace HeroLog.Prototype
                  index++)
             {
                 int capturedIndex = index;
-                float minimum = 0.04f + index * 0.184f;
+                int column = index % 3;
+                int row = index / 3;
+                float minimumX = 0.04f + column * 0.31f;
+                float maximumY = 0.185f - row * 0.054f;
                 equipmentInventoryButtons[index] = CreateButton(
                     $"EquipmentInventory{index + 1}",
                     equipmentPanel,
                     "EMPTY",
                     new Color32(220, 222, 214, 255),
                     Navy,
-                    new Vector2(minimum, 0.025f),
-                    new Vector2(minimum + 0.174f, 0.165f),
+                    new Vector2(minimumX, maximumY - 0.049f),
+                    new Vector2(minimumX + 0.3f, maximumY),
                     Vector2.zero,
                     Vector2.zero);
                 equipmentInventoryTexts[index] =
                     equipmentInventoryButtons[index]
                         .GetComponentInChildren<Text>();
-                equipmentInventoryTexts[index].resizeTextMinSize = 6;
-                equipmentInventoryTexts[index].resizeTextMaxSize = 9;
+                equipmentInventoryTexts[index].resizeTextMinSize = 5;
+                equipmentInventoryTexts[index].resizeTextMaxSize = 7;
                 equipmentInventoryButtons[index].onClick.AddListener(
                     () => SelectEquipmentInventoryIndex(capturedIndex));
             }
@@ -1278,12 +1321,11 @@ namespace HeroLog.Prototype
                             : GetRarityBackground(item.Rarity);
                 equipmentInventoryTexts[index].text =
                     $"{GetShortItemName(item.DisplayName)}\n" +
-                    $"{item.Rarity.ToString().ToUpperInvariant()}" +
                     (item.IsEquipped
-                        ? "\nEQUIPPED"
+                        ? "EQUIPPED"
                         : index == selectedEquipmentItemIndex
-                            ? "\nSELECTED"
-                            : "\nSELECT");
+                            ? "SELECTED"
+                            : item.Rarity.ToString().ToUpperInvariant());
             }
 
             if (items.Length == 0)
@@ -1324,7 +1366,10 @@ namespace HeroLog.Prototype
                 GetRarityColor(selectedItem.Rarity);
             equipmentDetailStatsText.text =
                 $"{FormatEquipmentStats(selectedItem)}" +
-                $"  ·  VS SLOT {powerDifference:+#;-#;0}";
+                $"  ·  VS SLOT {powerDifference:+#;-#;0}\n" +
+                $"DROP {selectedItem.DropStage} " +
+                $"{selectedItem.DropChance:P1}  ·  " +
+                $"RECYCLE {selectedItem.DismantleReward}";
 
             SetEquipmentActionState(
                 equipmentEquipButton,
@@ -1941,17 +1986,22 @@ namespace HeroLog.Prototype
         private MonsterVisual CreateMonsterVisual(
             string name,
             Transform parent,
-            int id)
+            int id,
+            string label,
+            Sprite sprite,
+            Vector2 size,
+            RuntimeAnimatorController animatorController,
+            float facingScaleX)
         {
             RectTransform root = CreateAvatar(
                 name,
                 parent,
                 Lime,
                 Vector2.zero,
-                "SLIME",
-                monsterSprite,
-                new Vector2(94f, 122f),
-                monsterBounceAnimatorController);
+                label,
+                sprite,
+                size,
+                animatorController);
 
             CanvasGroup canvasGroup = root.gameObject.AddComponent<CanvasGroup>();
             return new MonsterVisual(
@@ -1959,7 +2009,8 @@ namespace HeroLog.Prototype
                 root,
                 root.GetComponent<Image>(),
                 root.GetComponent<Animator>(),
-                canvasGroup);
+                canvasGroup,
+                facingScaleX);
         }
 
         private void BuildBottomNavigation(RectTransform safeArea)
@@ -2202,13 +2253,15 @@ namespace HeroLog.Prototype
                 RectTransform root,
                 Image image,
                 Animator animator,
-                CanvasGroup canvasGroup)
+                CanvasGroup canvasGroup,
+                float facingScaleX)
             {
                 Id = id;
                 Root = root;
                 Image = image;
                 Animator = animator;
                 CanvasGroup = canvasGroup;
+                FacingScaleX = facingScaleX;
                 RespawnReveal = 1f;
             }
 
@@ -2221,6 +2274,8 @@ namespace HeroLog.Prototype
             public Animator Animator { get; }
 
             public CanvasGroup CanvasGroup { get; }
+
+            public float FacingScaleX { get; }
 
             public float HitPulse { get; set; }
 

@@ -149,11 +149,15 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: HeroLog.Runtime::HeroLog.Prototype.HeroLogPrototypeController
   backgroundSprite: {fileID: 21300000, guid: 4db08df3d3e5447a68256d21ff303679, type: 3}
+  forestBackgroundSprite: {fileID: 21300000, guid: 706ef8459bda1414081cbf3cc9eb9ea4, type: 3}
   heroSprite: {fileID: 21300000, guid: b53e5f9b886fa4a8281df5bea525942b, type: 3}
   warriorSprite: {fileID: 35800998, guid: 49b5b9b781df9480dab908a9604c2316, type: 3}
   monsterSprite: {fileID: 21300000, guid: 74d2b36d0c761442abda408ab8302b36, type: 3}
+  acornBanditSprite: {fileID: 1952413852, guid: 4708c5bd9978a40feadb1433f2dfb33d, type: 3}
   heroRunAnimatorController: {fileID: 9100000, guid: 0a174290f81c34c39bbb24a1338c1828, type: 2}
   monsterBounceAnimatorController: {fileID: 9100000, guid: ba11331d82f204341a616df375aa1758, type: 2}
+  warriorRunAnimatorController: {fileID: 9100000, guid: aeb898e01892947f9a1e671e32d89204, type: 2}
+  acornAttackAnimatorController: {fileID: 9100000, guid: afa9284b1101f426ebe1786165a2402a, type: 2}
 --- !u!4 &1743611711
 Transform:
   m_ObjectHideFlags: 0

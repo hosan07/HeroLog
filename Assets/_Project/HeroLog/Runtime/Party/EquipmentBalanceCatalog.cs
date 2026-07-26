@@ -1,0 +1,63 @@
+using System;
+using UnityEngine;
+
+namespace HeroLog.Party
+{
+    internal static class EquipmentBalanceCatalog
+    {
+        private const string ResourcePath = "Data/EquipmentBalance_v002";
+        private const int ExpectedItemCount = 18;
+
+        public static EquipmentBalanceRecord[] Load()
+        {
+            TextAsset asset = Resources.Load<TextAsset>(ResourcePath);
+            if (asset == null)
+            {
+                throw new MissingReferenceException(
+                    $"Equipment balance resource not found: {ResourcePath}");
+            }
+
+            EquipmentBalanceDocument document =
+                JsonUtility.FromJson<EquipmentBalanceDocument>(asset.text);
+            if (document == null ||
+                document.items == null ||
+                document.items.Length != ExpectedItemCount)
+            {
+                throw new InvalidOperationException(
+                    $"Equipment balance {ResourcePath} must contain " +
+                    $"{ExpectedItemCount} items.");
+            }
+
+            return document.items;
+        }
+    }
+
+    [Serializable]
+    internal sealed class EquipmentBalanceDocument
+    {
+        public string version;
+        public string source;
+        public string combatPowerFormula;
+        public EquipmentBalanceRecord[] items;
+    }
+
+    [Serializable]
+    internal sealed class EquipmentBalanceRecord
+    {
+        public string id;
+        public string displayName;
+        public string requiredClass;
+        public string slot;
+        public string rarity;
+        public int attackDamage;
+        public int maxHealth;
+        public float criticalChance;
+        public int combatPower;
+        public string dropStage;
+        public float dropChance;
+        public int dismantleReward;
+        public int enhancementCost;
+        public float promotionChance;
+        public float failurePity;
+    }
+}

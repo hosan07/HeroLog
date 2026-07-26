@@ -25,6 +25,18 @@ namespace HeroLog.EditorTools
         private const string SlimeSheetPath =
             "Assets/_Project/HeroLog/Art/Characters/Monsters/SlimeGreen/" +
             "Animations/ANM_MON_SlimeGreen_BounceAttack_6F_v001.png";
+        private const string WarriorRunSheetPath =
+            "Assets/_Project/HeroLog/Art/Characters/Heroes/Warrior/" +
+            "Animations/Run/ANM_CHR_Warrior_Run_6F_v002.png";
+        private const string AcornAttackSheetPath =
+            "Assets/_Project/HeroLog/Art/Characters/Monsters/AcornBandit/" +
+            "Animations/ANM_MON_AcornBandit_Attack_6F_v002.png";
+        private const string PartyActionPath =
+            "Assets/_Project/HeroLog/Art/Characters/Heroes/Party/Sprites/" +
+            "CHR_Party_WarriorArcherPet_Action_v002.png";
+        private const string ForestBackgroundPath =
+            "Assets/_Project/HeroLog/Art/Backgrounds/Forest/" +
+            "BG_Forest_Stage02_Portrait_v002.png";
         private const string ClassRosterPath =
             "Assets/_Project/HeroLog/Art/Characters/Heroes/ClassRoster/" +
             "CHR_Hero_ClassRoster_v001.png";
@@ -36,12 +48,20 @@ namespace HeroLog.EditorTools
             AnimationDirectory + "/ArcherRunLoop.anim";
         private const string SlimeClipPath =
             AnimationDirectory + "/SlimeBounceLoop.anim";
+        private const string WarriorRunClipPath =
+            AnimationDirectory + "/WarriorRunLoop.anim";
+        private const string AcornAttackClipPath =
+            AnimationDirectory + "/AcornAttackLoop.anim";
         private const string ArcherAttackControllerPath =
             AnimationDirectory + "/ArcherAttack.controller";
         private const string ArcherRunControllerPath =
             AnimationDirectory + "/ArcherRun.controller";
         private const string SlimeControllerPath =
             AnimationDirectory + "/SlimeBounce.controller";
+        private const string WarriorRunControllerPath =
+            AnimationDirectory + "/WarriorRun.controller";
+        private const string AcornAttackControllerPath =
+            AnimationDirectory + "/AcornAttack.controller";
 
         [MenuItem("HERO LOG/Setup/Rebuild Sprite Animations")]
         public static void RebuildAll()
@@ -49,6 +69,14 @@ namespace HeroLog.EditorTools
             ConfigureSixFrameSheet(ArcherAttackSheetPath, "ArcherAttack");
             ConfigureSixFrameSheet(ArcherRunSheetPath, "ArcherRun");
             ConfigureSixFrameSheet(SlimeSheetPath, "SlimeBounce");
+            ConfigureSixFrameSheet(WarriorRunSheetPath, "WarriorRun");
+            ConfigureSixFrameSheet(AcornAttackSheetPath, "AcornAttack");
+            ConfigureSingleSprite(
+                PartyActionPath,
+                new Vector2(0.5f, 0.08f));
+            ConfigureSingleSprite(
+                ForestBackgroundPath,
+                new Vector2(0.5f, 0.5f));
             Sprite warriorSprite = ConfigureClassRoster();
             EnsureAnimationDirectory();
 
@@ -64,6 +92,14 @@ namespace HeroLog.EditorTools
                 SlimeSheetPath,
                 SlimeClipPath,
                 8f);
+            AnimationClip warriorRunClip = BuildLoopClip(
+                WarriorRunSheetPath,
+                WarriorRunClipPath,
+                12f);
+            AnimationClip acornAttackClip = BuildLoopClip(
+                AcornAttackSheetPath,
+                AcornAttackClipPath,
+                8f);
             BuildController(
                 ArcherAttackControllerPath,
                 "Archer Attack",
@@ -76,17 +112,38 @@ namespace HeroLog.EditorTools
                 SlimeControllerPath,
                 "Slime Bounce",
                 slimeClip);
+            AnimatorController warriorRunController = BuildController(
+                WarriorRunControllerPath,
+                "Warrior Run",
+                warriorRunClip);
+            AnimatorController acornAttackController = BuildController(
+                AcornAttackControllerPath,
+                "Acorn Attack",
+                acornAttackClip);
+            Sprite acornBanditSprite = AssetDatabase
+                .LoadAllAssetsAtPath(AcornAttackSheetPath)
+                .OfType<Sprite>()
+                .OrderBy(sprite => sprite.name)
+                .First();
+            Sprite forestBackgroundSprite =
+                AssetDatabase.LoadAssetAtPath<Sprite>(
+                    ForestBackgroundPath);
 
             AssignControllersToScene(
                 archerRunController,
                 slimeController,
-                warriorSprite);
+                warriorRunController,
+                acornAttackController,
+                warriorSprite,
+                acornBanditSprite,
+                forestBackgroundSprite);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log(
                 "HERO LOG sprite animation setup complete: " +
                 "6 archer run frames, 6 archer attack frames, " +
-                "6 slime frames, class roster slices, scene assets assigned.");
+                "6 warrior run frames, 6 slime frames, 6 acorn frames, " +
+                "class roster slices, forest background, scene assets assigned.");
         }
 
         private static Sprite ConfigureClassRoster()
@@ -224,8 +281,8 @@ namespace HeroLog.EditorTools
                         0f,
                         frameWidth,
                         texture.height),
-                    alignment = SpriteAlignment.Center,
-                    pivot = new Vector2(0.5f, 0.5f),
+                    alignment = SpriteAlignment.Custom,
+                    pivot = new Vector2(0.5f, 0.08f),
                     spriteID = existingIds.TryGetValue(frameName, out GUID id)
                         ? id
                         : GUID.Generate()
@@ -242,6 +299,33 @@ namespace HeroLog.EditorTools
                         rect.spriteID))
                     .ToList());
             dataProvider.Apply();
+            importer.SaveAndReimport();
+        }
+
+        private static void ConfigureSingleSprite(
+            string assetPath,
+            Vector2 pivot)
+        {
+            TextureImporter importer =
+                AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer == null)
+            {
+                throw new MissingReferenceException(
+                    $"Texture importer not found: {assetPath}");
+            }
+
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.maxTextureSize = 4096;
+            TextureImporterSettings settings =
+                new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteAlignment = (int)SpriteAlignment.Custom;
+            settings.spritePivot = pivot;
+            importer.SetTextureSettings(settings);
             importer.SaveAndReimport();
         }
 
@@ -360,7 +444,11 @@ namespace HeroLog.EditorTools
         private static void AssignControllersToScene(
             RuntimeAnimatorController archerRunController,
             RuntimeAnimatorController slimeController,
-            Sprite warriorSprite)
+            RuntimeAnimatorController warriorRunController,
+            RuntimeAnimatorController acornAttackController,
+            Sprite warriorSprite,
+            Sprite acornBanditSprite,
+            Sprite forestBackgroundSprite)
         {
             Scene scene = EditorSceneManager.OpenScene(
                 ScenePath,
@@ -382,8 +470,20 @@ namespace HeroLog.EditorTools
                 .FindProperty("monsterBounceAnimatorController")
                 .objectReferenceValue = slimeController;
             serializedController
+                .FindProperty("warriorRunAnimatorController")
+                .objectReferenceValue = warriorRunController;
+            serializedController
+                .FindProperty("acornAttackAnimatorController")
+                .objectReferenceValue = acornAttackController;
+            serializedController
                 .FindProperty("warriorSprite")
                 .objectReferenceValue = warriorSprite;
+            serializedController
+                .FindProperty("acornBanditSprite")
+                .objectReferenceValue = acornBanditSprite;
+            serializedController
+                .FindProperty("forestBackgroundSprite")
+                .objectReferenceValue = forestBackgroundSprite;
             serializedController.ApplyModifiedPropertiesWithoutUndo();
 
             EditorUtility.SetDirty(prototype);
