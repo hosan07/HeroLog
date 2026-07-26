@@ -286,6 +286,8 @@ namespace HeroLog.Party
                 state.IsUnlocked;
         }
 
+        public int ForgeDust => equipment.ForgeDust;
+
         public AdventurerSnapshot GetSnapshot(
             AdventurerClass adventurerClass)
         {
@@ -320,6 +322,24 @@ namespace HeroLog.Party
             return equipment.TryEquip(
                 adventurerClass,
                 itemId,
+                IsUnlocked(adventurerClass));
+        }
+
+        public EquipmentDismantleResult TryDismantleEquipment(
+            AdventurerClass adventurerClass,
+            string itemId)
+        {
+            return equipment.TryDismantle(
+                adventurerClass,
+                itemId,
+                IsUnlocked(adventurerClass));
+        }
+
+        public EquipmentDismantleResult TryDismantleLowRarityEquipment(
+            AdventurerClass adventurerClass)
+        {
+            return equipment.TryDismantleLowRarity(
+                adventurerClass,
                 IsUnlocked(adventurerClass));
         }
 

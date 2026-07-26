@@ -339,5 +339,169 @@ namespace HeroLog.Tests
             Assert.That(archer.CombatPower, Is.EqualTo(2100));
             Assert.That(archer.EquippedItemCount, Is.EqualTo(3));
         }
+
+        [Test]
+        public void DismantleReward_UsesRarityTable()
+        {
+            Assert.That(
+                AdventurerEquipment.GetDismantleReward(
+                    EquipmentRarity.Common),
+                Is.EqualTo(5));
+            Assert.That(
+                AdventurerEquipment.GetDismantleReward(
+                    EquipmentRarity.Uncommon),
+                Is.EqualTo(12));
+            Assert.That(
+                AdventurerEquipment.GetDismantleReward(
+                    EquipmentRarity.Rare),
+                Is.EqualTo(30));
+            Assert.That(
+                AdventurerEquipment.GetDismantleReward(
+                    EquipmentRarity.Epic),
+                Is.EqualTo(75));
+            Assert.That(
+                AdventurerEquipment.GetDismantleReward(
+                    EquipmentRarity.Legendary),
+                Is.EqualTo(180));
+            Assert.That(
+                AdventurerEquipment.GetDismantleReward(
+                    EquipmentRarity.Mythic),
+                Is.EqualTo(450));
+        }
+
+        [Test]
+        public void DismantleUnequippedItem_RemovesItemAndGrantsDust()
+        {
+            AdventurerParty party = new AdventurerParty();
+
+            EquipmentDismantleResult result =
+                party.TryDismantleEquipment(
+                    AdventurerClass.Archer,
+                    "archer_sprout_bow");
+
+            Assert.That(result.Succeeded, Is.True);
+            Assert.That(result.DismantledCount, Is.EqualTo(1));
+            Assert.That(result.GainedForgeDust, Is.EqualTo(5));
+            Assert.That(result.TotalForgeDust, Is.EqualTo(5));
+            Assert.That(party.ForgeDust, Is.EqualTo(5));
+            Assert.That(
+                party.GetOwnedEquipment(AdventurerClass.Archer).Length,
+                Is.EqualTo(4));
+        }
+
+        [Test]
+        public void DismantleEquippedItem_IsProtected()
+        {
+            AdventurerParty party = new AdventurerParty();
+            party.TryEquip(
+                AdventurerClass.Archer,
+                "archer_sprout_bow");
+
+            EquipmentDismantleResult result =
+                party.TryDismantleEquipment(
+                    AdventurerClass.Archer,
+                    "archer_sprout_bow");
+
+            Assert.That(
+                result.Status,
+                Is.EqualTo(
+                    EquipmentDismantleStatus.EquippedItemProtected));
+            Assert.That(result.GainedForgeDust, Is.Zero);
+            Assert.That(party.ForgeDust, Is.Zero);
+            Assert.That(
+                party.GetOwnedEquipment(AdventurerClass.Archer).Length,
+                Is.EqualTo(5));
+            Assert.That(party.TotalCombatPower, Is.EqualTo(1300));
+        }
+
+        [Test]
+        public void BulkDismantle_RemovesUnequippedCommonAndUncommon()
+        {
+            AdventurerParty party = new AdventurerParty();
+            party.TryEquip(
+                AdventurerClass.Archer,
+                "archer_sprout_bow");
+
+            EquipmentDismantleResult result =
+                party.TryDismantleLowRarityEquipment(
+                    AdventurerClass.Archer);
+            EquipmentItemSnapshot[] remaining =
+                party.GetOwnedEquipment(AdventurerClass.Archer);
+
+            Assert.That(result.Succeeded, Is.True);
+            Assert.That(result.DismantledCount, Is.EqualTo(3));
+            Assert.That(result.GainedForgeDust, Is.EqualTo(29));
+            Assert.That(remaining.Length, Is.EqualTo(2));
+            Assert.That(
+                party.GetEquippedItem(
+                    AdventurerClass.Archer,
+                    EquipmentSlot.Weapon).Value.Id,
+                Is.EqualTo("archer_sprout_bow"));
+            Assert.That(party.TotalCombatPower, Is.EqualTo(1300));
+        }
+
+        [Test]
+        public void BulkDismantle_DoesNotChangeOtherClassInventory()
+        {
+            AdventurerParty party = new AdventurerParty();
+            party.TryPurchase(AdventurerClass.Warrior, 120);
+
+            party.TryDismantleLowRarityEquipment(
+                AdventurerClass.Archer);
+
+            Assert.That(
+                party.GetOwnedEquipment(
+                    AdventurerClass.Archer).Length,
+                Is.EqualTo(1));
+            Assert.That(
+                party.GetOwnedEquipment(
+                    AdventurerClass.Warrior).Length,
+                Is.EqualTo(4));
+            Assert.That(party.ForgeDust, Is.EqualTo(34));
+        }
+
+        [Test]
+        public void BulkDismantleLockedAdventurer_IsBlocked()
+        {
+            AdventurerParty party = new AdventurerParty();
+
+            EquipmentDismantleResult result =
+                party.TryDismantleLowRarityEquipment(
+                    AdventurerClass.Warrior);
+
+            Assert.That(
+                result.Status,
+                Is.EqualTo(
+                    EquipmentDismantleStatus.LockedAdventurer));
+            Assert.That(result.DismantledCount, Is.Zero);
+            Assert.That(
+                party.GetOwnedEquipment(
+                    AdventurerClass.Warrior).Length,
+                Is.EqualTo(4));
+        }
+
+        [Test]
+        public void BulkDismantleWithNoEligibleItems_DoesNotMutate()
+        {
+            AdventurerParty party = new AdventurerParty();
+            party.TryDismantleLowRarityEquipment(
+                AdventurerClass.Archer);
+            int dustBefore = party.ForgeDust;
+
+            EquipmentDismantleResult result =
+                party.TryDismantleLowRarityEquipment(
+                    AdventurerClass.Archer);
+
+            Assert.That(
+                result.Status,
+                Is.EqualTo(
+                    EquipmentDismantleStatus.NoEligibleItems));
+            Assert.That(result.DismantledCount, Is.Zero);
+            Assert.That(result.TotalForgeDust, Is.EqualTo(dustBefore));
+            Assert.That(
+                party.GetOwnedEquipment(
+                    AdventurerClass.Archer).Length,
+                Is.EqualTo(1));
+        }
     }
 }

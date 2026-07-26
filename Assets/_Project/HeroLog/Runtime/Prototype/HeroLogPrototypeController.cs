@@ -83,6 +83,9 @@ namespace HeroLog.Prototype
         private Button warriorEquipmentButton;
         private Button mageEquipmentButton;
         private Button rogueEquipmentButton;
+        private Button equipmentEquipButton;
+        private Button equipmentDismantleButton;
+        private Button equipmentBulkDismantleButton;
         private RectTransform battlefieldRoot;
         private RectTransform growthPanel;
         private RectTransform equipmentPanel;
@@ -947,7 +950,7 @@ namespace HeroLog.Prototype
                 Navy,
                 TextAnchor.MiddleLeft,
                 new Vector2(0.03f, 0.45f),
-                new Vector2(0.68f, 0.95f),
+                new Vector2(0.63f, 0.95f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -959,7 +962,7 @@ namespace HeroLog.Prototype
                 Navy,
                 TextAnchor.MiddleLeft,
                 new Vector2(0.03f, 0.05f),
-                new Vector2(0.68f, 0.52f),
+                new Vector2(0.63f, 0.52f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Normal);
@@ -970,14 +973,53 @@ namespace HeroLog.Prototype
                 10,
                 Coral,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.69f, 0.08f),
-                new Vector2(0.98f, 0.92f),
+                new Vector2(0.64f, 0.72f),
+                new Vector2(0.98f, 0.98f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
             equipmentStatusText.resizeTextForBestFit = true;
             equipmentStatusText.resizeTextMinSize = 7;
             equipmentStatusText.resizeTextMaxSize = 10;
+
+            equipmentEquipButton = CreateButton(
+                "EquipmentEquipAction",
+                detailCard,
+                "EQUIP",
+                Mint,
+                Navy,
+                new Vector2(0.64f, 0.39f),
+                new Vector2(0.8f, 0.69f),
+                Vector2.zero,
+                Vector2.zero);
+            equipmentEquipButton.onClick.AddListener(
+                TryEquipSelectedEquipment);
+
+            equipmentDismantleButton = CreateButton(
+                "EquipmentDismantleAction",
+                detailCard,
+                "RECYCLE",
+                new Color32(255, 199, 191, 255),
+                Navy,
+                new Vector2(0.81f, 0.39f),
+                new Vector2(0.98f, 0.69f),
+                Vector2.zero,
+                Vector2.zero);
+            equipmentDismantleButton.onClick.AddListener(
+                TryDismantleSelectedEquipment);
+
+            equipmentBulkDismantleButton = CreateButton(
+                "EquipmentBulkDismantle",
+                detailCard,
+                "RECYCLE LOW",
+                new Color32(220, 222, 214, 255),
+                Navy,
+                new Vector2(0.64f, 0.05f),
+                new Vector2(0.98f, 0.35f),
+                Vector2.zero,
+                Vector2.zero);
+            equipmentBulkDismantleButton.onClick.AddListener(
+                TryDismantleLowRarityEquipment);
 
             for (int index = 0;
                  index < equipmentInventoryButtons.Length;
@@ -1001,7 +1043,7 @@ namespace HeroLog.Prototype
                 equipmentInventoryTexts[index].resizeTextMinSize = 6;
                 equipmentInventoryTexts[index].resizeTextMaxSize = 9;
                 equipmentInventoryButtons[index].onClick.AddListener(
-                    () => TryEquipInventoryIndex(capturedIndex));
+                    () => SelectEquipmentInventoryIndex(capturedIndex));
             }
 
             equipmentPanel.gameObject.SetActive(false);
@@ -1040,7 +1082,7 @@ namespace HeroLog.Prototype
             RefreshEquipmentInterface();
         }
 
-        private void TryEquipInventoryIndex(int itemIndex)
+        private void SelectEquipmentInventoryIndex(int itemIndex)
         {
             EquipmentItemSnapshot[] items =
                 party.GetOwnedEquipment(selectedEquipmentClass);
@@ -1050,7 +1092,23 @@ namespace HeroLog.Prototype
             }
 
             selectedEquipmentItemIndex = itemIndex;
-            EquipmentItemSnapshot item = items[itemIndex];
+            equipmentStatusText.text =
+                $"{items[itemIndex].DisplayName} SELECTED";
+            RefreshEquipmentInterface();
+        }
+
+        private void TryEquipSelectedEquipment()
+        {
+            EquipmentItemSnapshot[] items =
+                party.GetOwnedEquipment(selectedEquipmentClass);
+            if (items.Length == 0 ||
+                selectedEquipmentItemIndex >= items.Length)
+            {
+                return;
+            }
+
+            EquipmentItemSnapshot item =
+                items[selectedEquipmentItemIndex];
             EquipmentEquipResult result = party.TryEquip(
                 selectedEquipmentClass,
                 item.Id);
@@ -1076,6 +1134,67 @@ namespace HeroLog.Prototype
                 string.IsNullOrEmpty(result.ReplacedItemId)
                     ? $"{item.DisplayName} EQUIPPED"
                     : $"{item.DisplayName} REPLACED SLOT";
+            RefreshInterface();
+        }
+
+        private void TryDismantleSelectedEquipment()
+        {
+            EquipmentItemSnapshot[] items =
+                party.GetOwnedEquipment(selectedEquipmentClass);
+            if (items.Length == 0 ||
+                selectedEquipmentItemIndex >= items.Length)
+            {
+                equipmentStatusText.text = "NO ITEM TO RECYCLE";
+                return;
+            }
+
+            EquipmentItemSnapshot item =
+                items[selectedEquipmentItemIndex];
+            EquipmentDismantleResult result =
+                party.TryDismantleEquipment(
+                    selectedEquipmentClass,
+                    item.Id);
+            if (result.Status ==
+                EquipmentDismantleStatus.EquippedItemProtected)
+            {
+                equipmentStatusText.text = "EQUIPPED ITEM PROTECTED";
+                return;
+            }
+
+            if (!result.Succeeded)
+            {
+                equipmentStatusText.text = "CANNOT RECYCLE";
+                return;
+            }
+
+            equipmentStatusText.text =
+                $"+{result.GainedForgeDust} DUST  ·  ITEM RECYCLED";
+            RefreshInterface();
+        }
+
+        private void TryDismantleLowRarityEquipment()
+        {
+            EquipmentDismantleResult result =
+                party.TryDismantleLowRarityEquipment(
+                    selectedEquipmentClass);
+            if (result.Status ==
+                EquipmentDismantleStatus.NoEligibleItems)
+            {
+                equipmentStatusText.text = "NO LOW GEAR TO RECYCLE";
+                RefreshEquipmentInterface();
+                return;
+            }
+
+            if (!result.Succeeded)
+            {
+                equipmentStatusText.text = "CANNOT RECYCLE";
+                return;
+            }
+
+            selectedEquipmentItemIndex = 0;
+            equipmentStatusText.text =
+                $"{result.DismantledCount} ITEMS  ·  " +
+                $"+{result.GainedForgeDust} DUST";
             RefreshInterface();
         }
 
@@ -1113,7 +1232,8 @@ namespace HeroLog.Prototype
                 $"{GetClassNickname(selectedEquipmentClass)}" +
                 $"  ·  {selected.EquippedItemCount}/9";
             equipmentPowerText.text =
-                $"POWER  {selected.CombatPower:N0}";
+                $"POWER  {selected.CombatPower:N0}\n" +
+                $"DUST  {party.ForgeDust:N0}";
 
             for (int index = 0;
                  index < AdventurerEquipment.Slots.Count;
@@ -1153,18 +1273,37 @@ namespace HeroLog.Prototype
                 equipmentInventoryButtons[index].targetGraphic.color =
                     item.IsEquipped
                         ? Gold
-                        : GetRarityBackground(item.Rarity);
+                        : index == selectedEquipmentItemIndex
+                            ? new Color32(255, 218, 198, 255)
+                            : GetRarityBackground(item.Rarity);
                 equipmentInventoryTexts[index].text =
                     $"{GetShortItemName(item.DisplayName)}\n" +
                     $"{item.Rarity.ToString().ToUpperInvariant()}" +
-                    (item.IsEquipped ? "\nEQUIPPED" : "\nEQUIP");
+                    (item.IsEquipped
+                        ? "\nEQUIPPED"
+                        : index == selectedEquipmentItemIndex
+                            ? "\nSELECTED"
+                            : "\nSELECT");
             }
 
             if (items.Length == 0)
             {
                 equipmentDetailTitleText.text = "NO EQUIPMENT";
+                equipmentDetailTitleText.color = Navy;
                 equipmentDetailStatsText.text =
                     "UNLOCK OR EARN CLASS EQUIPMENT";
+                SetEquipmentActionState(
+                    equipmentEquipButton,
+                    false,
+                    Mint);
+                SetEquipmentActionState(
+                    equipmentDismantleButton,
+                    false,
+                    new Color32(255, 199, 191, 255));
+                SetEquipmentActionState(
+                    equipmentBulkDismantleButton,
+                    false,
+                    new Color32(220, 222, 214, 255));
                 return;
             }
 
@@ -1186,6 +1325,45 @@ namespace HeroLog.Prototype
             equipmentDetailStatsText.text =
                 $"{FormatEquipmentStats(selectedItem)}" +
                 $"  ·  VS SLOT {powerDifference:+#;-#;0}";
+
+            SetEquipmentActionState(
+                equipmentEquipButton,
+                !selectedItem.IsEquipped,
+                Mint);
+            SetEquipmentActionState(
+                equipmentDismantleButton,
+                !selectedItem.IsEquipped,
+                new Color32(255, 199, 191, 255));
+
+            bool hasLowRarityItem = false;
+            for (int index = 0; index < items.Length; index++)
+            {
+                EquipmentItemSnapshot item = items[index];
+                bool isLowRarity =
+                    item.Rarity == EquipmentRarity.Common ||
+                    item.Rarity == EquipmentRarity.Uncommon;
+                if (isLowRarity && !item.IsEquipped)
+                {
+                    hasLowRarityItem = true;
+                    break;
+                }
+            }
+
+            SetEquipmentActionState(
+                equipmentBulkDismantleButton,
+                hasLowRarityItem,
+                new Color32(220, 222, 214, 255));
+        }
+
+        private static void SetEquipmentActionState(
+            Button button,
+            bool isInteractable,
+            Color activeColor)
+        {
+            button.interactable = isInteractable;
+            button.targetGraphic.color = isInteractable
+                ? activeColor
+                : new Color32(205, 207, 202, 255);
         }
 
         private void RefreshEquipmentClassButton(

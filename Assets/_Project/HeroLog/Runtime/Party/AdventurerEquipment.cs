@@ -36,6 +36,17 @@ namespace HeroLog.Party
         UnknownClass
     }
 
+    public enum EquipmentDismantleStatus
+    {
+        Success,
+        LockedAdventurer,
+        ItemNotFound,
+        IncompatibleClass,
+        EquippedItemProtected,
+        NoEligibleItems,
+        UnknownClass
+    }
+
     public readonly struct EquipmentBonuses
     {
         public EquipmentBonuses(
@@ -132,6 +143,32 @@ namespace HeroLog.Party
         public bool Succeeded => Status == EquipmentEquipStatus.Success;
     }
 
+    public readonly struct EquipmentDismantleResult
+    {
+        public EquipmentDismantleResult(
+            EquipmentDismantleStatus status,
+            int dismantledCount,
+            int gainedForgeDust,
+            int totalForgeDust)
+        {
+            Status = status;
+            DismantledCount = dismantledCount;
+            GainedForgeDust = gainedForgeDust;
+            TotalForgeDust = totalForgeDust;
+        }
+
+        public EquipmentDismantleStatus Status { get; }
+
+        public int DismantledCount { get; }
+
+        public int GainedForgeDust { get; }
+
+        public int TotalForgeDust { get; }
+
+        public bool Succeeded =>
+            Status == EquipmentDismantleStatus.Success;
+    }
+
     public sealed class AdventurerEquipment
     {
         private static readonly EquipmentSlot[] SlotOrder =
@@ -149,6 +186,8 @@ namespace HeroLog.Party
 
         private readonly Dictionary<string, EquipmentItemDefinition> items;
         private readonly Dictionary<AdventurerClass, EquipmentState> states;
+
+        public int ForgeDust { get; private set; }
 
         public AdventurerEquipment()
         {
@@ -388,6 +427,141 @@ namespace HeroLog.Party
                 EquipmentEquipStatus.Success,
                 itemId,
                 replacedItemId ?? string.Empty);
+        }
+
+        public EquipmentDismantleResult TryDismantle(
+            AdventurerClass adventurerClass,
+            string itemId,
+            bool isAdventurerUnlocked)
+        {
+            if (!states.TryGetValue(
+                adventurerClass,
+                out EquipmentState state))
+            {
+                return DismantleFailure(
+                    EquipmentDismantleStatus.UnknownClass);
+            }
+
+            if (!isAdventurerUnlocked)
+            {
+                return DismantleFailure(
+                    EquipmentDismantleStatus.LockedAdventurer);
+            }
+
+            if (!items.TryGetValue(
+                itemId,
+                out EquipmentItemDefinition item))
+            {
+                return DismantleFailure(
+                    EquipmentDismantleStatus.ItemNotFound);
+            }
+
+            if (item.RequiredClass != adventurerClass)
+            {
+                return DismantleFailure(
+                    EquipmentDismantleStatus.IncompatibleClass);
+            }
+
+            if (!state.OwnedItemIds.Contains(itemId))
+            {
+                return DismantleFailure(
+                    EquipmentDismantleStatus.ItemNotFound);
+            }
+
+            if (state.IsEquipped(itemId))
+            {
+                return DismantleFailure(
+                    EquipmentDismantleStatus.EquippedItemProtected);
+            }
+
+            int reward = GetDismantleReward(item.Rarity);
+            state.OwnedItemIds.Remove(itemId);
+            ForgeDust += reward;
+            return new EquipmentDismantleResult(
+                EquipmentDismantleStatus.Success,
+                1,
+                reward,
+                ForgeDust);
+        }
+
+        public EquipmentDismantleResult TryDismantleLowRarity(
+            AdventurerClass adventurerClass,
+            bool isAdventurerUnlocked)
+        {
+            if (!states.TryGetValue(
+                adventurerClass,
+                out EquipmentState state))
+            {
+                return DismantleFailure(
+                    EquipmentDismantleStatus.UnknownClass);
+            }
+
+            if (!isAdventurerUnlocked)
+            {
+                return DismantleFailure(
+                    EquipmentDismantleStatus.LockedAdventurer);
+            }
+
+            int dismantledCount = 0;
+            int gainedForgeDust = 0;
+            for (int index = state.OwnedItemIds.Count - 1;
+                 index >= 0;
+                 index--)
+            {
+                string itemId = state.OwnedItemIds[index];
+                EquipmentItemDefinition item = items[itemId];
+                bool isLowRarity =
+                    item.Rarity == EquipmentRarity.Common ||
+                    item.Rarity == EquipmentRarity.Uncommon;
+                if (!isLowRarity || state.IsEquipped(itemId))
+                {
+                    continue;
+                }
+
+                gainedForgeDust +=
+                    GetDismantleReward(item.Rarity);
+                dismantledCount++;
+                state.OwnedItemIds.RemoveAt(index);
+            }
+
+            if (dismantledCount == 0)
+            {
+                return DismantleFailure(
+                    EquipmentDismantleStatus.NoEligibleItems);
+            }
+
+            ForgeDust += gainedForgeDust;
+            return new EquipmentDismantleResult(
+                EquipmentDismantleStatus.Success,
+                dismantledCount,
+                gainedForgeDust,
+                ForgeDust);
+        }
+
+        public static int GetDismantleReward(
+            EquipmentRarity rarity)
+        {
+            return rarity switch
+            {
+                EquipmentRarity.Common => 5,
+                EquipmentRarity.Uncommon => 12,
+                EquipmentRarity.Rare => 30,
+                EquipmentRarity.Epic => 75,
+                EquipmentRarity.Legendary => 180,
+                EquipmentRarity.Mythic => 450,
+                _ => throw new ArgumentOutOfRangeException(
+                    nameof(rarity))
+            };
+        }
+
+        private EquipmentDismantleResult DismantleFailure(
+            EquipmentDismantleStatus status)
+        {
+            return new EquipmentDismantleResult(
+                status,
+                0,
+                0,
+                ForgeDust);
         }
 
         private void AddItem(
