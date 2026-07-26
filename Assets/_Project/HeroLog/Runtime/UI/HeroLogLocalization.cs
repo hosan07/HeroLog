@@ -1,0 +1,239 @@
+using System.Collections.Generic;
+using HeroLog.Party;
+
+namespace HeroLog.UI
+{
+    public enum HeroLogLanguage
+    {
+        Korean
+    }
+
+    public enum HeroLogTextKey
+    {
+        AppTitle,
+        ChapterForest,
+        ChapterMeadow,
+        Stage,
+        AutoBattle,
+        Wave,
+        TotalDefeats,
+        PartyPower,
+        PartyManaging,
+        Gold,
+        Target,
+        WaitingForRespawn,
+        NextEncounter,
+        NewMonster,
+        MonsterDefeated,
+        StageOpened,
+        BossSafeReturn,
+        SkillAuto,
+        BattleLog,
+        BuyWarrior,
+        WarriorJoined,
+        NeedMoreGold,
+        GrowthEyebrow,
+        GrowthTitle,
+        OwnedLocked,
+        GrowthSelection,
+        GrowthAppliedToSelected,
+        Level,
+        Grow,
+        MaximumLevel,
+        Locked,
+        UnlockRequired,
+        EquipmentEyebrow,
+        EquipmentTitle,
+        BagCapacity,
+        EquipmentSelection,
+        CombatPower,
+        ForgeDust,
+        Empty,
+        Equipped,
+        Selected,
+        Equip,
+        Dismantle,
+        BulkDismantle,
+        PromotionInfo,
+        RecentEquipment,
+        CompareBeforeEquip,
+        NoEquipment,
+        CannotEquip,
+        CannotDismantle,
+        EquippedProtected,
+        NoLowRarity,
+        Adventure,
+        Growth,
+        Equipment,
+        Dungeon,
+        Shop
+    }
+
+    public static class HeroLogLocalization
+    {
+        private static readonly IReadOnlyDictionary<HeroLogTextKey, string>
+            Korean = new Dictionary<HeroLogTextKey, string>
+            {
+                [HeroLogTextKey.AppTitle] = "히어로 로그",
+                [HeroLogTextKey.ChapterForest] = "2장 · 속삭이는 숲길",
+                [HeroLogTextKey.ChapterMeadow] = "1장 · 햇살 가득 들판",
+                [HeroLogTextKey.Stage] = "스테이지 {0}",
+                [HeroLogTextKey.AutoBattle] = "자동 전투",
+                [HeroLogTextKey.Wave] = "웨이브 {0} / {1}",
+                [HeroLogTextKey.TotalDefeats] = "누적 처치 {0}",
+                [HeroLogTextKey.PartyPower] = "파티 전투력 {0:N0}",
+                [HeroLogTextKey.PartyManaging] =
+                    "파티 {0}명 · {1} 관리 중",
+                [HeroLogTextKey.Gold] = "골드 {0:N0}",
+                [HeroLogTextKey.Target] = "공격 대상 ▶",
+                [HeroLogTextKey.WaitingForRespawn] = "다음 적을 기다리는 중",
+                [HeroLogTextKey.NextEncounter] = "다음 적이 다가옵니다.",
+                [HeroLogTextKey.NewMonster] = "새로운 적이 다가옵니다.",
+                [HeroLogTextKey.MonsterDefeated] =
+                    "처치 {0} · 골드 획득",
+                [HeroLogTextKey.StageOpened] =
+                    "스테이지 {0} 진입",
+                [HeroLogTextKey.BossSafeReturn] =
+                    "보스 실패 시 안전 복귀",
+                [HeroLogTextKey.SkillAuto] = "스킬 자동 사용",
+                [HeroLogTextKey.BattleLog] = "전투 기록 보기",
+                [HeroLogTextKey.BuyWarrior] = "전사 영입 {0:N0}",
+                [HeroLogTextKey.WarriorJoined] = "전사가 파티에 합류했습니다!",
+                [HeroLogTextKey.NeedMoreGold] = "골드가 {0:N0} 더 필요해요.",
+                [HeroLogTextKey.GrowthEyebrow] = "모험가 성장",
+                [HeroLogTextKey.GrowthTitle] = "모험가 관리",
+                [HeroLogTextKey.OwnedLocked] = "보유 {0}명 · 잠김 {1}명",
+                [HeroLogTextKey.GrowthSelection] = "관리할 모험가",
+                [HeroLogTextKey.GrowthAppliedToSelected] =
+                    "선택한 {0}의 능력치에만 적용됩니다.",
+                [HeroLogTextKey.Level] = "레벨 {0}",
+                [HeroLogTextKey.Grow] = "성장 / {0:N0}",
+                [HeroLogTextKey.MaximumLevel] = "최대 레벨",
+                [HeroLogTextKey.Locked] = "잠김",
+                [HeroLogTextKey.UnlockRequired] = "해금 필요",
+                [HeroLogTextKey.EquipmentEyebrow] = "장비 관리",
+                [HeroLogTextKey.EquipmentTitle] = "{0} 장비",
+                [HeroLogTextKey.BagCapacity] = "가방 {0} / {1}",
+                [HeroLogTextKey.EquipmentSelection] =
+                    "장비를 관리할 모험가",
+                [HeroLogTextKey.CombatPower] = "전투력 {0:N0}",
+                [HeroLogTextKey.ForgeDust] = "강화 가루 {0:N0}",
+                [HeroLogTextKey.Empty] = "빈 슬롯",
+                [HeroLogTextKey.Equipped] = "장착 중",
+                [HeroLogTextKey.Selected] = "선택됨",
+                [HeroLogTextKey.Equip] = "장착하기",
+                [HeroLogTextKey.Dismantle] = "분해",
+                [HeroLogTextKey.BulkDismantle] = "일괄 분해",
+                [HeroLogTextKey.PromotionInfo] = "승급 정보",
+                [HeroLogTextKey.RecentEquipment] = "최근 획득 장비",
+                [HeroLogTextKey.CompareBeforeEquip] =
+                    "현재 장비와 비교한 뒤 장착하세요.",
+                [HeroLogTextKey.NoEquipment] = "보유 장비 없음",
+                [HeroLogTextKey.CannotEquip] = "장착할 수 없는 장비입니다.",
+                [HeroLogTextKey.CannotDismantle] = "분해할 수 없습니다.",
+                [HeroLogTextKey.EquippedProtected] =
+                    "장착 중인 장비는 보호됩니다.",
+                [HeroLogTextKey.NoLowRarity] =
+                    "분해할 낮은 등급 장비가 없습니다.",
+                [HeroLogTextKey.Adventure] = "모험",
+                [HeroLogTextKey.Growth] = "성장",
+                [HeroLogTextKey.Equipment] = "장비",
+                [HeroLogTextKey.Dungeon] = "던전",
+                [HeroLogTextKey.Shop] = "상점"
+            };
+
+        public static HeroLogLanguage CurrentLanguage { get; set; } =
+            HeroLogLanguage.Korean;
+
+        public static string Get(HeroLogTextKey key)
+        {
+            return Korean[key];
+        }
+
+        public static string Format(HeroLogTextKey key, params object[] args)
+        {
+            return string.Format(Get(key), args);
+        }
+
+        public static string ClassName(AdventurerClass adventurerClass)
+        {
+            return adventurerClass switch
+            {
+                AdventurerClass.Archer => "궁수",
+                AdventurerClass.Warrior => "전사",
+                AdventurerClass.Mage => "마법사",
+                AdventurerClass.Rogue => "도적",
+                _ => "모험가"
+            };
+        }
+
+        public static string ClassNickname(AdventurerClass adventurerClass)
+        {
+            return adventurerClass switch
+            {
+                AdventurerClass.Archer => "바람길잡이",
+                AdventurerClass.Warrior => "강철심장",
+                AdventurerClass.Mage => "별빛술사",
+                AdventurerClass.Rogue => "밤그림자",
+                _ => "모험가"
+            };
+        }
+
+        public static string SlotName(EquipmentSlot slot)
+        {
+            return slot switch
+            {
+                EquipmentSlot.Weapon => "무기",
+                EquipmentSlot.Offhand => "보조",
+                EquipmentSlot.Head => "모자",
+                EquipmentSlot.Chest => "상의",
+                EquipmentSlot.Legs => "하의",
+                EquipmentSlot.Gloves => "장갑",
+                EquipmentSlot.Boots => "신발",
+                EquipmentSlot.Necklace => "목걸이",
+                EquipmentSlot.Ring => "반지",
+                _ => "슬롯"
+            };
+        }
+
+        public static string RarityName(EquipmentRarity rarity)
+        {
+            return rarity switch
+            {
+                EquipmentRarity.Common => "커먼",
+                EquipmentRarity.Uncommon => "언커먼",
+                EquipmentRarity.Rare => "레어",
+                EquipmentRarity.Epic => "에픽",
+                EquipmentRarity.Legendary => "레전더리",
+                EquipmentRarity.Mythic => "신화",
+                _ => "등급 없음"
+            };
+        }
+
+        public static string EquipmentName(string itemId, string fallback)
+        {
+            return itemId switch
+            {
+                "eqp.archer.starter.weapon" => "새벽나무 활",
+                "eqp.archer.starter.offhand" => "산들바람 화살통",
+                "eqp.archer.starter.hat" => "여행자의 모자",
+                "eqp.archer.starter.top" => "푸른 모험복",
+                "eqp.archer.starter.bottom" => "튼튼한 반바지",
+                "eqp.archer.starter.gloves" => "손끝 장갑",
+                "eqp.archer.starter.shoes" => "구름 워커",
+                "eqp.archer.starter.necklace" => "초록별 펜던트",
+                "eqp.archer.starter.ring" => "숲의 약속",
+                "eqp.warrior.starter.weapon" => "무쇠검",
+                "eqp.warrior.starter.offhand" => "수습 방패",
+                "eqp.warrior.starter.hat" => "무쇠 투구",
+                "eqp.warrior.starter.top" => "선봉대 갑옷",
+                "eqp.warrior.starter.bottom" => "수호 바지",
+                "eqp.warrior.starter.gloves" => "수호 장갑",
+                "eqp.warrior.starter.shoes" => "행군 장화",
+                "eqp.warrior.starter.necklace" => "맹세의 펜던트",
+                "eqp.warrior.starter.ring" => "무쇠의 약속",
+                _ => fallback
+            };
+        }
+    }
+}

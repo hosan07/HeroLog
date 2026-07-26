@@ -158,6 +158,25 @@ MonoBehaviour:
   monsterBounceAnimatorController: {fileID: 9100000, guid: ba11331d82f204341a616df375aa1758, type: 2}
   warriorRunAnimatorController: {fileID: 9100000, guid: aeb898e01892947f9a1e671e32d89204, type: 2}
   acornAttackAnimatorController: {fileID: 9100000, guid: afa9284b1101f426ebe1786165a2402a, type: 2}
+  koreanFont: {fileID: 12800000, guid: b7a4684d9e150402b8f9e9634e33d904, type: 3}
+  koreanFontAsset: {fileID: 11400000, guid: 1bf7977e6f6784d569d3e1700270f29d, type: 2}
+  equipmentSlotSprites:
+  - {fileID: 2075002742, guid: c026947c5c2c246b3bd6aab173662849, type: 3}
+  - {fileID: -1968534866, guid: c026947c5c2c246b3bd6aab173662849, type: 3}
+  - {fileID: -375376924, guid: c026947c5c2c246b3bd6aab173662849, type: 3}
+  - {fileID: 1151854624, guid: c026947c5c2c246b3bd6aab173662849, type: 3}
+  - {fileID: -531297773, guid: c026947c5c2c246b3bd6aab173662849, type: 3}
+  - {fileID: 777359406, guid: c026947c5c2c246b3bd6aab173662849, type: 3}
+  - {fileID: 44973690, guid: c026947c5c2c246b3bd6aab173662849, type: 3}
+  - {fileID: -198514574, guid: c026947c5c2c246b3bd6aab173662849, type: 3}
+  - {fileID: -1037075741, guid: c026947c5c2c246b3bd6aab173662849, type: 3}
+  equipmentRarityFrameSprites:
+  - {fileID: -726563480, guid: 343228ba568074a6694fcf4922f8e9e8, type: 3}
+  - {fileID: 1991226305, guid: 343228ba568074a6694fcf4922f8e9e8, type: 3}
+  - {fileID: 2084625505, guid: 343228ba568074a6694fcf4922f8e9e8, type: 3}
+  - {fileID: -1396660533, guid: 343228ba568074a6694fcf4922f8e9e8, type: 3}
+  - {fileID: -569335225, guid: 343228ba568074a6694fcf4922f8e9e8, type: 3}
+  - {fileID: 1835507548, guid: 343228ba568074a6694fcf4922f8e9e8, type: 3}
 --- !u!4 &1743611711
 Transform:
   m_ObjectHideFlags: 0

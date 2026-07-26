@@ -3,6 +3,7 @@
   "rootNamespace": "HeroLog",
   "references": [
     "UnityEngine.UI",
+    "Unity.TextMeshPro",
     "Unity.InputSystem"
   ],
   "includePlatforms": [],

@@ -1,12 +1,16 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using HeroLog.Prototype;
+using TMPro;
 using UnityEditor;
 using UnityEditor.Animations;
+using UnityEditor.PackageManager;
 using UnityEditor.SceneManagement;
 using UnityEditor.U2D.Sprites;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.TextCore.LowLevel;
 using UnityEngine.UI;
 
 namespace HeroLog.EditorTools
@@ -40,6 +44,18 @@ namespace HeroLog.EditorTools
         private const string ClassRosterPath =
             "Assets/_Project/HeroLog/Art/Characters/Heroes/ClassRoster/" +
             "CHR_Hero_ClassRoster_v001.png";
+        private const string PretendardFontPath =
+            "Assets/_Project/HeroLog/Art/Fonts/PretendardVariable.ttf";
+        private const string PretendardFontAssetPath =
+            "Assets/_Project/HeroLog/Art/Fonts/PretendardVariable SDF.asset";
+        private const string TmpSettingsPath =
+            "Assets/_Project/HeroLog/Resources/TMP Settings.asset";
+        private const string EquipmentIconAtlasPath =
+            "Assets/_Project/HeroLog/Art/Equipment/StarterSet/" +
+            "EQP_StarterSet_IconAtlas_3x3_v001.png";
+        private const string EquipmentRarityFramesPath =
+            "Assets/_Project/HeroLog/Art/Equipment/RarityFrames/" +
+            "EQP_RarityFrames_3x2_v003.png";
         private const string AnimationDirectory =
             "Assets/_Project/HeroLog/Animations";
         private const string ArcherAttackClipPath =
@@ -78,6 +94,37 @@ namespace HeroLog.EditorTools
                 ForestBackgroundPath,
                 new Vector2(0.5f, 0.5f));
             Sprite warriorSprite = ConfigureClassRoster();
+            Sprite[] equipmentSlotSprites = ConfigureGridSheet(
+                EquipmentIconAtlasPath,
+                3,
+                3,
+                new[]
+                {
+                    "Weapon",
+                    "Offhand",
+                    "Head",
+                    "Chest",
+                    "Legs",
+                    "Gloves",
+                    "Boots",
+                    "Necklace",
+                    "Ring"
+                },
+                "EquipmentSlot");
+            Sprite[] equipmentRarityFrames = ConfigureGridSheet(
+                EquipmentRarityFramesPath,
+                3,
+                2,
+                new[]
+                {
+                    "Common",
+                    "Uncommon",
+                    "Rare",
+                    "Epic",
+                    "Legendary",
+                    "Mythic"
+                },
+                "RarityFrame");
             EnsureAnimationDirectory();
 
             AnimationClip archerAttackClip = BuildLoopClip(
@@ -128,6 +175,15 @@ namespace HeroLog.EditorTools
             Sprite forestBackgroundSprite =
                 AssetDatabase.LoadAssetAtPath<Sprite>(
                     ForestBackgroundPath);
+            Font koreanFont =
+                AssetDatabase.LoadAssetAtPath<Font>(PretendardFontPath);
+            if (koreanFont == null)
+            {
+                throw new MissingReferenceException(
+                    $"Pretendard font not found: {PretendardFontPath}");
+            }
+            TMP_FontAsset koreanFontAsset =
+                BuildPretendardFontAsset(koreanFont);
 
             AssignControllersToScene(
                 archerRunController,
@@ -136,14 +192,200 @@ namespace HeroLog.EditorTools
                 acornAttackController,
                 warriorSprite,
                 acornBanditSprite,
-                forestBackgroundSprite);
+                forestBackgroundSprite,
+                koreanFont,
+                koreanFontAsset,
+                equipmentSlotSprites,
+                equipmentRarityFrames);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log(
                 "HERO LOG sprite animation setup complete: " +
                 "6 archer run frames, 6 archer attack frames, " +
                 "6 warrior run frames, 6 slime frames, 6 acorn frames, " +
-                "class roster slices, forest background, scene assets assigned.");
+                "class roster slices, forest background, Pretendard font, " +
+                "9 equipment icons, 6 rarity frames, scene assets assigned.");
+        }
+
+        private static TMP_FontAsset BuildPretendardFontAsset(Font sourceFont)
+        {
+            EnsureTmpSettings();
+            TMP_FontAsset existing =
+                AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(
+                    PretendardFontAssetPath);
+            if (existing != null)
+            {
+                TMP_Settings.defaultFontAsset = existing;
+                return existing;
+            }
+
+            TMP_FontAsset fontAsset = TMP_FontAsset.CreateFontAsset(
+                sourceFont,
+                90,
+                9,
+                GlyphRenderMode.SDFAA,
+                1024,
+                1024,
+                AtlasPopulationMode.Dynamic,
+                true);
+            fontAsset.name = "PretendardVariable SDF";
+            AssetDatabase.CreateAsset(fontAsset, PretendardFontAssetPath);
+
+            for (int index = 0;
+                 index < fontAsset.atlasTextures.Length;
+                 index++)
+            {
+                Texture2D atlas = fontAsset.atlasTextures[index];
+                if (atlas != null && !AssetDatabase.Contains(atlas))
+                {
+                    AssetDatabase.AddObjectToAsset(atlas, fontAsset);
+                }
+            }
+
+            if (fontAsset.material != null &&
+                !AssetDatabase.Contains(fontAsset.material))
+            {
+                AssetDatabase.AddObjectToAsset(
+                    fontAsset.material,
+                    fontAsset);
+            }
+
+            TMP_Settings.defaultFontAsset = fontAsset;
+            EditorUtility.SetDirty(TMP_Settings.instance);
+            EditorUtility.SetDirty(fontAsset);
+            AssetDatabase.SaveAssets();
+            return fontAsset;
+        }
+
+        private static void EnsureTmpSettings()
+        {
+            TMP_Settings settings =
+                Resources.Load<TMP_Settings>("TMP Settings");
+            if (settings != null &&
+                Shader.Find("TextMeshPro/Distance Field") != null)
+            {
+                return;
+            }
+
+            if (AssetDatabase.LoadAssetAtPath<TMP_Settings>(
+                    TmpSettingsPath) != null)
+            {
+                AssetDatabase.DeleteAsset(TmpSettingsPath);
+            }
+
+            UnityEditor.PackageManager.PackageInfo package =
+                UnityEditor.PackageManager.PackageInfo.FindForAssembly(
+                    typeof(TMP_FontAsset).Assembly);
+            string essentialResources = Path.Combine(
+                package.resolvedPath,
+                "Package Resources",
+                "TMP Essential Resources.unitypackage");
+            AssetDatabase.ImportPackage(essentialResources, false);
+            AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
+
+            settings = Resources.Load<TMP_Settings>("TMP Settings");
+            if (settings != null)
+            {
+                TMP_Settings.LoadDefaultSettings();
+                return;
+            }
+
+            EnsureFolder("Assets/_Project/HeroLog", "Resources");
+            settings = ScriptableObject.CreateInstance<TMP_Settings>();
+            settings.name = "TMP Settings";
+            AssetDatabase.CreateAsset(settings, TmpSettingsPath);
+            AssetDatabase.SaveAssets();
+            TMP_Settings.LoadDefaultSettings();
+        }
+
+        private static Sprite[] ConfigureGridSheet(
+            string assetPath,
+            int columns,
+            int rows,
+            IReadOnlyList<string> cellNames,
+            string namePrefix)
+        {
+            if (cellNames.Count != columns * rows)
+            {
+                throw new System.ArgumentException(
+                    $"{namePrefix} requires {columns * rows} names.");
+            }
+
+            TextureImporter importer =
+                AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer == null)
+            {
+                throw new MissingReferenceException(
+                    $"Texture importer not found: {assetPath}");
+            }
+
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Multiple;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.filterMode = FilterMode.Bilinear;
+            importer.maxTextureSize = 4096;
+            importer.SaveAndReimport();
+
+            Texture2D texture =
+                AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+            float cellWidth = texture.width / (float)columns;
+            float cellHeight = texture.height / (float)rows;
+
+            SpriteDataProviderFactories factories =
+                new SpriteDataProviderFactories();
+            factories.Init();
+            ISpriteEditorDataProvider dataProvider =
+                factories.GetSpriteEditorDataProviderFromObject(importer);
+            dataProvider.InitSpriteEditorDataProvider();
+
+            Dictionary<string, GUID> existingIds = dataProvider
+                .GetSpriteRects()
+                .ToDictionary(rect => rect.name, rect => rect.spriteID);
+            SpriteRect[] spriteRects = new SpriteRect[cellNames.Count];
+            for (int index = 0; index < cellNames.Count; index++)
+            {
+                int column = index % columns;
+                int topRow = index / columns;
+                string spriteName =
+                    $"{namePrefix}_{index:00}_{cellNames[index]}";
+                spriteRects[index] = new SpriteRect
+                {
+                    name = spriteName,
+                    rect = new Rect(
+                        column * cellWidth,
+                        texture.height - (topRow + 1) * cellHeight,
+                        cellWidth,
+                        cellHeight),
+                    alignment = SpriteAlignment.Center,
+                    pivot = new Vector2(0.5f, 0.5f),
+                    spriteID = existingIds.TryGetValue(
+                        spriteName,
+                        out GUID id)
+                            ? id
+                            : GUID.Generate()
+                };
+            }
+
+            dataProvider.SetSpriteRects(spriteRects);
+            ISpriteNameFileIdDataProvider nameProvider =
+                dataProvider.GetDataProvider<ISpriteNameFileIdDataProvider>();
+            nameProvider.SetNameFileIdPairs(
+                spriteRects
+                    .Select(rect => new SpriteNameFileIdPair(
+                        rect.name,
+                        rect.spriteID))
+                    .ToList());
+            dataProvider.Apply();
+            importer.SaveAndReimport();
+
+            Dictionary<string, Sprite> spritesByName = AssetDatabase
+                .LoadAllAssetsAtPath(assetPath)
+                .OfType<Sprite>()
+                .ToDictionary(sprite => sprite.name, sprite => sprite);
+            return spriteRects
+                .Select(rect => spritesByName[rect.name])
+                .ToArray();
         }
 
         private static Sprite ConfigureClassRoster()
@@ -448,7 +690,11 @@ namespace HeroLog.EditorTools
             RuntimeAnimatorController acornAttackController,
             Sprite warriorSprite,
             Sprite acornBanditSprite,
-            Sprite forestBackgroundSprite)
+            Sprite forestBackgroundSprite,
+            Font koreanFont,
+            TMP_FontAsset koreanFontAsset,
+            IReadOnlyList<Sprite> equipmentSlotSprites,
+            IReadOnlyList<Sprite> equipmentRarityFrames)
         {
             Scene scene = EditorSceneManager.OpenScene(
                 ScenePath,
@@ -484,11 +730,36 @@ namespace HeroLog.EditorTools
             serializedController
                 .FindProperty("forestBackgroundSprite")
                 .objectReferenceValue = forestBackgroundSprite;
+            serializedController
+                .FindProperty("koreanFont")
+                .objectReferenceValue = koreanFont;
+            serializedController
+                .FindProperty("koreanFontAsset")
+                .objectReferenceValue = koreanFontAsset;
+            AssignSpriteArray(
+                serializedController.FindProperty("equipmentSlotSprites"),
+                equipmentSlotSprites);
+            AssignSpriteArray(
+                serializedController.FindProperty(
+                    "equipmentRarityFrameSprites"),
+                equipmentRarityFrames);
             serializedController.ApplyModifiedPropertiesWithoutUndo();
 
             EditorUtility.SetDirty(prototype);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
+        }
+
+        private static void AssignSpriteArray(
+            SerializedProperty property,
+            IReadOnlyList<Sprite> sprites)
+        {
+            property.arraySize = sprites.Count;
+            for (int index = 0; index < sprites.Count; index++)
+            {
+                property.GetArrayElementAtIndex(index)
+                    .objectReferenceValue = sprites[index];
+            }
         }
 
         private static void EnsureAnimationDirectory()
@@ -501,6 +772,15 @@ namespace HeroLog.EditorTools
             AssetDatabase.CreateFolder(
                 "Assets/_Project/HeroLog",
                 "Animations");
+        }
+
+        private static void EnsureFolder(string parent, string child)
+        {
+            string path = $"{parent}/{child}";
+            if (!AssetDatabase.IsValidFolder(path))
+            {
+                AssetDatabase.CreateFolder(parent, child);
+            }
         }
     }
 }

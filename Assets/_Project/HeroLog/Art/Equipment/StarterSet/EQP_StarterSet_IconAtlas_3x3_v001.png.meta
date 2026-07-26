@@ -96,7 +96,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 2048
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -150,228 +150,228 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: EQP_StarterSet_IconAtlas_3x3_v001_0
+      name: EquipmentSlot_00_Weapon
       rect:
         serializedVersion: 2
-        x: 110
-        y: 835
-        width: 262
-        height: 379
+        x: 0
+        y: 836
+        width: 418
+        height: 418
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 077cdc9e324e49f70800000000000000
-      internalID: 9193223582267590512
+      spriteID: d48873277f5df4c1fb5c3e9739fa03dc
+      internalID: 2075002742
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: EQP_StarterSet_IconAtlas_3x3_v001_1
+      name: EquipmentSlot_01_Offhand
       rect:
         serializedVersion: 2
-        x: 466
-        y: 850
-        width: 312
-        height: 349
+        x: 418
+        y: 836
+        width: 418
+        height: 418
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: f475f759fe0bab380800000000000000
-      internalID: -8954650366020987057
+      spriteID: d2bbf8981b1bb43a5a7e52d97bb88a97
+      internalID: -1968534866
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: EQP_StarterSet_IconAtlas_3x3_v001_2
+      name: EquipmentSlot_02_Head
       rect:
         serializedVersion: 2
-        x: 843
-        y: 882
-        width: 336
-        height: 261
+        x: 836
+        y: 836
+        width: 418
+        height: 418
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: ffa493556b4384820800000000000000
-      internalID: 2902627917558795007
+      spriteID: 205be237ec42e4b458241a609254fdd8
+      internalID: -375376924
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: EQP_StarterSet_IconAtlas_3x3_v001_3
+      name: EquipmentSlot_03_Chest
       rect:
         serializedVersion: 2
-        x: 76
-        y: 478
-        width: 311
-        height: 295
+        x: 0
+        y: 418
+        width: 418
+        height: 418
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: ec19ec6733e0c4770800000000000000
-      internalID: 8596261402942804430
+      spriteID: 18fadf9453e324849a53de3bd11b7a9c
+      internalID: 1151854624
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: EQP_StarterSet_IconAtlas_3x3_v001_4
+      name: EquipmentSlot_04_Legs
       rect:
         serializedVersion: 2
-        x: 467
-        y: 481
-        width: 310
-        height: 283
+        x: 418
+        y: 418
+        width: 418
+        height: 418
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 8318b558c30784410800000000000000
-      internalID: 1461541484319441208
+      spriteID: 452a4eb549b0d4010b64ae5a3ba88307
+      internalID: -531297773
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: EQP_StarterSet_IconAtlas_3x3_v001_5
+      name: EquipmentSlot_05_Gloves
       rect:
         serializedVersion: 2
-        x: 854
-        y: 495
-        width: 336
-        height: 225
+        x: 836
+        y: 418
+        width: 418
+        height: 418
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: aaec538c97e5e9230800000000000000
-      internalID: 3647456625359703722
+      spriteID: 1f6cd77eba00b48419d6b374de1276ab
+      internalID: 777359406
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: EQP_StarterSet_IconAtlas_3x3_v001_6
+      name: EquipmentSlot_06_Boots
       rect:
         serializedVersion: 2
-        x: 61
-        y: 92
-        width: 322
-        height: 301
+        x: 0
+        y: 0
+        width: 418
+        height: 418
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: c2ffbde8cdd6aa190800000000000000
-      internalID: -7950421398112174292
+      spriteID: 8a6a13a23f17848f8afea0db1db16448
+      internalID: 44973690
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: EQP_StarterSet_IconAtlas_3x3_v001_7
+      name: EquipmentSlot_07_Necklace
       rect:
         serializedVersion: 2
-        x: 490
-        y: 80
-        width: 272
-        height: 323
+        x: 418
+        y: 0
+        width: 418
+        height: 418
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: a7080d84d5b2891e0800000000000000
-      internalID: -2190953539062169478
+      spriteID: 91555c4cf889b411383dc04afba1994c
+      internalID: -198514574
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     - serializedVersion: 2
-      name: EQP_StarterSet_IconAtlas_3x3_v001_8
+      name: EquipmentSlot_08_Ring
       rect:
         serializedVersion: 2
-        x: 877
-        y: 101
-        width: 268
-        height: 248
+        x: 836
+        y: 0
+        width: 418
+        height: 418
       alignment: 0
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
+      customData:
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 25013d61784804a60800000000000000
-      internalID: 7656265082268225618
+      spriteID: a293d812365e042b5b0abbb1bf35c8bf
+      internalID: -1037075741
       vertices: []
-      indices: 
+      indices:
       edges: []
       weights: []
     outline: []
-    customData: 
+    customData:
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: c70ce437903ca4da7bdc8b7d3b0ee479
     internalID: 0
     vertices: []
-    indices: 
+    indices:
     edges: []
     weights: []
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      EQP_StarterSet_IconAtlas_3x3_v001_0: 9193223582267590512
-      EQP_StarterSet_IconAtlas_3x3_v001_1: -8954650366020987057
-      EQP_StarterSet_IconAtlas_3x3_v001_2: 2902627917558795007
-      EQP_StarterSet_IconAtlas_3x3_v001_3: 8596261402942804430
-      EQP_StarterSet_IconAtlas_3x3_v001_4: 1461541484319441208
-      EQP_StarterSet_IconAtlas_3x3_v001_5: 3647456625359703722
-      EQP_StarterSet_IconAtlas_3x3_v001_6: -7950421398112174292
-      EQP_StarterSet_IconAtlas_3x3_v001_7: -2190953539062169478
-      EQP_StarterSet_IconAtlas_3x3_v001_8: 7656265082268225618
-  mipmapLimitGroupName: 
+      EquipmentSlot_00_Weapon: 2075002742
+      EquipmentSlot_01_Offhand: -1968534866
+      EquipmentSlot_02_Head: -375376924
+      EquipmentSlot_03_Chest: 1151854624
+      EquipmentSlot_04_Legs: -531297773
+      EquipmentSlot_05_Gloves: 777359406
+      EquipmentSlot_06_Boots: 44973690
+      EquipmentSlot_07_Necklace: -198514574
+      EquipmentSlot_08_Ring: -1037075741
+  mipmapLimitGroupName:
   pSDRemoveMatte: 0
-  userData: 
-  assetBundleName: 
-  assetBundleVariant: 
+  userData:
+  assetBundleName:
+  assetBundleVariant:

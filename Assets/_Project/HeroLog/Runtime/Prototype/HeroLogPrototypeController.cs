@@ -1,6 +1,7 @@
 using HeroLog.Combat;
 using HeroLog.Party;
 using HeroLog.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -40,13 +41,25 @@ namespace HeroLog.Prototype
         [SerializeField]
         private RuntimeAnimatorController acornAttackAnimatorController;
 
-        private static readonly Color Navy = new Color32(35, 52, 76, 255);
+        [SerializeField]
+        private Font koreanFont;
+
+        [SerializeField]
+        private TMP_FontAsset koreanFontAsset;
+
+        [SerializeField]
+        private Sprite[] equipmentSlotSprites = new Sprite[9];
+
+        [SerializeField]
+        private Sprite[] equipmentRarityFrameSprites = new Sprite[6];
+
+        private static readonly Color Navy = HeroLogUiTheme.Primary;
         private static readonly Color Sky = new Color32(208, 239, 245, 255);
-        private static readonly Color Cream = new Color32(255, 248, 224, 255);
-        private static readonly Color Mint = new Color32(105, 207, 167, 255);
+        private static readonly Color Cream = HeroLogUiTheme.Surface;
+        private static readonly Color Mint = HeroLogUiTheme.Success;
         private static readonly Color Lime = new Color32(174, 220, 95, 255);
-        private static readonly Color Coral = new Color32(244, 116, 105, 255);
-        private static readonly Color Gold = new Color32(246, 190, 65, 255);
+        private static readonly Color Coral = HeroLogUiTheme.Danger;
+        private static readonly Color Gold = HeroLogUiTheme.Action;
         private const float BackgroundLoopWidth = 390f;
         private const float BackgroundScrollSpeed = 13f;
         private const float GroundLoopWidth = 360f;
@@ -55,31 +68,34 @@ namespace HeroLog.Prototype
         private ForwardBattleSimulation simulation;
         private AdventurerParty party;
         private Font font;
-        private Text stageText;
-        private Text locationText;
-        private Text progressText;
-        private Text monsterHealthText;
-        private Text goldText;
-        private Text partyPowerText;
-        private Text statusText;
-        private Text targetMarker;
-        private Text warriorPurchaseText;
-        private Text growNavigationText;
-        private Text gearNavigationText;
-        private Text adventureNavigationText;
-        private Text growthClassText;
-        private Text growthLevelText;
-        private Text growthPowerText;
-        private Text growthAttackText;
-        private Text growthHealthText;
-        private Text growthCriticalText;
-        private Text growthStatusText;
-        private Text growthLevelUpText;
-        private Text equipmentClassText;
-        private Text equipmentPowerText;
-        private Text equipmentDetailTitleText;
-        private Text equipmentDetailStatsText;
-        private Text equipmentStatusText;
+        private TMP_FontAsset fontAsset;
+        private TMP_Text stageText;
+        private TMP_Text locationText;
+        private TMP_Text progressText;
+        private TMP_Text monsterHealthText;
+        private TMP_Text goldText;
+        private TMP_Text partyPowerText;
+        private TMP_Text statusText;
+        private TMP_Text targetMarker;
+        private TMP_Text warriorPurchaseText;
+        private TMP_Text growNavigationText;
+        private TMP_Text gearNavigationText;
+        private TMP_Text adventureNavigationText;
+        private TMP_Text growthClassText;
+        private TMP_Text growthRosterText;
+        private TMP_Text growthLevelText;
+        private TMP_Text growthPowerText;
+        private TMP_Text growthAttackText;
+        private TMP_Text growthHealthText;
+        private TMP_Text growthCriticalText;
+        private TMP_Text growthStatusText;
+        private TMP_Text growthLevelUpText;
+        private TMP_Text equipmentClassText;
+        private TMP_Text equipmentTitleText;
+        private TMP_Text equipmentPowerText;
+        private TMP_Text equipmentDetailTitleText;
+        private TMP_Text equipmentDetailStatsText;
+        private TMP_Text equipmentStatusText;
         private Image monsterHealthFill;
         private Image growthPortraitImage;
         private Image equipmentPortraitImage;
@@ -127,9 +143,11 @@ namespace HeroLog.Prototype
         private AdventurerClass selectedEquipmentClass =
             AdventurerClass.Archer;
         private int selectedEquipmentItemIndex;
-        private readonly Text[] equipmentSlotTexts = new Text[9];
-        private readonly Button[] equipmentInventoryButtons = new Button[9];
-        private readonly Text[] equipmentInventoryTexts = new Text[9];
+        private readonly TMP_Text[] equipmentSlotTexts = new TMP_Text[9];
+        private readonly Image[] equipmentSlotIcons = new Image[9];
+        private readonly Image[] equipmentSlotFrames = new Image[9];
+        private readonly Button[] equipmentInventoryButtons = new Button[3];
+        private readonly TMP_Text[] equipmentInventoryTexts = new TMP_Text[3];
 
         private void Awake()
         {
@@ -143,7 +161,15 @@ namespace HeroLog.Prototype
                     monsterHealthPerStage: 9,
                     killsPerStage: 5));
 
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            fontAsset = koreanFontAsset;
+            if (fontAsset == null)
+            {
+                font = koreanFont != null
+                    ? koreanFont
+                    : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                fontAsset = TMP_FontAsset.CreateFontAsset(font);
+                fontAsset.name = "Hero Log Runtime SDF";
+            }
             BuildInterface();
             RefreshInterface();
         }
@@ -173,8 +199,10 @@ namespace HeroLog.Prototype
             {
                 gold += result.DefeatedMonsters * (5 + simulation.Stage * 2);
                 statusText.text = result.StageAdvanced
-                    ? $"STAGE {simulation.Stage} OPEN!"
-                    : $"SLIME DOWN!  +{result.DefeatedMonsters}  +GOLD";
+                    ? F(HeroLogTextKey.StageOpened, simulation.Stage)
+                    : F(
+                        HeroLogTextKey.MonsterDefeated,
+                        result.DefeatedMonsters);
             }
 
             if (result.WasMonsterRespawned(firstMonster.Id))
@@ -189,7 +217,7 @@ namespace HeroLog.Prototype
 
             if (result.RespawnedMonsterMask != 0)
             {
-                statusText.text = "NEW SLIME APPROACHING!";
+                statusText.text = T(HeroLogTextKey.NewMonster);
             }
 
             attackPulse = Mathf.MoveTowards(attackPulse, 0f, Time.deltaTime * 5f);
@@ -218,13 +246,13 @@ namespace HeroLog.Prototype
                 targetMarker.rectTransform.anchoredPosition = new Vector2(
                     targetVisual.Root.anchoredPosition.x,
                     76f);
-                targetMarker.text = "TARGET ▶";
+                targetMarker.text = T(HeroLogTextKey.Target);
             }
             else
             {
                 targetMarker.gameObject.SetActive(false);
                 arrowImage.enabled = false;
-                statusText.text = "NEXT ENCOUNTER APPROACHING...";
+                statusText.text = T(HeroLogTextKey.NextEncounter);
             }
 
             float heroScale = 1f + attackPulse * 0.05f;
@@ -358,27 +386,35 @@ namespace HeroLog.Prototype
         {
             bool isForestStage = simulation.Stage >= 2;
             stageText.text = isEquipmentView
-                ? "ADVENTURE GEAR"
+                ? T(HeroLogTextKey.EquipmentEyebrow)
                 : isGrowthView
-                    ? "HERO GROWTH"
-                    : $"{(isForestStage ? "FOREST" : "MEADOW")}" +
-                        $"  ·  STAGE {simulation.Stage}";
+                    ? T(HeroLogTextKey.GrowthEyebrow)
+                    : F(
+                        HeroLogTextKey.PartyManaging,
+                        party.UnlockedCount,
+                        GetClassDisplayName(AdventurerClass.Archer));
             if (locationText != null)
             {
                 locationText.text = isForestStage
-                    ? "WHISPERING FOREST"
-                    : "SUNNY MEADOW";
+                    ? T(HeroLogTextKey.ChapterForest)
+                    : T(HeroLogTextKey.ChapterMeadow);
             }
 
             ApplyBackgroundSprite(backgroundTileA);
             ApplyBackgroundSprite(backgroundTileB);
             progressText.text =
-                $"WAVE {simulation.KillsInStage + 1}/{simulation.KillsRequiredForStage}" +
-                $"     TOTAL {simulation.TotalKills}";
-            goldText.text = $"GOLD  {gold:N0}";
-            partyPowerText.text =
-                $"PARTY {party.UnlockedCount}/{AdventurerParty.MaximumPartySize}" +
-                $"  ·  POWER {party.TotalCombatPower:N0}";
+                F(HeroLogTextKey.Stage, simulation.Stage) +
+                "  ·  " +
+                F(
+                    HeroLogTextKey.Wave,
+                    simulation.KillsInStage + 1,
+                    simulation.KillsRequiredForStage) +
+                "  ·  " +
+                F(HeroLogTextKey.TotalDefeats, simulation.TotalKills);
+            goldText.text = F(HeroLogTextKey.Gold, gold);
+            partyPowerText.text = F(
+                HeroLogTextKey.PartyPower,
+                party.TotalCombatPower);
 
             AdventurerSnapshot warrior =
                 party.GetSnapshot(AdventurerClass.Warrior);
@@ -387,22 +423,23 @@ namespace HeroLog.Prototype
                 ? new Color32(166, 205, 171, 255)
                 : Gold;
             warriorPurchaseText.text = warrior.IsUnlocked
-                ? "WARRIOR JOINED"
-                : $"BUY WARRIOR  {warrior.PurchaseCost}";
+                ? T(HeroLogTextKey.WarriorJoined)
+                : F(HeroLogTextKey.BuyWarrior, warrior.PurchaseCost);
             RefreshGrowthInterface();
             RefreshEquipmentInterface();
             RefreshNavigation();
 
             if (!simulation.HasCurrentTarget)
             {
-                monsterHealthText.text = "WAITING FOR RESPAWN";
+                monsterHealthText.text =
+                    T(HeroLogTextKey.WaitingForRespawn);
                 monsterHealthFill.fillAmount = 0f;
                 return;
             }
 
             BattleMonsterSnapshot target = simulation.CurrentTarget;
             monsterHealthText.text =
-                $"RIGHT TARGET  {target.Health}/{target.MaxHealth}";
+                $"오른쪽 적  {target.Health}/{target.MaxHealth}";
             monsterHealthFill.fillAmount = target.HealthRatio;
         }
 
@@ -536,8 +573,8 @@ namespace HeroLog.Prototype
             CreateText(
                 "Title",
                 header,
-                "HERO LOG",
-                28,
+                T(HeroLogTextKey.AppTitle),
+                HeroLogUiTheme.TitleSize,
                 Navy,
                 TextAnchor.MiddleLeft,
                 new Vector2(0f, 0.5f),
@@ -549,8 +586,8 @@ namespace HeroLog.Prototype
             goldText = CreateText(
                 "Gold",
                 header,
-                "GOLD  0",
-                18,
+                F(HeroLogTextKey.Gold, 0),
+                HeroLogUiTheme.SubtitleSize,
                 Navy,
                 TextAnchor.MiddleRight,
                 new Vector2(0.55f, 0.5f),
@@ -562,8 +599,8 @@ namespace HeroLog.Prototype
             stageText = CreateText(
                 "Stage",
                 header,
-                "MEADOW  ·  STAGE 1",
-                17,
+                F(HeroLogTextKey.Stage, 1),
+                HeroLogUiTheme.SubtitleSize,
                 Navy,
                 TextAnchor.MiddleLeft,
                 Vector2.zero,
@@ -575,8 +612,8 @@ namespace HeroLog.Prototype
             partyPowerText = CreateText(
                 "PartyPower",
                 header,
-                "PARTY 1/4  ·  POWER 1,100",
-                14,
+                F(HeroLogTextKey.PartyPower, 1100),
+                HeroLogUiTheme.BodySize,
                 Navy,
                 TextAnchor.MiddleRight,
                 new Vector2(0.44f, 0f),
@@ -592,7 +629,7 @@ namespace HeroLog.Prototype
                 "Battlefield",
                 safeArea,
                 new Color32(245, 251, 224, 92),
-                new Vector2(0.04f, 0.2f),
+                new Vector2(0.04f, 0.15f),
                 new Vector2(0.96f, 0.82f),
                 Vector2.zero,
                 Vector2.zero);
@@ -603,8 +640,8 @@ namespace HeroLog.Prototype
             locationText = CreateText(
                 "Location",
                 field,
-                "SUNNY MEADOW",
-                14,
+                T(HeroLogTextKey.ChapterMeadow),
+                HeroLogUiTheme.SubtitleSize,
                 new Color32(67, 121, 98, 255),
                 TextAnchor.MiddleCenter,
                 new Vector2(0f, 0.88f),
@@ -616,8 +653,8 @@ namespace HeroLog.Prototype
             progressText = CreateText(
                 "Progress",
                 field,
-                "WAVE 1/5",
-                14,
+                F(HeroLogTextKey.Wave, 1, 5),
+                HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleCenter,
                 new Vector2(0f, 0.78f),
@@ -629,8 +666,8 @@ namespace HeroLog.Prototype
             targetMarker = CreateText(
                 "TargetMarker",
                 field,
-                "TARGET ▶",
-                11,
+                T(HeroLogTextKey.Target),
+                HeroLogUiTheme.LabelSize,
                 Coral,
                 TextAnchor.MiddleCenter,
                 new Vector2(0.5f, 0.5f),
@@ -644,7 +681,7 @@ namespace HeroLog.Prototype
                 "FrontRightSlime",
                 field,
                 1,
-                "SLIME",
+                "슬라임",
                 monsterSprite,
                 new Vector2(94f, 122f),
                 monsterBounceAnimatorController,
@@ -653,7 +690,7 @@ namespace HeroLog.Prototype
                 "RearRightAcornBandit",
                 field,
                 2,
-                "ACORN",
+                "도토리 도둑",
                 acornBanditSprite,
                 new Vector2(106f, 130f),
                 acornAttackAnimatorController,
@@ -664,7 +701,7 @@ namespace HeroLog.Prototype
                 field,
                 Mint,
                 Vector2.zero,
-                "ARCHER",
+                HeroLogLocalization.ClassName(AdventurerClass.Archer),
                 heroSprite,
                 new Vector2(122f, 172f),
                 heroRunAnimatorController);
@@ -679,7 +716,7 @@ namespace HeroLog.Prototype
                 field,
                 Coral,
                 new Vector2(-48f, -24f),
-                "WARRIOR",
+                HeroLogLocalization.ClassName(AdventurerClass.Warrior),
                 warriorSprite,
                 new Vector2(86f, 128f),
                 warriorRunAnimatorController);
@@ -724,8 +761,8 @@ namespace HeroLog.Prototype
             monsterHealthText = CreateText(
                 "HealthText",
                 healthBar,
-                "RIGHT TARGET  33/33",
-                12,
+                "오른쪽 적  33/33",
+                HeroLogUiTheme.BodySize,
                 Cream,
                 TextAnchor.MiddleCenter,
                 Vector2.zero,
@@ -737,8 +774,10 @@ namespace HeroLog.Prototype
             statusText = CreateText(
                 "Status",
                 field,
-                "AUTO RUN  ·  RIGHT-SIDE ENCOUNTERS",
-                12,
+                T(HeroLogTextKey.AutoBattle) +
+                    "  ·  " +
+                    T(HeroLogTextKey.BossSafeReturn),
+                HeroLogUiTheme.CaptionSize,
                 Navy,
                 TextAnchor.MiddleLeft,
                 new Vector2(0f, 0.12f),
@@ -750,7 +789,7 @@ namespace HeroLog.Prototype
             warriorPurchaseButton = CreateButton(
                 "WarriorPurchase",
                 field,
-                "BUY WARRIOR  120",
+                F(HeroLogTextKey.BuyWarrior, 120),
                 Gold,
                 Navy,
                 new Vector2(0.56f, 0.12f),
@@ -758,7 +797,7 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 Vector2.zero);
             warriorPurchaseText = warriorPurchaseButton
-                .GetComponentInChildren<Text>();
+                .GetComponentInChildren<TMP_Text>();
             warriorPurchaseButton.onClick.AddListener(TryPurchaseWarrior);
         }
 
@@ -773,7 +812,9 @@ namespace HeroLog.Prototype
             if (result.Status == AdventurerPurchaseStatus.InsufficientGold)
             {
                 statusText.text =
-                    $"NEED {warrior.PurchaseCost - gold:N0} MORE GOLD";
+                    F(
+                        HeroLogTextKey.NeedMoreGold,
+                        warrior.PurchaseCost - gold);
                 return;
             }
 
@@ -786,7 +827,7 @@ namespace HeroLog.Prototype
             simulation.SetHeroDamage(party.TotalAttackDamage);
             warriorJoinReveal = 0f;
             warriorAvatar.gameObject.SetActive(true);
-            statusText.text = "WARRIOR JOINED THE PARTY!";
+            statusText.text = T(HeroLogTextKey.WarriorJoined);
             RefreshInterface();
         }
 
@@ -795,8 +836,8 @@ namespace HeroLog.Prototype
             equipmentPanel = CreateImage(
                 "EquipmentPanel",
                 safeArea,
-                new Color32(255, 248, 224, 250),
-                new Vector2(0.04f, 0.2f),
+                HeroLogUiTheme.Canvas,
+                new Vector2(0.04f, 0.15f),
                 new Vector2(0.96f, 0.82f),
                 Vector2.zero,
                 Vector2.zero);
@@ -804,8 +845,8 @@ namespace HeroLog.Prototype
             CreateText(
                 "EquipmentEyebrow",
                 equipmentPanel,
-                "ADVENTURE GEAR",
-                12,
+                T(HeroLogTextKey.EquipmentEyebrow),
+                HeroLogUiTheme.BodySize,
                 Coral,
                 TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.92f),
@@ -814,11 +855,14 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 FontStyle.Bold);
 
-            CreateText(
+            equipmentTitleText = CreateText(
                 "EquipmentTitle",
                 equipmentPanel,
-                "GEAR BAG  ·  9 SLOTS",
-                21,
+                F(
+                    HeroLogTextKey.EquipmentTitle,
+                    HeroLogLocalization.ClassName(
+                        AdventurerClass.Archer)),
+                HeroLogUiTheme.TitleSize,
                 Navy,
                 TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.83f),
@@ -830,8 +874,8 @@ namespace HeroLog.Prototype
             equipmentPowerText = CreateText(
                 "EquipmentPower",
                 equipmentPanel,
-                "POWER  1,100",
-                12,
+                F(HeroLogTextKey.BagCapacity, 9, 60),
+                HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleRight,
                 new Vector2(0.68f, 0.84f),
@@ -843,7 +887,7 @@ namespace HeroLog.Prototype
             archerEquipmentButton = CreateButton(
                 "ArcherEquipmentSelect",
                 equipmentPanel,
-                "ARCHER",
+                HeroLogLocalization.ClassName(AdventurerClass.Archer),
                 Gold,
                 Navy,
                 new Vector2(0.04f, 0.74f),
@@ -853,7 +897,9 @@ namespace HeroLog.Prototype
             warriorEquipmentButton = CreateButton(
                 "WarriorEquipmentSelect",
                 equipmentPanel,
-                "WARRIOR\nLOCKED",
+                HeroLogLocalization.ClassName(AdventurerClass.Warrior) +
+                    "\n" +
+                    T(HeroLogTextKey.UnlockRequired),
                 Mint,
                 Navy,
                 new Vector2(0.275f, 0.74f),
@@ -863,8 +909,10 @@ namespace HeroLog.Prototype
             mageEquipmentButton = CreateButton(
                 "MageEquipmentSelect",
                 equipmentPanel,
-                "MAGE\nLOCKED",
-                new Color32(220, 222, 214, 255),
+                HeroLogLocalization.ClassName(AdventurerClass.Mage) +
+                    "\n" +
+                    T(HeroLogTextKey.UnlockRequired),
+                HeroLogUiTheme.SurfaceSubtle,
                 Navy,
                 new Vector2(0.505f, 0.74f),
                 new Vector2(0.725f, 0.83f),
@@ -873,8 +921,10 @@ namespace HeroLog.Prototype
             rogueEquipmentButton = CreateButton(
                 "RogueEquipmentSelect",
                 equipmentPanel,
-                "ROGUE\nLOCKED",
-                new Color32(220, 222, 214, 255),
+                HeroLogLocalization.ClassName(AdventurerClass.Rogue) +
+                    "\n" +
+                    T(HeroLogTextKey.UnlockRequired),
+                HeroLogUiTheme.SurfaceSubtle,
                 Navy,
                 new Vector2(0.735f, 0.74f),
                 new Vector2(0.96f, 0.83f),
@@ -889,8 +939,8 @@ namespace HeroLog.Prototype
             RectTransform loadoutCard = CreateImage(
                 "EquipmentLoadoutCard",
                 equipmentPanel,
-                new Color32(208, 239, 245, 255),
-                new Vector2(0.04f, 0.37f),
+                HeroLogUiTheme.Surface,
+                new Vector2(0.04f, 0.43f),
                 new Vector2(0.96f, 0.72f),
                 Vector2.zero,
                 Vector2.zero);
@@ -909,8 +959,9 @@ namespace HeroLog.Prototype
             equipmentClassText = CreateText(
                 "EquipmentClass",
                 loadoutCard,
-                "WINDTRACE",
-                12,
+                HeroLogLocalization.ClassNickname(
+                    AdventurerClass.Archer),
+                HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleCenter,
                 new Vector2(0.27f, 0.23f),
@@ -919,29 +970,17 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 FontStyle.Bold);
 
-            Vector2[] slotMins =
+            Vector2[] slotAnchors =
             {
-                new Vector2(0.02f, 0.68f),
-                new Vector2(0.78f, 0.68f),
-                new Vector2(0.02f, 0.44f),
-                new Vector2(0.78f, 0.44f),
-                new Vector2(0.02f, 0.2f),
-                new Vector2(0.78f, 0.2f),
-                new Vector2(0.18f, 0.02f),
-                new Vector2(0.4f, 0.02f),
-                new Vector2(0.62f, 0.02f)
-            };
-            Vector2[] slotMaxs =
-            {
-                new Vector2(0.22f, 0.96f),
-                new Vector2(0.98f, 0.96f),
-                new Vector2(0.22f, 0.72f),
-                new Vector2(0.98f, 0.72f),
-                new Vector2(0.22f, 0.48f),
-                new Vector2(0.98f, 0.48f),
-                new Vector2(0.38f, 0.25f),
-                new Vector2(0.6f, 0.25f),
-                new Vector2(0.82f, 0.25f)
+                new Vector2(0.12f, 0.79f),
+                new Vector2(0.88f, 0.79f),
+                new Vector2(0.12f, 0.5f),
+                new Vector2(0.88f, 0.5f),
+                new Vector2(0.12f, 0.21f),
+                new Vector2(0.88f, 0.21f),
+                new Vector2(0.31f, 0.18f),
+                new Vector2(0.5f, 0.12f),
+                new Vector2(0.69f, 0.18f)
             };
 
             for (int index = 0;
@@ -951,85 +990,115 @@ namespace HeroLog.Prototype
                 RectTransform slotCard = CreateImage(
                     $"{AdventurerEquipment.Slots[index]}Slot",
                     loadoutCard,
-                    new Color32(255, 255, 255, 220),
-                    slotMins[index],
-                    slotMaxs[index],
-                    new Vector2(2f, 2f),
-                    new Vector2(-2f, -2f));
+                    HeroLogUiTheme.SurfaceSubtle,
+                    slotAnchors[index],
+                    slotAnchors[index],
+                    Vector2.zero,
+                    Vector2.zero);
+                slotCard.sizeDelta = Vector2.one *
+                    HeroLogUiTheme.EquipmentSlotSize;
+
+                RectTransform frame = CreateImage(
+                    "RarityFrame",
+                    slotCard,
+                    Color.white,
+                    Vector2.zero,
+                    Vector2.one,
+                    Vector2.zero,
+                    Vector2.zero);
+                equipmentSlotFrames[index] = frame.GetComponent<Image>();
+                equipmentSlotFrames[index].preserveAspect = true;
+
+                RectTransform icon = CreateImage(
+                    "Icon",
+                    slotCard,
+                    Color.white,
+                    new Vector2(0.5f, 0.5f),
+                    new Vector2(0.5f, 0.5f),
+                    Vector2.zero,
+                    Vector2.zero);
+                icon.sizeDelta = new Vector2(45f, 45f);
+                equipmentSlotIcons[index] = icon.GetComponent<Image>();
+                equipmentSlotIcons[index].sprite =
+                    GetSpriteAt(equipmentSlotSprites, index);
+                equipmentSlotIcons[index].preserveAspect = true;
                 equipmentSlotTexts[index] = CreateText(
                     "Value",
                     slotCard,
                     $"{GetSlotDisplayName(AdventurerEquipment.Slots[index])}" +
-                        "\nEMPTY",
-                    9,
+                        "\n" +
+                        T(HeroLogTextKey.Empty),
+                    HeroLogUiTheme.MicroSize,
                     Navy,
-                    TextAnchor.MiddleCenter,
-                    Vector2.zero,
-                    Vector2.one,
-                    new Vector2(2f, 2f),
-                    new Vector2(-2f, -2f),
+                    TextAnchor.LowerCenter,
+                    new Vector2(0f, 0f),
+                    new Vector2(1f, 0.36f),
+                    new Vector2(1f, 1f),
+                    new Vector2(-1f, -1f),
                     FontStyle.Bold);
-                equipmentSlotTexts[index].resizeTextForBestFit = true;
-                equipmentSlotTexts[index].resizeTextMinSize = 6;
-                equipmentSlotTexts[index].resizeTextMaxSize = 9;
+                equipmentSlotTexts[index].enableAutoSizing = true;
+                equipmentSlotTexts[index].fontSizeMin =
+                    HeroLogUiTheme.MicroSize;
+                equipmentSlotTexts[index].fontSizeMax =
+                    HeroLogUiTheme.MicroSize;
             }
 
             RectTransform detailCard = CreateImage(
                 "EquipmentDetailCard",
                 equipmentPanel,
                 Color.white,
-                new Vector2(0.04f, 0.19f),
-                new Vector2(0.96f, 0.35f),
+                new Vector2(0.04f, 0.25f),
+                new Vector2(0.96f, 0.41f),
                 Vector2.zero,
                 Vector2.zero);
             equipmentDetailTitleText = CreateText(
                 "EquipmentDetailTitle",
                 detailCard,
-                "COMMON  ·  SPROUT BOW",
-                13,
+                "커먼 · 새싹 활",
+                HeroLogUiTheme.SubtitleSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.03f, 0.45f),
-                new Vector2(0.63f, 0.95f),
+                new Vector2(0.03f, 0.68f),
+                new Vector2(0.63f, 0.98f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
             equipmentDetailStatsText = CreateText(
                 "EquipmentDetailStats",
                 detailCard,
-                "ATTACK +2  ·  POWER +200",
-                10,
+                "공격력 +2 · 전투력 +200",
+                HeroLogUiTheme.CaptionSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.03f, 0.05f),
-                new Vector2(0.63f, 0.52f),
+                new Vector2(0.03f, 0.31f),
+                new Vector2(0.63f, 0.68f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Normal);
             equipmentStatusText = CreateText(
                 "EquipmentStatus",
                 detailCard,
-                "TAP AN ITEM TO EQUIP",
-                10,
+                T(HeroLogTextKey.CompareBeforeEquip),
+                HeroLogUiTheme.CaptionSize,
                 Coral,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.64f, 0.72f),
-                new Vector2(0.98f, 0.98f),
+                new Vector2(0.03f, 0.02f),
+                new Vector2(0.61f, 0.3f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
-            equipmentStatusText.resizeTextForBestFit = true;
-            equipmentStatusText.resizeTextMinSize = 7;
-            equipmentStatusText.resizeTextMaxSize = 10;
+            equipmentStatusText.enableAutoSizing = true;
+            equipmentStatusText.fontSizeMin = HeroLogUiTheme.MicroSize;
+            equipmentStatusText.fontSizeMax = HeroLogUiTheme.CaptionSize;
 
             equipmentEquipButton = CreateButton(
                 "EquipmentEquipAction",
                 detailCard,
-                "EQUIP",
+                T(HeroLogTextKey.Equip),
                 Mint,
                 Navy,
-                new Vector2(0.64f, 0.39f),
-                new Vector2(0.8f, 0.69f),
+                new Vector2(0.64f, 0.51f),
+                new Vector2(0.8f, 0.98f),
                 Vector2.zero,
                 Vector2.zero);
             equipmentEquipButton.onClick.AddListener(
@@ -1038,11 +1107,11 @@ namespace HeroLog.Prototype
             equipmentDismantleButton = CreateButton(
                 "EquipmentDismantleAction",
                 detailCard,
-                "RECYCLE",
+                T(HeroLogTextKey.Dismantle),
                 new Color32(255, 199, 191, 255),
                 Navy,
-                new Vector2(0.81f, 0.39f),
-                new Vector2(0.98f, 0.69f),
+                new Vector2(0.81f, 0.51f),
+                new Vector2(0.98f, 0.98f),
                 Vector2.zero,
                 Vector2.zero);
             equipmentDismantleButton.onClick.AddListener(
@@ -1051,11 +1120,11 @@ namespace HeroLog.Prototype
             equipmentBulkDismantleButton = CreateButton(
                 "EquipmentBulkDismantle",
                 detailCard,
-                "RECYCLE LOW",
+                T(HeroLogTextKey.BulkDismantle),
                 new Color32(220, 222, 214, 255),
                 Navy,
-                new Vector2(0.64f, 0.05f),
-                new Vector2(0.98f, 0.35f),
+                new Vector2(0.64f, 0.02f),
+                new Vector2(0.98f, 0.49f),
                 Vector2.zero,
                 Vector2.zero);
             equipmentBulkDismantleButton.onClick.AddListener(
@@ -1066,25 +1135,24 @@ namespace HeroLog.Prototype
                  index++)
             {
                 int capturedIndex = index;
-                int column = index % 3;
-                int row = index / 3;
-                float minimumX = 0.04f + column * 0.31f;
-                float maximumY = 0.185f - row * 0.054f;
+                float maximumY = 0.24f - index * 0.08f;
                 equipmentInventoryButtons[index] = CreateButton(
                     $"EquipmentInventory{index + 1}",
                     equipmentPanel,
-                    "EMPTY",
-                    new Color32(220, 222, 214, 255),
+                    T(HeroLogTextKey.Empty),
+                    HeroLogUiTheme.SurfaceSubtle,
                     Navy,
-                    new Vector2(minimumX, maximumY - 0.049f),
-                    new Vector2(minimumX + 0.3f, maximumY),
+                    new Vector2(0.04f, maximumY - 0.075f),
+                    new Vector2(0.96f, maximumY),
                     Vector2.zero,
                     Vector2.zero);
                 equipmentInventoryTexts[index] =
                     equipmentInventoryButtons[index]
-                        .GetComponentInChildren<Text>();
-                equipmentInventoryTexts[index].resizeTextMinSize = 5;
-                equipmentInventoryTexts[index].resizeTextMaxSize = 7;
+                        .GetComponentInChildren<TMP_Text>();
+                equipmentInventoryTexts[index].fontSizeMin =
+                    HeroLogUiTheme.MicroSize;
+                equipmentInventoryTexts[index].fontSizeMax =
+                    HeroLogUiTheme.CaptionSize;
                 equipmentInventoryButtons[index].onClick.AddListener(
                     () => SelectEquipmentInventoryIndex(capturedIndex));
             }
@@ -1105,7 +1173,8 @@ namespace HeroLog.Prototype
             battlefieldRoot.gameObject.SetActive(false);
             growthPanel.gameObject.SetActive(false);
             equipmentPanel.gameObject.SetActive(true);
-            equipmentStatusText.text = "TAP AN ITEM TO EQUIP";
+            equipmentStatusText.text =
+                T(HeroLogTextKey.CompareBeforeEquip);
             RefreshInterface();
         }
 
@@ -1120,8 +1189,9 @@ namespace HeroLog.Prototype
             selectedEquipmentClass = adventurerClass;
             selectedEquipmentItemIndex = 0;
             equipmentStatusText.text =
-                $"{GetClassDisplayName(adventurerClass).ToUpperInvariant()}" +
-                " LOADOUT";
+                F(
+                    HeroLogTextKey.EquipmentTitle,
+                    GetClassDisplayName(adventurerClass));
             RefreshEquipmentInterface();
         }
 
@@ -1136,7 +1206,8 @@ namespace HeroLog.Prototype
 
             selectedEquipmentItemIndex = itemIndex;
             equipmentStatusText.text =
-                $"{items[itemIndex].DisplayName} SELECTED";
+                $"{GetEquipmentDisplayName(items[itemIndex])} · " +
+                T(HeroLogTextKey.Selected);
             RefreshEquipmentInterface();
         }
 
@@ -1158,7 +1229,7 @@ namespace HeroLog.Prototype
 
             if (result.Status == EquipmentEquipStatus.AlreadyEquipped)
             {
-                equipmentStatusText.text = "ALREADY EQUIPPED";
+                equipmentStatusText.text = T(HeroLogTextKey.Equipped);
                 RefreshEquipmentInterface();
                 return;
             }
@@ -1167,16 +1238,17 @@ namespace HeroLog.Prototype
             {
                 equipmentStatusText.text = result.Status ==
                     EquipmentEquipStatus.LockedAdventurer
-                    ? "ADVENTURER LOCKED"
-                    : "CANNOT EQUIP";
+                    ? T(HeroLogTextKey.UnlockRequired)
+                    : T(HeroLogTextKey.CannotEquip);
                 return;
             }
 
             simulation.SetHeroDamage(party.TotalAttackDamage);
             equipmentStatusText.text =
                 string.IsNullOrEmpty(result.ReplacedItemId)
-                    ? $"{item.DisplayName} EQUIPPED"
-                    : $"{item.DisplayName} REPLACED SLOT";
+                    ? $"{GetEquipmentDisplayName(item)} · " +
+                        T(HeroLogTextKey.Equipped)
+                    : $"{GetEquipmentDisplayName(item)} 장비로 교체했습니다.";
             RefreshInterface();
         }
 
@@ -1187,7 +1259,8 @@ namespace HeroLog.Prototype
             if (items.Length == 0 ||
                 selectedEquipmentItemIndex >= items.Length)
             {
-                equipmentStatusText.text = "NO ITEM TO RECYCLE";
+                equipmentStatusText.text =
+                    T(HeroLogTextKey.NoEquipment);
                 return;
             }
 
@@ -1200,18 +1273,20 @@ namespace HeroLog.Prototype
             if (result.Status ==
                 EquipmentDismantleStatus.EquippedItemProtected)
             {
-                equipmentStatusText.text = "EQUIPPED ITEM PROTECTED";
+                equipmentStatusText.text =
+                    T(HeroLogTextKey.EquippedProtected);
                 return;
             }
 
             if (!result.Succeeded)
             {
-                equipmentStatusText.text = "CANNOT RECYCLE";
+                equipmentStatusText.text =
+                    T(HeroLogTextKey.CannotDismantle);
                 return;
             }
 
             equipmentStatusText.text =
-                $"+{result.GainedForgeDust} DUST  ·  ITEM RECYCLED";
+                $"강화 가루 +{result.GainedForgeDust} · 분해 완료";
             RefreshInterface();
         }
 
@@ -1223,21 +1298,23 @@ namespace HeroLog.Prototype
             if (result.Status ==
                 EquipmentDismantleStatus.NoEligibleItems)
             {
-                equipmentStatusText.text = "NO LOW GEAR TO RECYCLE";
+                equipmentStatusText.text =
+                    T(HeroLogTextKey.NoLowRarity);
                 RefreshEquipmentInterface();
                 return;
             }
 
             if (!result.Succeeded)
             {
-                equipmentStatusText.text = "CANNOT RECYCLE";
+                equipmentStatusText.text =
+                    T(HeroLogTextKey.CannotDismantle);
                 return;
             }
 
             selectedEquipmentItemIndex = 0;
             equipmentStatusText.text =
-                $"{result.DismantledCount} ITEMS  ·  " +
-                $"+{result.GainedForgeDust} DUST";
+                $"{result.DismantledCount}개 분해 · " +
+                $"강화 가루 +{result.GainedForgeDust}";
             RefreshInterface();
         }
 
@@ -1263,6 +1340,8 @@ namespace HeroLog.Prototype
 
             AdventurerSnapshot selected =
                 party.GetSnapshot(selectedEquipmentClass);
+            EquipmentItemSnapshot[] items =
+                party.GetOwnedEquipment(selectedEquipmentClass);
             equipmentPortraitImage.sprite = selectedEquipmentClass ==
                 AdventurerClass.Warrior
                 ? warriorSprite
@@ -1273,10 +1352,13 @@ namespace HeroLog.Prototype
                     : Color.white;
             equipmentClassText.text =
                 $"{GetClassNickname(selectedEquipmentClass)}" +
-                $"  ·  {selected.EquippedItemCount}/9";
+                $" · {selected.EquippedItemCount}/9\n" +
+                F(HeroLogTextKey.CombatPower, selected.CombatPower);
+            equipmentTitleText.text = F(
+                HeroLogTextKey.EquipmentTitle,
+                GetClassDisplayName(selectedEquipmentClass));
             equipmentPowerText.text =
-                $"POWER  {selected.CombatPower:N0}\n" +
-                $"DUST  {party.ForgeDust:N0}";
+                F(HeroLogTextKey.BagCapacity, items.Length, 60);
 
             for (int index = 0;
                  index < AdventurerEquipment.Slots.Count;
@@ -1287,15 +1369,27 @@ namespace HeroLog.Prototype
                     party.GetEquippedItem(selectedEquipmentClass, slot);
                 equipmentSlotTexts[index].text = equipped.HasValue
                     ? $"{GetSlotDisplayName(slot)}\n" +
-                        $"{GetShortItemName(equipped.Value.DisplayName)}"
-                    : $"{GetSlotDisplayName(slot)}\nEMPTY";
+                        GetShortItemName(
+                            GetEquipmentDisplayName(equipped.Value))
+                    : $"{GetSlotDisplayName(slot)}\n" +
+                        T(HeroLogTextKey.Empty);
                 equipmentSlotTexts[index].color = equipped.HasValue
-                    ? GetRarityColor(equipped.Value.Rarity)
-                    : Navy;
+                    ? HeroLogUiTheme.Primary
+                    : HeroLogUiTheme.Secondary;
+                equipmentSlotIcons[index].enabled =
+                    equipmentSlotIcons[index].sprite != null;
+                equipmentSlotIcons[index].color = equipped.HasValue
+                    ? Color.white
+                    : new Color(1f, 1f, 1f, 0.38f);
+                equipmentSlotFrames[index].sprite = equipped.HasValue
+                    ? GetSpriteAt(
+                        equipmentRarityFrameSprites,
+                        (int)equipped.Value.Rarity)
+                    : null;
+                equipmentSlotFrames[index].enabled =
+                    equipmentSlotFrames[index].sprite != null;
             }
 
-            EquipmentItemSnapshot[] items =
-                party.GetOwnedEquipment(selectedEquipmentClass);
             if (selectedEquipmentItemIndex >= items.Length)
             {
                 selectedEquipmentItemIndex = 0;
@@ -1320,20 +1414,21 @@ namespace HeroLog.Prototype
                             ? new Color32(255, 218, 198, 255)
                             : GetRarityBackground(item.Rarity);
                 equipmentInventoryTexts[index].text =
-                    $"{GetShortItemName(item.DisplayName)}\n" +
+                    $"{GetShortItemName(GetEquipmentDisplayName(item))}\n" +
                     (item.IsEquipped
-                        ? "EQUIPPED"
+                        ? T(HeroLogTextKey.Equipped)
                         : index == selectedEquipmentItemIndex
-                            ? "SELECTED"
-                            : item.Rarity.ToString().ToUpperInvariant());
+                            ? T(HeroLogTextKey.Selected)
+                            : HeroLogLocalization.RarityName(item.Rarity));
             }
 
             if (items.Length == 0)
             {
-                equipmentDetailTitleText.text = "NO EQUIPMENT";
+                equipmentDetailTitleText.text =
+                    T(HeroLogTextKey.NoEquipment);
                 equipmentDetailTitleText.color = Navy;
                 equipmentDetailStatsText.text =
-                    "UNLOCK OR EARN CLASS EQUIPMENT";
+                    T(HeroLogTextKey.CompareBeforeEquip);
                 SetEquipmentActionState(
                     equipmentEquipButton,
                     false,
@@ -1360,16 +1455,16 @@ namespace HeroLog.Prototype
             int powerDifference =
                 selectedItem.CombatPower - currentPower;
             equipmentDetailTitleText.text =
-                $"{selectedItem.Rarity.ToString().ToUpperInvariant()}" +
-                $"  ·  {selectedItem.DisplayName}";
+                $"{HeroLogLocalization.RarityName(selectedItem.Rarity)}" +
+                $"  ·  {GetEquipmentDisplayName(selectedItem)}";
             equipmentDetailTitleText.color =
                 GetRarityColor(selectedItem.Rarity);
             equipmentDetailStatsText.text =
                 $"{FormatEquipmentStats(selectedItem)}" +
-                $"  ·  VS SLOT {powerDifference:+#;-#;0}\n" +
-                $"DROP {selectedItem.DropStage} " +
+                $"  ·  장착 대비 {powerDifference:+#;-#;0}\n" +
+                $"획득 스테이지 {selectedItem.DropStage} " +
                 $"{selectedItem.DropChance:P1}  ·  " +
-                $"RECYCLE {selectedItem.DismantleReward}";
+                $"분해 {selectedItem.DismantleReward}";
 
             SetEquipmentActionState(
                 equipmentEquipButton,
@@ -1408,7 +1503,7 @@ namespace HeroLog.Prototype
             button.interactable = isInteractable;
             button.targetGraphic.color = isInteractable
                 ? activeColor
-                : new Color32(205, 207, 202, 255);
+                : HeroLogUiTheme.Disabled;
         }
 
         private void RefreshEquipmentClassButton(
@@ -1421,16 +1516,17 @@ namespace HeroLog.Prototype
                 adventurerClass == selectedEquipmentClass;
             button.interactable = snapshot.IsUnlocked;
             button.targetGraphic.color = !snapshot.IsUnlocked
-                ? new Color32(220, 222, 214, 255)
+                ? HeroLogUiTheme.SurfaceSubtle
                 : isSelected
                     ? Gold
-                    : Mint;
-            button.GetComponentInChildren<Text>().text =
+                    : HeroLogUiTheme.Surface;
+            button.GetComponentInChildren<TMP_Text>().text =
                 snapshot.IsUnlocked
-                    ? $"{GetClassDisplayName(adventurerClass).ToUpperInvariant()}" +
+                    ? $"{GetClassDisplayName(adventurerClass)}" +
                         $"\n{snapshot.EquippedItemCount}/9"
-                    : $"{GetClassDisplayName(adventurerClass).ToUpperInvariant()}" +
-                        "\nLOCKED";
+                    : $"{GetClassDisplayName(adventurerClass)}" +
+                        "\n" +
+                        T(HeroLogTextKey.UnlockRequired);
         }
 
         private void BuildGrowthPanel(RectTransform safeArea)
@@ -1438,8 +1534,8 @@ namespace HeroLog.Prototype
             growthPanel = CreateImage(
                 "GrowthPanel",
                 safeArea,
-                new Color32(255, 248, 224, 250),
-                new Vector2(0.04f, 0.2f),
+                HeroLogUiTheme.Canvas,
+                new Vector2(0.04f, 0.15f),
                 new Vector2(0.96f, 0.82f),
                 Vector2.zero,
                 Vector2.zero);
@@ -1447,8 +1543,8 @@ namespace HeroLog.Prototype
             CreateText(
                 "GrowthEyebrow",
                 growthPanel,
-                "HERO GROWTH",
-                12,
+                T(HeroLogTextKey.GrowthEyebrow),
+                HeroLogUiTheme.BodySize,
                 Coral,
                 TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.92f),
@@ -1460,8 +1556,8 @@ namespace HeroLog.Prototype
             CreateText(
                 "GrowthTitle",
                 growthPanel,
-                "MANAGE YOUR ADVENTURERS",
-                21,
+                T(HeroLogTextKey.GrowthTitle),
+                HeroLogUiTheme.TitleSize,
                 Navy,
                 TextAnchor.MiddleLeft,
                 new Vector2(0.05f, 0.82f),
@@ -1470,10 +1566,29 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 FontStyle.Bold);
 
+            growthRosterText = CreateText(
+                "GrowthRosterSummary",
+                growthPanel,
+                F(
+                    HeroLogTextKey.OwnedLocked,
+                    party.UnlockedCount,
+                    AdventurerParty.MaximumPartySize -
+                        party.UnlockedCount),
+                HeroLogUiTheme.LabelSize,
+                HeroLogUiTheme.Secondary,
+                TextAnchor.MiddleRight,
+                new Vector2(0.55f, 0.82f),
+                new Vector2(0.96f, 0.94f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
             archerGrowthButton = CreateButton(
                 "ArcherGrowthSelect",
                 growthPanel,
-                "ARCHER\nLv.1",
+                HeroLogLocalization.ClassName(AdventurerClass.Archer) +
+                    "\n" +
+                    F(HeroLogTextKey.Level, 1),
                 Gold,
                 Navy,
                 new Vector2(0.04f, 0.68f),
@@ -1483,7 +1598,9 @@ namespace HeroLog.Prototype
             warriorGrowthButton = CreateButton(
                 "WarriorGrowthSelect",
                 growthPanel,
-                "WARRIOR\nLOCKED",
+                HeroLogLocalization.ClassName(AdventurerClass.Warrior) +
+                    "\n" +
+                    T(HeroLogTextKey.UnlockRequired),
                 Mint,
                 Navy,
                 new Vector2(0.275f, 0.68f),
@@ -1493,8 +1610,10 @@ namespace HeroLog.Prototype
             mageGrowthButton = CreateButton(
                 "MageGrowthSelect",
                 growthPanel,
-                "MAGE\nLOCKED",
-                new Color32(220, 222, 214, 255),
+                HeroLogLocalization.ClassName(AdventurerClass.Mage) +
+                    "\n" +
+                    T(HeroLogTextKey.UnlockRequired),
+                HeroLogUiTheme.SurfaceSubtle,
                 Navy,
                 new Vector2(0.505f, 0.68f),
                 new Vector2(0.725f, 0.81f),
@@ -1503,8 +1622,10 @@ namespace HeroLog.Prototype
             rogueGrowthButton = CreateButton(
                 "RogueGrowthSelect",
                 growthPanel,
-                "ROGUE\nLOCKED",
-                new Color32(220, 222, 214, 255),
+                HeroLogLocalization.ClassName(AdventurerClass.Rogue) +
+                    "\n" +
+                    T(HeroLogTextKey.UnlockRequired),
+                HeroLogUiTheme.SurfaceSubtle,
                 Navy,
                 new Vector2(0.735f, 0.68f),
                 new Vector2(0.96f, 0.81f),
@@ -1519,7 +1640,7 @@ namespace HeroLog.Prototype
             RectTransform heroCard = CreateImage(
                 "GrowthHeroCard",
                 growthPanel,
-                new Color32(208, 239, 245, 255),
+                HeroLogUiTheme.Surface,
                 new Vector2(0.04f, 0.39f),
                 new Vector2(0.96f, 0.65f),
                 Vector2.zero,
@@ -1539,8 +1660,8 @@ namespace HeroLog.Prototype
             growthClassText = CreateText(
                 "GrowthClass",
                 heroCard,
-                "ARCHER",
-                13,
+                HeroLogLocalization.ClassName(AdventurerClass.Archer),
+                HeroLogUiTheme.SubtitleSize,
                 Coral,
                 TextAnchor.MiddleLeft,
                 new Vector2(0.42f, 0.65f),
@@ -1551,8 +1672,11 @@ namespace HeroLog.Prototype
             growthLevelText = CreateText(
                 "GrowthLevel",
                 heroCard,
-                "WINDTRACE  ·  Lv.1",
-                20,
+                HeroLogLocalization.ClassNickname(
+                    AdventurerClass.Archer) +
+                    "  ·  " +
+                    F(HeroLogTextKey.Level, 1),
+                HeroLogUiTheme.TitleSize,
                 Navy,
                 TextAnchor.MiddleLeft,
                 new Vector2(0.42f, 0.38f),
@@ -1563,8 +1687,8 @@ namespace HeroLog.Prototype
             growthPowerText = CreateText(
                 "GrowthPower",
                 heroCard,
-                "INDIVIDUAL POWER  1,100",
-                13,
+                F(HeroLogTextKey.CombatPower, 1100),
+                HeroLogUiTheme.BodySize,
                 Navy,
                 TextAnchor.MiddleLeft,
                 new Vector2(0.42f, 0.1f),
@@ -1576,27 +1700,30 @@ namespace HeroLog.Prototype
             growthAttackText = CreateGrowthStatCard(
                 "GrowthAttack",
                 growthPanel,
-                "ATTACK\n11",
+                "공격력\n11",
                 new Vector2(0.04f, 0.18f),
                 new Vector2(0.335f, 0.36f));
             growthHealthText = CreateGrowthStatCard(
                 "GrowthHealth",
                 growthPanel,
-                "MAX HP\n90",
+                "최대 HP\n90",
                 new Vector2(0.352f, 0.18f),
                 new Vector2(0.648f, 0.36f));
             growthCriticalText = CreateGrowthStatCard(
                 "GrowthCritical",
                 growthPanel,
-                "CRITICAL\n8.0%",
+                "치명타\n8.0%",
                 new Vector2(0.665f, 0.18f),
                 new Vector2(0.96f, 0.36f));
 
             growthStatusText = CreateText(
                 "GrowthStatus",
                 growthPanel,
-                "SELECT AN ADVENTURER TO MANAGE",
-                11,
+                F(
+                    HeroLogTextKey.GrowthAppliedToSelected,
+                    HeroLogLocalization.ClassName(
+                        AdventurerClass.Archer)),
+                HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
                 new Vector2(0.04f, 0.05f),
@@ -1604,14 +1731,14 @@ namespace HeroLog.Prototype
                 new Vector2(4f, 0f),
                 Vector2.zero,
                 FontStyle.Bold);
-            growthStatusText.resizeTextForBestFit = true;
-            growthStatusText.resizeTextMinSize = 8;
-            growthStatusText.resizeTextMaxSize = 11;
+            growthStatusText.enableAutoSizing = true;
+            growthStatusText.fontSizeMin = HeroLogUiTheme.MicroSize;
+            growthStatusText.fontSizeMax = HeroLogUiTheme.LabelSize;
 
             growthLevelUpButton = CreateButton(
                 "GrowthLevelUp",
                 growthPanel,
-                "LEVEL UP  40 GOLD",
+                F(HeroLogTextKey.Grow, 40),
                 Gold,
                 Navy,
                 new Vector2(0.54f, 0.05f),
@@ -1619,13 +1746,13 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 Vector2.zero);
             growthLevelUpText = growthLevelUpButton
-                .GetComponentInChildren<Text>();
+                .GetComponentInChildren<TMP_Text>();
             growthLevelUpButton.onClick.AddListener(TryLevelUpSelected);
 
             growthPanel.gameObject.SetActive(false);
         }
 
-        private Text CreateGrowthStatCard(
+        private TMP_Text CreateGrowthStatCard(
             string name,
             Transform parent,
             string value,
@@ -1666,7 +1793,9 @@ namespace HeroLog.Prototype
             battlefieldRoot.gameObject.SetActive(false);
             equipmentPanel.gameObject.SetActive(false);
             growthPanel.gameObject.SetActive(true);
-            growthStatusText.text = "SELECT AN ADVENTURER TO MANAGE";
+            growthStatusText.text = F(
+                HeroLogTextKey.GrowthAppliedToSelected,
+                GetClassDisplayName(selectedGrowthClass));
             RefreshInterface();
         }
 
@@ -1689,7 +1818,9 @@ namespace HeroLog.Prototype
 
             selectedGrowthClass = adventurerClass;
             growthStatusText.text =
-                $"{GetClassDisplayName(adventurerClass)} READY FOR GROWTH";
+                F(
+                    HeroLogTextKey.GrowthAppliedToSelected,
+                    GetClassDisplayName(adventurerClass));
             RefreshGrowthInterface();
         }
 
@@ -1704,7 +1835,9 @@ namespace HeroLog.Prototype
             if (result.Status == AdventurerGrowthStatus.InsufficientGold)
             {
                 growthStatusText.text =
-                    $"NEED {before.LevelUpCost - gold:N0} MORE GOLD";
+                    F(
+                        HeroLogTextKey.NeedMoreGold,
+                        before.LevelUpCost - gold);
                 return;
             }
 
@@ -1712,8 +1845,8 @@ namespace HeroLog.Prototype
             {
                 growthStatusText.text = result.Status ==
                     AdventurerGrowthStatus.MaximumLevel
-                    ? "MAXIMUM LEVEL REACHED"
-                    : "THIS ADVENTURER IS LOCKED";
+                    ? T(HeroLogTextKey.MaximumLevel)
+                    : T(HeroLogTextKey.UnlockRequired);
                 return;
             }
 
@@ -1722,8 +1855,9 @@ namespace HeroLog.Prototype
                 party.GetSnapshot(selectedGrowthClass);
             simulation.SetHeroDamage(party.TotalAttackDamage);
             growthStatusText.text =
-                $"{GetClassDisplayName(selectedGrowthClass)} Lv.{after.Level}" +
-                $"  ·  POWER +{after.CombatPower - before.CombatPower:N0}";
+                $"{GetClassDisplayName(selectedGrowthClass)} " +
+                F(HeroLogTextKey.Level, after.Level) +
+                $" · 전투력 +{after.CombatPower - before.CombatPower:N0}";
             RefreshInterface();
         }
 
@@ -1749,6 +1883,10 @@ namespace HeroLog.Prototype
 
             AdventurerSnapshot selected =
                 party.GetSnapshot(selectedGrowthClass);
+            growthRosterText.text = F(
+                HeroLogTextKey.OwnedLocked,
+                party.UnlockedCount,
+                AdventurerParty.MaximumPartySize - party.UnlockedCount);
             growthPortraitImage.sprite = selectedGrowthClass ==
                 AdventurerClass.Warrior
                 ? warriorSprite
@@ -1757,15 +1895,18 @@ namespace HeroLog.Prototype
                 ? Mint
                 : Color.white;
             growthClassText.text =
-                GetClassDisplayName(selectedGrowthClass).ToUpperInvariant();
+                GetClassDisplayName(selectedGrowthClass);
             growthLevelText.text =
-                $"{GetClassNickname(selectedGrowthClass)}  ·  Lv.{selected.Level}";
+                $"{GetClassNickname(selectedGrowthClass)}  ·  " +
+                F(HeroLogTextKey.Level, selected.Level);
             growthPowerText.text =
-                $"INDIVIDUAL POWER  {selected.CombatPower:N0}";
-            growthAttackText.text = $"ATTACK\n{selected.AttackDamage:N0}";
-            growthHealthText.text = $"MAX HP\n{selected.MaxHealth:N0}";
+                F(HeroLogTextKey.CombatPower, selected.CombatPower);
+            growthAttackText.text =
+                $"공격력\n{selected.AttackDamage:N0}";
+            growthHealthText.text =
+                $"최대 HP\n{selected.MaxHealth:N0}";
             growthCriticalText.text =
-                $"CRITICAL\n{selected.CriticalChance * 100f:0.0}%";
+                $"치명타\n{selected.CriticalChance * 100f:0.0}%";
 
             growthLevelUpButton.interactable =
                 selected.IsUnlocked &&
@@ -1773,11 +1914,11 @@ namespace HeroLog.Prototype
             growthLevelUpButton.targetGraphic.color =
                 growthLevelUpButton.interactable
                     ? Gold
-                    : new Color32(220, 222, 214, 255);
+                    : HeroLogUiTheme.Disabled;
             growthLevelUpText.text =
                 selected.Level >= AdventurerParty.MaximumLevel
-                    ? "MAX LEVEL"
-                    : $"LEVEL UP  {selected.LevelUpCost:N0} GOLD";
+                    ? T(HeroLogTextKey.MaximumLevel)
+                    : F(HeroLogTextKey.Grow, selected.LevelUpCost);
         }
 
         private void RefreshGrowthClassButton(
@@ -1788,17 +1929,19 @@ namespace HeroLog.Prototype
             bool isSelected = adventurerClass == selectedGrowthClass;
             button.interactable = snapshot.IsUnlocked;
             button.targetGraphic.color = !snapshot.IsUnlocked
-                ? new Color32(220, 222, 214, 255)
+                ? HeroLogUiTheme.SurfaceSubtle
                 : isSelected
                     ? Gold
-                    : Mint;
+                    : HeroLogUiTheme.Surface;
 
-            Text label = button.GetComponentInChildren<Text>();
+            TMP_Text label = button.GetComponentInChildren<TMP_Text>();
             label.text = snapshot.IsUnlocked
-                ? $"{GetClassDisplayName(adventurerClass).ToUpperInvariant()}" +
-                    $"\nLv.{snapshot.Level}"
-                : $"{GetClassDisplayName(adventurerClass).ToUpperInvariant()}" +
-                    "\nLOCKED";
+                ? $"{GetClassDisplayName(adventurerClass)}" +
+                    "\n" +
+                    F(HeroLogTextKey.Level, snapshot.Level)
+                : $"{GetClassDisplayName(adventurerClass)}" +
+                    "\n" +
+                    T(HeroLogTextKey.UnlockRequired);
         }
 
         private void RefreshNavigation()
@@ -1831,44 +1974,18 @@ namespace HeroLog.Prototype
         private static string GetClassDisplayName(
             AdventurerClass adventurerClass)
         {
-            return adventurerClass switch
-            {
-                AdventurerClass.Archer => "Archer",
-                AdventurerClass.Warrior => "Warrior",
-                AdventurerClass.Mage => "Mage",
-                AdventurerClass.Rogue => "Rogue",
-                _ => "Unknown"
-            };
+            return HeroLogLocalization.ClassName(adventurerClass);
         }
 
         private static string GetClassNickname(
             AdventurerClass adventurerClass)
         {
-            return adventurerClass switch
-            {
-                AdventurerClass.Archer => "WINDTRACE",
-                AdventurerClass.Warrior => "IRONHEART",
-                AdventurerClass.Mage => "STARWEAVER",
-                AdventurerClass.Rogue => "NIGHTSTEP",
-                _ => "UNKNOWN"
-            };
+            return HeroLogLocalization.ClassNickname(adventurerClass);
         }
 
         private static string GetSlotDisplayName(EquipmentSlot slot)
         {
-            return slot switch
-            {
-                EquipmentSlot.Weapon => "WEAPON",
-                EquipmentSlot.Offhand => "OFFHAND",
-                EquipmentSlot.Head => "HEAD",
-                EquipmentSlot.Chest => "CHEST",
-                EquipmentSlot.Legs => "LEGS",
-                EquipmentSlot.Gloves => "GLOVES",
-                EquipmentSlot.Boots => "BOOTS",
-                EquipmentSlot.Necklace => "NECKLACE",
-                EquipmentSlot.Ring => "RING",
-                _ => "SLOT"
-            };
+            return HeroLogLocalization.SlotName(slot);
         }
 
         private static string GetShortItemName(string displayName)
@@ -1878,13 +1995,21 @@ namespace HeroLog.Prototype
                 : displayName.Substring(0, 12) + "…";
         }
 
+        private static string GetEquipmentDisplayName(
+            EquipmentItemSnapshot item)
+        {
+            return HeroLogLocalization.EquipmentName(
+                item.Id,
+                item.DisplayName);
+        }
+
         private static string FormatEquipmentStats(
             EquipmentItemSnapshot item)
         {
-            string value = $"POWER +{item.CombatPower:N0}";
+            string value = $"전투력 +{item.CombatPower:N0}";
             if (item.AttackDamage > 0)
             {
-                value = $"ATT +{item.AttackDamage}  ·  " + value;
+                value = $"공격력 +{item.AttackDamage} · " + value;
             }
 
             if (item.MaxHealth > 0)
@@ -1895,7 +2020,7 @@ namespace HeroLog.Prototype
             if (item.CriticalChance > 0f)
             {
                 value =
-                    $"CRIT +{item.CriticalChance * 100f:0.0}%  ·  " +
+                    $"치명타 +{item.CriticalChance * 100f:0.0}% · " +
                     value;
             }
 
@@ -1914,6 +2039,25 @@ namespace HeroLog.Prototype
                 EquipmentRarity.Mythic => Coral,
                 _ => Navy
             };
+        }
+
+        private static Sprite GetSpriteAt(Sprite[] sprites, int index)
+        {
+            return sprites != null &&
+                index >= 0 &&
+                index < sprites.Length
+                    ? sprites[index]
+                    : null;
+        }
+
+        private static string T(HeroLogTextKey key)
+        {
+            return HeroLogLocalization.Get(key);
+        }
+
+        private static string F(HeroLogTextKey key, params object[] args)
+        {
+            return HeroLogLocalization.Format(key, args);
         }
 
         private static Color GetRarityBackground(
@@ -2020,11 +2164,26 @@ namespace HeroLog.Prototype
                 safeArea,
                 Cream,
                 Vector2.zero,
-                new Vector2(1f, 0.18f),
+                new Vector2(1f, 0.14f),
                 Vector2.zero,
                 Vector2.zero);
 
-            string[] labels = { "GROW", "GEAR", "ADVENTURE", "DUNGEON", "SHOP" };
+            HeroLogTextKey[] labelKeys =
+            {
+                HeroLogTextKey.Growth,
+                HeroLogTextKey.Equipment,
+                HeroLogTextKey.Adventure,
+                HeroLogTextKey.Dungeon,
+                HeroLogTextKey.Shop
+            };
+            string[] labels =
+            {
+                T(labelKeys[0]),
+                T(labelKeys[1]),
+                T(labelKeys[2]),
+                T(labelKeys[3]),
+                T(labelKeys[4])
+            };
             for (int index = 0; index < labels.Length; index++)
             {
                 float min = index / (float)labels.Length;
@@ -2039,26 +2198,26 @@ namespace HeroLog.Prototype
                     new Vector2(max, 1f),
                     new Vector2(2f, 0f),
                     new Vector2(-2f, 0f));
-                Text navigationText =
-                    navigationButton.GetComponentInChildren<Text>();
-                navigationText.resizeTextForBestFit = true;
-                navigationText.resizeTextMinSize = 8;
-                navigationText.resizeTextMaxSize = index == 2 ? 12 : 11;
+                TMP_Text navigationText =
+                    navigationButton.GetComponentInChildren<TMP_Text>();
+                navigationText.enableAutoSizing = true;
+                navigationText.fontSizeMin = HeroLogUiTheme.MicroSize;
+                navigationText.fontSizeMax = index == 2 ? 12 : 11;
 
-                if (labels[index] == "GROW")
+                if (labelKeys[index] == HeroLogTextKey.Growth)
                 {
                     growNavigationButton = navigationButton;
                     growNavigationText = navigationText;
                     growNavigationButton.onClick.AddListener(ShowGrowthView);
                 }
-                else if (labels[index] == "GEAR")
+                else if (labelKeys[index] == HeroLogTextKey.Equipment)
                 {
                     gearNavigationButton = navigationButton;
                     gearNavigationText = navigationText;
                     gearNavigationButton.onClick.AddListener(
                         ShowEquipmentView);
                 }
-                else if (labels[index] == "ADVENTURE")
+                else if (labelKeys[index] == HeroLogTextKey.Adventure)
                 {
                     adventureNavigationButton = navigationButton;
                     adventureNavigationText = navigationText;
@@ -2147,7 +2306,7 @@ namespace HeroLog.Prototype
             return rectTransform;
         }
 
-        private Text CreateText(
+        private TMP_Text CreateText(
             string name,
             Transform parent,
             string value,
@@ -2167,14 +2326,16 @@ namespace HeroLog.Prototype
             rectTransform.offsetMin = offsetMin;
             rectTransform.offsetMax = offsetMax;
 
-            Text text = gameObject.AddComponent<Text>();
-            text.font = font;
+            TextMeshProUGUI text = gameObject.AddComponent<TextMeshProUGUI>();
+            text.font = fontAsset;
             text.text = value;
             text.fontSize = fontSize;
-            text.fontStyle = fontStyle;
+            text.fontStyle = fontStyle == FontStyle.Bold
+                ? FontStyles.Bold
+                : FontStyles.Normal;
             text.color = color;
-            text.alignment = alignment;
-            text.resizeTextForBestFit = false;
+            text.alignment = ToTmpAlignment(alignment);
+            text.enableAutoSizing = false;
             text.raycastTarget = false;
             return text;
         }
@@ -2204,7 +2365,7 @@ namespace HeroLog.Prototype
             Button button = root.gameObject.AddComponent<Button>();
             button.targetGraphic = background;
 
-            Text labelText = CreateText(
+            TMP_Text labelText = CreateText(
                 "Label",
                 root,
                 label,
@@ -2216,10 +2377,28 @@ namespace HeroLog.Prototype
                 new Vector2(4f, 2f),
                 new Vector2(-4f, -2f),
                 FontStyle.Bold);
-            labelText.resizeTextForBestFit = true;
-            labelText.resizeTextMinSize = 9;
-            labelText.resizeTextMaxSize = 12;
+            labelText.enableAutoSizing = true;
+            labelText.fontSizeMin = HeroLogUiTheme.MicroSize;
+            labelText.fontSizeMax = 12;
             return button;
+        }
+
+        private static TextAlignmentOptions ToTmpAlignment(
+            TextAnchor alignment)
+        {
+            return alignment switch
+            {
+                TextAnchor.UpperLeft => TextAlignmentOptions.TopLeft,
+                TextAnchor.UpperCenter => TextAlignmentOptions.Top,
+                TextAnchor.UpperRight => TextAlignmentOptions.TopRight,
+                TextAnchor.MiddleLeft => TextAlignmentOptions.Left,
+                TextAnchor.MiddleCenter => TextAlignmentOptions.Center,
+                TextAnchor.MiddleRight => TextAlignmentOptions.Right,
+                TextAnchor.LowerLeft => TextAlignmentOptions.BottomLeft,
+                TextAnchor.LowerCenter => TextAlignmentOptions.Bottom,
+                TextAnchor.LowerRight => TextAlignmentOptions.BottomRight,
+                _ => TextAlignmentOptions.Center
+            };
         }
 
         private MonsterVisual GetMonsterVisual(int id)

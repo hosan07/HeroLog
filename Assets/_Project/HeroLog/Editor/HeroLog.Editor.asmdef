@@ -4,6 +4,7 @@
   "references": [
     "HeroLog.Runtime",
     "UnityEditor.TestRunner",
+    "Unity.TextMeshPro",
     "Unity.2D.Sprite.Editor"
   ],
   "includePlatforms": [
