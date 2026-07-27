@@ -2,6 +2,7 @@ using System;
 using HeroLog.Acquisition;
 using HeroLog.Combat;
 using HeroLog.Party;
+using HeroLog.Save;
 using HeroLog.UI;
 using TMPro;
 using UnityEngine;
@@ -66,12 +67,17 @@ namespace HeroLog.Prototype
         private const float BackgroundScrollSpeed = 13f;
         private const float GroundLoopWidth = 360f;
         private const float GroundScrollSpeed = 46f;
-        private const string EquipmentFlowSaveKey =
+        private const string LegacyEquipmentFlowSaveKey =
             "HeroLog.EquipmentFlow.v001";
 
         private ForwardBattleSimulation simulation;
         private AdventurerParty party;
         private EquipmentAcquisitionService equipmentFlow;
+        private HeroLogSaveStore saveStore;
+        private HeroLogSaveCoordinator saveCoordinator;
+        private HeroLogSettingsStore settingsStore;
+        private HeroLogSettingsData deviceSettings;
+        private DungeonSaveData dungeonState;
         private Font font;
         private TMP_FontAsset fontAsset;
         private TMP_Text stageText;
@@ -137,6 +143,11 @@ namespace HeroLog.Prototype
         private RectTransform equipmentPanel;
         private RectTransform dungeonPanel;
         private RectTransform offlinePanel;
+        private RectTransform saveStatusPanel;
+        private TMP_Text saveStatusTitleText;
+        private TMP_Text saveStatusDescriptionText;
+        private TMP_Text saveToastText;
+        private Button saveStatusPrimaryButton;
         private RectTransform heroAvatar;
         private RectTransform warriorAvatar;
         private CanvasGroup warriorCanvasGroup;
@@ -150,6 +161,10 @@ namespace HeroLog.Prototype
         private RectTransform arrow;
         private Image arrowImage;
         private int gold;
+        private int diamonds;
+        private int highestClearedStage;
+        private bool resetConfirmationArmed;
+        private float lastLifecycleSaveRealtime = -10f;
         private float attackPulse;
         private float projectileProgress = 1f;
         private int projectileTargetId;
@@ -173,32 +188,93 @@ namespace HeroLog.Prototype
         private void Awake()
         {
             Application.targetFrameRate = 60;
+            saveStore = new HeroLogSaveStore(
+                Application.persistentDataPath);
+            settingsStore = new HeroLogSettingsStore(
+                Application.persistentDataPath);
+            deviceSettings = settingsStore.Load();
+            SaveLoadResult saveLoad = saveStore.Load();
+            HeroLogSaveData activeSave = saveLoad.HasData
+                ? saveLoad.Data
+                : HeroLogInitialSaveFactory.Create(
+                    Application.version,
+                    DateTimeOffset.UtcNow);
+            saveCoordinator = new HeroLogSaveCoordinator(
+                saveStore,
+                Application.version,
+                activeSave)
+            {
+                IsReadOnly =
+                    saveLoad.Status == SaveLoadStatus.AllFilesCorrupt ||
+                    saveLoad.Status == SaveLoadStatus.UpdateRequired
+            };
+
             party = new AdventurerParty();
+            if (saveLoad.HasData)
+            {
+                party.RestorePartyState(activeSave.progress.party);
+            }
+
             equipmentFlow = new EquipmentAcquisitionService(
                 party,
                 EquipmentFlowConfig.Load(),
                 new SeededEquipmentRandom(
                     unchecked((int)DateTime.UtcNow.Ticks)));
-            string savedEquipmentFlow =
-                PlayerPrefs.GetString(EquipmentFlowSaveKey, string.Empty);
-            if (!string.IsNullOrWhiteSpace(savedEquipmentFlow))
+            if (saveLoad.HasData)
             {
-                equipmentFlow.RestoreJson(savedEquipmentFlow);
+                equipmentFlow.RestoreState(
+                    activeSave.progress.equipmentFlow);
+            }
+            else if (saveLoad.Status == SaveLoadStatus.NoSave)
+            {
+                string legacyEquipmentFlow =
+                    PlayerPrefs.GetString(
+                        LegacyEquipmentFlowSaveKey,
+                        string.Empty);
+                if (!string.IsNullOrWhiteSpace(legacyEquipmentFlow))
+                {
+                    equipmentFlow.RestoreJson(legacyEquipmentFlow);
+                }
             }
 
-            equipmentFlow.GrantTutorialEquipment();
+            if (!saveCoordinator.IsReadOnly)
+            {
+                equipmentFlow.GrantTutorialEquipment();
+            }
+
+            gold = activeSave.progress.gold;
+            diamonds = activeSave.progress.diamonds;
+            highestClearedStage =
+                activeSave.progress.highestClearedStage;
+            dungeonState = activeSave.progress.dungeon ??
+                new DungeonSaveData();
+            selectedGrowthClass = ParseClass(
+                activeSave.progress.selectedGrowthClass,
+                AdventurerClass.Archer);
+            selectedEquipmentClass = ParseClass(
+                activeSave.progress.selectedEquipmentClass,
+                AdventurerClass.Archer);
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             OfflineEquipmentReward offlineReward = default;
             bool hasOfflineReward =
+                saveLoad.HasData &&
                 equipmentFlow.LastSeenUnixSeconds > 0 &&
                 now > equipmentFlow.LastSeenUnixSeconds + 59;
             if (hasOfflineReward)
             {
-                offlineReward = equipmentFlow.CalculateOfflineReward(
-                    equipmentFlow.LastSafeStageId,
-                    TimeSpan.FromSeconds(
-                        now - equipmentFlow.LastSeenUnixSeconds));
-                gold += offlineReward.Gold;
+                string transactionId =
+                    $"offline:{equipmentFlow.LastSeenUnixSeconds}:{now}";
+                hasOfflineReward =
+                    equipmentFlow.TryClaimOfflineReward(
+                        equipmentFlow.LastSafeStageId,
+                        TimeSpan.FromSeconds(
+                            now - equipmentFlow.LastSeenUnixSeconds),
+                        transactionId,
+                        out offlineReward);
+                if (hasOfflineReward)
+                {
+                    gold += offlineReward.Gold;
+                }
             }
 
             equipmentFlow.LastSeenUnixSeconds = now;
@@ -209,6 +285,11 @@ namespace HeroLog.Prototype
                     baseMonsterHealth: 33,
                     monsterHealthPerStage: 9,
                     killsPerStage: 5));
+            int restoredStage = saveLoad.Status ==
+                SaveLoadStatus.RecoveredBackup
+                    ? activeSave.progress.safeStage
+                    : activeSave.progress.currentStage;
+            simulation.RestoreStage(Mathf.Max(1, restoredStage));
 
             fontAsset = koreanFontAsset;
             if (fontAsset == null)
@@ -221,6 +302,7 @@ namespace HeroLog.Prototype
             }
             BuildInterface();
             RefreshInterface();
+            ShowStartupSaveStatus(saveLoad);
             if (hasOfflineReward)
             {
                 ShowOfflineReward(offlineReward);
@@ -253,6 +335,7 @@ namespace HeroLog.Prototype
             if (result.DefeatedMonsters > 0)
             {
                 gold += result.DefeatedMonsters * (5 + simulation.Stage * 2);
+                saveCoordinator.MarkDirty();
                 statusText.text = result.StageAdvanced
                     ? F(HeroLogTextKey.StageOpened, simulation.Stage)
                     : F(
@@ -281,8 +364,11 @@ namespace HeroLog.Prototype
                         isBossReward: true);
                 }
 
-                if (equipmentStateChanged)
+                if (equipmentStateChanged || result.StageAdvanced)
                 {
+                    highestClearedStage = Mathf.Max(
+                        highestClearedStage,
+                        simulation.Stage - 1);
                     SaveEquipmentFlowState();
                 }
             }
@@ -310,6 +396,11 @@ namespace HeroLog.Prototype
             AnimateTravel(Time.deltaTime);
             AnimateBattle();
             RefreshInterface();
+            SaveWriteResult periodicSave = saveCoordinator.Tick(
+                Time.deltaTime,
+                CaptureProgressData(),
+                DateTimeOffset.UtcNow);
+            HandleSaveWriteResult(periodicSave);
         }
 
         private void AnimateBattle()
@@ -568,6 +659,151 @@ namespace HeroLog.Prototype
             BuildDungeonPanel(safeArea);
             BuildBottomNavigation(safeArea);
             BuildOfflinePanel(safeArea);
+            BuildSaveStatusInterface(safeArea);
+        }
+
+        private void BuildSaveStatusInterface(RectTransform safeArea)
+        {
+            RectTransform saveToast = CreateImage(
+                "SaveRecoveryToast",
+                safeArea,
+                new Color32(35, 79, 84, 240),
+                new Vector2(0.12f, 0.86f),
+                new Vector2(0.88f, 0.92f),
+                Vector2.zero,
+                Vector2.zero);
+            saveToast.GetComponent<Image>().raycastTarget = false;
+            saveToastText = CreateText(
+                "Message",
+                saveToast,
+                "저장 데이터를 복구했습니다.",
+                HeroLogUiTheme.BodySize,
+                Color.white,
+                TextAnchor.MiddleCenter,
+                Vector2.zero,
+                Vector2.one,
+                new Vector2(8f, 4f),
+                new Vector2(-8f, -4f),
+                FontStyle.Bold);
+            saveToast.gameObject.SetActive(false);
+
+            saveStatusPanel = CreateImage(
+                "SaveStatusPanel",
+                safeArea,
+                new Color32(255, 252, 239, 252),
+                new Vector2(0.08f, 0.27f),
+                new Vector2(0.92f, 0.73f),
+                Vector2.zero,
+                Vector2.zero);
+            saveStatusPanel.GetComponent<Image>().raycastTarget = true;
+            saveStatusTitleText = CreateText(
+                "SaveStatusTitle",
+                saveStatusPanel,
+                "저장 데이터를 불러올 수 없습니다",
+                HeroLogUiTheme.TitleSize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.08f, 0.68f),
+                new Vector2(0.92f, 0.88f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            saveStatusDescriptionText = CreateText(
+                "SaveStatusDescription",
+                saveStatusPanel,
+                "백업까지 손상되었습니다.\n확인 전에는 새 게임을 만들지 않습니다.",
+                HeroLogUiTheme.BodySize,
+                HeroLogUiTheme.Secondary,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.1f, 0.36f),
+                new Vector2(0.9f, 0.66f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Normal);
+            saveStatusPrimaryButton = CreateButton(
+                "SaveStatusPrimary",
+                saveStatusPanel,
+                "게임 데이터 초기화",
+                Coral,
+                Color.white,
+                new Vector2(0.16f, 0.12f),
+                new Vector2(0.84f, 0.3f),
+                Vector2.zero,
+                Vector2.zero);
+            saveStatusPrimaryButton.onClick.AddListener(
+                ConfirmGameDataReset);
+            saveStatusPanel.gameObject.SetActive(false);
+        }
+
+        private void ShowStartupSaveStatus(SaveLoadResult load)
+        {
+            if (load.Status == SaveLoadStatus.RecoveredBackup)
+            {
+                saveToastText.text = "저장 데이터를 복구했습니다.";
+                saveToastText.transform.parent.gameObject.SetActive(true);
+                return;
+            }
+
+            if (load.Status == SaveLoadStatus.UpdateRequired)
+            {
+                saveStatusTitleText.text = "앱 업데이트가 필요합니다";
+                saveStatusDescriptionText.text =
+                    "현재 앱보다 새로운 저장 데이터입니다.\n" +
+                    "데이터를 보호하기 위해 저장을 중단했습니다.";
+                saveStatusPrimaryButton.gameObject.SetActive(false);
+                saveStatusPanel.gameObject.SetActive(true);
+                saveStatusPanel.SetAsLastSibling();
+                return;
+            }
+
+            if (load.Status == SaveLoadStatus.AllFilesCorrupt)
+            {
+                saveStatusTitleText.text =
+                    "저장 데이터를 불러올 수 없습니다";
+                saveStatusDescriptionText.text =
+                    "원본 파일을 격리해 보존했습니다.\n" +
+                    "초기화는 두 번 확인한 뒤에만 진행합니다.";
+                saveStatusPrimaryButton.gameObject.SetActive(true);
+                saveStatusPanel.gameObject.SetActive(true);
+                saveStatusPanel.SetAsLastSibling();
+            }
+        }
+
+        public void RequestGameDataReset()
+        {
+            resetConfirmationArmed = false;
+            saveStatusTitleText.text = "게임 데이터를 초기화할까요?";
+            saveStatusDescriptionText.text =
+                "모험가·재화·스테이지·장비가 삭제됩니다.\n" +
+                "언어와 음량 설정은 유지됩니다.";
+            saveStatusPrimaryButton
+                .GetComponentInChildren<TMP_Text>().text =
+                    "1단계 확인";
+            saveStatusPrimaryButton.gameObject.SetActive(true);
+            saveStatusPanel.gameObject.SetActive(true);
+            saveStatusPanel.SetAsLastSibling();
+        }
+
+        private void ConfirmGameDataReset()
+        {
+            if (!resetConfirmationArmed)
+            {
+                resetConfirmationArmed = true;
+                saveStatusTitleText.text = "정말 초기화할까요?";
+                saveStatusDescriptionText.text =
+                    "이 작업은 되돌릴 수 없습니다.\n" +
+                    "다시 누르면 새 게임으로 시작합니다.";
+                saveStatusPrimaryButton
+                    .GetComponentInChildren<TMP_Text>().text =
+                        "2단계 · 초기화 실행";
+                return;
+            }
+
+            saveStore.ResetProgressFiles();
+            PlayerPrefs.DeleteKey(LegacyEquipmentFlowSaveKey);
+            PlayerPrefs.Save();
+            UnityEngine.SceneManagement.SceneManager.LoadScene(
+                gameObject.scene.name);
         }
 
         private void BuildTravelBackground(Transform parent)
@@ -960,6 +1196,7 @@ namespace HeroLog.Prototype
             warriorJoinReveal = 0f;
             warriorAvatar.gameObject.SetActive(true);
             statusText.text = T(HeroLogTextKey.WarriorJoined);
+            SaveEquipmentFlowState();
             RefreshInterface();
         }
 
@@ -1022,30 +1259,150 @@ namespace HeroLog.Prototype
 
         private void SaveEquipmentFlowState()
         {
-            if (equipmentFlow == null)
+            if (equipmentFlow == null ||
+                saveCoordinator == null ||
+                simulation == null)
             {
                 return;
             }
 
             equipmentFlow.LastSeenUnixSeconds =
                 DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            PlayerPrefs.SetString(
-                EquipmentFlowSaveKey,
-                equipmentFlow.CaptureJson());
-            PlayerPrefs.Save();
+            SaveWriteResult result = saveCoordinator.SaveImmediate(
+                CaptureProgressData(),
+                DateTimeOffset.UtcNow);
+            HandleSaveWriteResult(result);
+            if (result.Succeeded &&
+                PlayerPrefs.HasKey(LegacyEquipmentFlowSaveKey))
+            {
+                PlayerPrefs.DeleteKey(LegacyEquipmentFlowSaveKey);
+                PlayerPrefs.Save();
+            }
         }
 
         private void OnApplicationPause(bool isPaused)
         {
             if (isPaused)
             {
-                SaveEquipmentFlowState();
+                FlushLifecycleSave();
+            }
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus)
+            {
+                FlushLifecycleSave();
             }
         }
 
         private void OnApplicationQuit()
         {
             SaveEquipmentFlowState();
+        }
+
+        private void FlushLifecycleSave()
+        {
+            float now = Time.realtimeSinceStartup;
+            if (now - lastLifecycleSaveRealtime < 0.5f)
+            {
+                return;
+            }
+
+            lastLifecycleSaveRealtime = now;
+            SaveEquipmentFlowState();
+        }
+
+        private HeroLogProgressData CaptureProgressData()
+        {
+            EquipmentFlowSaveData flow = equipmentFlow.CaptureState();
+            int safeStage = ParseStageNumber(
+                flow.lastSafeStageId,
+                fallback: 1);
+            dungeonState ??= new DungeonSaveData();
+            dungeonState.selectedSlot = (int)flow.selectedDungeonSlot;
+            return new HeroLogProgressData
+            {
+                localPlayerId =
+                    saveCoordinator.CurrentData.progress.localPlayerId,
+                gold = Mathf.Max(0, gold),
+                diamonds = Mathf.Max(0, diamonds),
+                currentStage = Mathf.Max(1, simulation.Stage),
+                highestClearedStage = Mathf.Max(
+                    highestClearedStage,
+                    simulation.Stage - 1),
+                safeStage = Mathf.Clamp(
+                    safeStage,
+                    1,
+                    Mathf.Max(1, simulation.Stage)),
+                clearedStageIds = flow.firstClearStages ??
+                    Array.Empty<string>(),
+                bossRewardStageIds = flow.firstClearStages ??
+                    Array.Empty<string>(),
+                party = party.CapturePartyState(),
+                equipmentFlow = flow,
+                dungeon = dungeonState,
+                selectedGrowthClass = selectedGrowthClass.ToString(),
+                selectedEquipmentClass =
+                    selectedEquipmentClass.ToString(),
+                recentRewardTransactionIds =
+                    flow.recentRewardTransactionIds ??
+                    Array.Empty<string>(),
+                lastLoginAtUtc =
+                    saveCoordinator.CurrentData.progress.lastLoginAtUtc,
+                lastOfflineSettlementAtUtc =
+                    flow.lastOfflineSettlementUnixSeconds > 0
+                        ? DateTimeOffset
+                            .FromUnixTimeSeconds(
+                                flow.lastOfflineSettlementUnixSeconds)
+                            .UtcDateTime.ToString("O")
+                        : saveCoordinator.CurrentData.progress
+                            .lastOfflineSettlementAtUtc
+            };
+        }
+
+        private void HandleSaveWriteResult(SaveWriteResult result)
+        {
+            if (result.Status == SaveWriteStatus.IoFailure ||
+                result.Status == SaveWriteStatus.ValidationFailed)
+            {
+                if (saveToastText != null)
+                {
+                    saveToastText.text =
+                        "저장에 실패했습니다. 잠시 후 다시 시도합니다.";
+                    saveToastText.transform.parent.gameObject.SetActive(true);
+                }
+            }
+        }
+
+        private static AdventurerClass ParseClass(
+            string value,
+            AdventurerClass fallback)
+        {
+            return Enum.TryParse(
+                value,
+                ignoreCase: false,
+                out AdventurerClass parsed)
+                    ? parsed
+                    : fallback;
+        }
+
+        private static int ParseStageNumber(
+            string stageId,
+            int fallback)
+        {
+            if (string.IsNullOrWhiteSpace(stageId))
+            {
+                return fallback;
+            }
+
+            int separator = stageId.LastIndexOf('-');
+            string number = separator >= 0
+                ? stageId.Substring(separator + 1)
+                : stageId;
+            return int.TryParse(number, out int parsed)
+                ? Mathf.Max(1, parsed)
+                : fallback;
         }
 
         private void BuildEquipmentPanel(RectTransform safeArea)
@@ -1783,6 +2140,17 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
+            Button resetEntryButton = CreateButton(
+                "GameDataResetEntry",
+                dungeonPanel,
+                "설정 · 데이터 초기화",
+                HeroLogUiTheme.SurfaceSubtle,
+                HeroLogUiTheme.Secondary,
+                new Vector2(0.58f, 0.915f),
+                new Vector2(0.95f, 0.995f),
+                Vector2.zero,
+                Vector2.zero);
+            resetEntryButton.onClick.AddListener(RequestGameDataReset);
             CreateText(
                 "DungeonTitle",
                 dungeonPanel,
@@ -1906,21 +2274,45 @@ namespace HeroLog.Prototype
 
             equipmentFlow.SelectedDungeonSlot =
                 AdventurerEquipment.Slots[slotIndex];
+            dungeonState.selectedSlot =
+                (int)equipmentFlow.SelectedDungeonSlot;
             dungeonResultText.text =
                 $"{GetSlotDisplayName(equipmentFlow.SelectedDungeonSlot)} " +
                 "슬롯을 집중 파밍합니다.";
+            SaveEquipmentFlowState();
             RefreshDungeonInterface();
         }
 
         private void RunSelectedDungeon()
         {
+            RefreshDailyDungeonState();
+            if (dungeonState.entryTickets <= 0)
+            {
+                dungeonResultText.text =
+                    "오늘 사용할 수 있는 장비 던전 입장권이 없습니다.";
+                return;
+            }
+
+            string transactionId =
+                $"dungeon:{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}:" +
+                Guid.NewGuid().ToString("N");
+            dungeonState.hasPendingRun = true;
+            dungeonState.entryConsumed = true;
+            dungeonState.resultCommitted = false;
+            dungeonState.pendingTransactionId = transactionId;
+            dungeonState.entryTickets--;
+            dungeonState.dailyUseCount++;
             EquipmentAcquisitionResult result =
                 equipmentFlow.RunEquipmentDungeon(
                     equipmentFlow.SelectedDungeonSlot);
             if (!result.HasItem)
             {
+                dungeonState.hasPendingRun = false;
+                dungeonState.resultCommitted = true;
+                equipmentFlow.TryRecordRewardTransaction(transactionId);
                 dungeonResultText.text =
                     "현재 보유 직업에서 획득 가능한 장비가 없습니다.";
+                SaveEquipmentFlowState();
                 return;
             }
 
@@ -1934,8 +2326,32 @@ namespace HeroLog.Prototype
                     $"{GetSlotDisplayName(result.Item.Slot)} · {itemName}";
             battleDropLogText.text = dungeonResultText.text;
             simulation.SetHeroDamage(party.TotalAttackDamage);
+            dungeonState.hasPendingRun = false;
+            dungeonState.resultCommitted = true;
+            equipmentFlow.TryRecordRewardTransaction(transactionId);
             SaveEquipmentFlowState();
             RefreshEquipmentInterface();
+        }
+
+        private void RefreshDailyDungeonState()
+        {
+            string todayUtc =
+                DateTime.UtcNow.ToString("yyyy-MM-dd");
+            if (string.Equals(
+                    dungeonState.dailyResetDateUtc,
+                    todayUtc,
+                    StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            dungeonState.dailyResetDateUtc = todayUtc;
+            dungeonState.dailyUseCount = 0;
+            dungeonState.entryTickets = 3;
+            dungeonState.hasPendingRun = false;
+            dungeonState.entryConsumed = false;
+            dungeonState.resultCommitted = false;
+            dungeonState.pendingTransactionId = string.Empty;
         }
 
         private void RefreshDungeonInterface()
@@ -2498,6 +2914,7 @@ namespace HeroLog.Prototype
                 $"{GetClassDisplayName(selectedGrowthClass)} " +
                 F(HeroLogTextKey.Level, after.Level) +
                 $" · 전투력 +{after.CombatPower - before.CombatPower:N0}";
+            SaveEquipmentFlowState();
             RefreshInterface();
         }
 

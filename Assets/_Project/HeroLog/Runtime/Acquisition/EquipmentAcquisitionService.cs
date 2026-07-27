@@ -182,6 +182,9 @@ namespace HeroLog.Acquisition
         public int selectedDungeonSlot;
         public string lastSafeStageId = "2-1";
         public long lastSeenUnixSeconds;
+        public long lastOfflineSettlementUnixSeconds;
+        public string[] recentRewardTransactionIds =
+            Array.Empty<string>();
         public EquipmentInventorySaveData equipment =
             new EquipmentInventorySaveData();
     }
@@ -199,6 +202,11 @@ namespace HeroLog.Acquisition
         private readonly EquipmentItemSnapshot[] catalog;
         private readonly HashSet<string> firstClearStages =
             new HashSet<string>();
+        private readonly HashSet<string> recentRewardTransactionIds =
+            new HashSet<string>();
+        private readonly Queue<string> rewardTransactionOrder =
+            new Queue<string>();
+        private const int MaximumRewardTransactions = 64;
 
         public EquipmentAcquisitionService(
             AdventurerParty party,
@@ -225,6 +233,8 @@ namespace HeroLog.Acquisition
 
         public long LastSeenUnixSeconds { get; set; }
 
+        public long LastOfflineSettlementUnixSeconds { get; set; }
+
         public bool TutorialGranted { get; private set; }
 
         public int FirstClearCount => firstClearStages.Count;
@@ -237,6 +247,7 @@ namespace HeroLog.Acquisition
             }
 
             TutorialGranted = true;
+            RecordRewardTransaction("tutorial:v001");
             return new[]
             {
                 Grant(
@@ -313,6 +324,7 @@ namespace HeroLog.Acquisition
             EquipmentItemSnapshot item =
                 classCandidates[random.NextIndex(classCandidates.Length)];
             firstClearStages.Add(stageId);
+            RecordRewardTransaction($"boss-first:{stageId}");
             LastSafeStageId = stageId;
             return Grant(
                 EquipmentAcquisitionSource.BossFirstClear,
@@ -409,28 +421,82 @@ namespace HeroLog.Acquisition
                 equipmentResults.ToArray());
         }
 
+        public bool TryClaimOfflineReward(
+            string stageId,
+            TimeSpan elapsed,
+            string transactionId,
+            out OfflineEquipmentReward reward)
+        {
+            if (string.IsNullOrWhiteSpace(transactionId) ||
+                recentRewardTransactionIds.Contains(transactionId))
+            {
+                reward = default;
+                return false;
+            }
+
+            reward = CalculateOfflineReward(stageId, elapsed);
+            RecordRewardTransaction(transactionId);
+            LastOfflineSettlementUnixSeconds =
+                DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            return true;
+        }
+
+        public string[] GetFirstClearStages()
+        {
+            string[] result =
+                new List<string>(firstClearStages).ToArray();
+            Array.Sort(result, StringComparer.Ordinal);
+            return result;
+        }
+
+        public string[] GetRecentRewardTransactionIds()
+        {
+            return rewardTransactionOrder.ToArray();
+        }
+
+        public bool HasProcessedRewardTransaction(string transactionId)
+        {
+            return !string.IsNullOrWhiteSpace(transactionId) &&
+                recentRewardTransactionIds.Contains(transactionId);
+        }
+
+        public bool TryRecordRewardTransaction(string transactionId)
+        {
+            if (string.IsNullOrWhiteSpace(transactionId) ||
+                recentRewardTransactionIds.Contains(transactionId))
+            {
+                return false;
+            }
+
+            RecordRewardTransaction(transactionId);
+            return true;
+        }
+
         public string CaptureJson()
         {
-            EquipmentFlowSaveData saveData =
-                new EquipmentFlowSaveData
-                {
-                    version = config.version,
-                    firstClearStages =
-                        new List<string>(firstClearStages).ToArray(),
-                    tutorialGranted = TutorialGranted,
-                    autoDismantleMaximum =
-                        AutoDismantleMaximum.HasValue
-                            ? (int)AutoDismantleMaximum.Value
-                            : -1,
-                    selectedDungeonSlot = (int)SelectedDungeonSlot,
-                    lastSafeStageId = LastSafeStageId,
-                    lastSeenUnixSeconds = LastSeenUnixSeconds,
-                    equipment = party.CaptureEquipmentState()
-                };
-            Array.Sort(
-                saveData.firstClearStages,
-                StringComparer.Ordinal);
-            return JsonUtility.ToJson(saveData);
+            return JsonUtility.ToJson(CaptureState());
+        }
+
+        public EquipmentFlowSaveData CaptureState()
+        {
+            return new EquipmentFlowSaveData
+            {
+                version = config.version,
+                firstClearStages = GetFirstClearStages(),
+                tutorialGranted = TutorialGranted,
+                autoDismantleMaximum =
+                    AutoDismantleMaximum.HasValue
+                        ? (int)AutoDismantleMaximum.Value
+                        : -1,
+                selectedDungeonSlot = (int)SelectedDungeonSlot,
+                lastSafeStageId = LastSafeStageId,
+                lastSeenUnixSeconds = LastSeenUnixSeconds,
+                lastOfflineSettlementUnixSeconds =
+                    LastOfflineSettlementUnixSeconds,
+                recentRewardTransactionIds =
+                    GetRecentRewardTransactionIds(),
+                equipment = party.CaptureEquipmentState()
+            };
         }
 
         public void RestoreJson(string json)
@@ -442,6 +508,11 @@ namespace HeroLog.Acquisition
 
             EquipmentFlowSaveData saveData =
                 JsonUtility.FromJson<EquipmentFlowSaveData>(json);
+            RestoreState(saveData);
+        }
+
+        public void RestoreState(EquipmentFlowSaveData saveData)
+        {
             if (saveData == null)
             {
                 return;
@@ -463,6 +534,19 @@ namespace HeroLog.Acquisition
             }
 
             TutorialGranted = saveData.tutorialGranted;
+            recentRewardTransactionIds.Clear();
+            rewardTransactionOrder.Clear();
+            if (saveData.recentRewardTransactionIds != null)
+            {
+                for (int index = 0;
+                     index < saveData.recentRewardTransactionIds.Length;
+                     index++)
+                {
+                    RecordRewardTransaction(
+                        saveData.recentRewardTransactionIds[index]);
+                }
+            }
+
             AutoDismantleMaximum =
                 Enum.IsDefined(
                     typeof(EquipmentRarity),
@@ -480,7 +564,26 @@ namespace HeroLog.Acquisition
                     ? "2-1"
                     : saveData.lastSafeStageId;
             LastSeenUnixSeconds = saveData.lastSeenUnixSeconds;
+            LastOfflineSettlementUnixSeconds =
+                saveData.lastOfflineSettlementUnixSeconds;
             party.RestoreEquipmentState(saveData.equipment);
+        }
+
+        private void RecordRewardTransaction(string transactionId)
+        {
+            if (string.IsNullOrWhiteSpace(transactionId) ||
+                !recentRewardTransactionIds.Add(transactionId))
+            {
+                return;
+            }
+
+            rewardTransactionOrder.Enqueue(transactionId);
+            while (rewardTransactionOrder.Count >
+                   MaximumRewardTransactions)
+            {
+                string expired = rewardTransactionOrder.Dequeue();
+                recentRewardTransactionIds.Remove(expired);
+            }
         }
 
         public static AdventurerClass SelectSmartDropClass(

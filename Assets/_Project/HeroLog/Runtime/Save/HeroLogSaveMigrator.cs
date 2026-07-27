@@ -1,0 +1,70 @@
+using System;
+
+namespace HeroLog.Save
+{
+    public sealed class HeroLogSaveMigrator
+    {
+        public const int CurrentSchemaVersion = 1;
+
+        public bool TryMigrate(
+            HeroLogSaveData data,
+            out HeroLogSaveData migrated,
+            out string error)
+        {
+            migrated = data;
+            if (data == null)
+            {
+                error = "마이그레이션할 저장 데이터가 없습니다.";
+                return false;
+            }
+
+            if (data.schemaVersion > CurrentSchemaVersion)
+            {
+                error = "저장 데이터가 앱보다 새로운 버전입니다.";
+                return false;
+            }
+
+            while (migrated.schemaVersion < CurrentSchemaVersion)
+            {
+                switch (migrated.schemaVersion)
+                {
+                    case 0:
+                        MigrateV0ToV1(migrated);
+                        break;
+                    default:
+                        error =
+                            $"지원하지 않는 schema {migrated.schemaVersion}입니다.";
+                        return false;
+                }
+            }
+
+            error = string.Empty;
+            return true;
+        }
+
+        private static void MigrateV0ToV1(HeroLogSaveData data)
+        {
+            data.progress ??= new HeroLogProgressData();
+            data.progress.party ??=
+                new HeroLog.Party.AdventurerPartySaveData();
+            data.progress.equipmentFlow ??=
+                new HeroLog.Acquisition.EquipmentFlowSaveData();
+            data.progress.dungeon ??= new DungeonSaveData();
+            data.progress.clearedStageIds ??= Array.Empty<string>();
+            data.progress.bossRewardStageIds ??= Array.Empty<string>();
+            data.progress.recentRewardTransactionIds ??=
+                Array.Empty<string>();
+            if (data.progress.currentStage < 1)
+            {
+                data.progress.currentStage = 1;
+            }
+
+            if (data.progress.safeStage < 1)
+            {
+                data.progress.safeStage = 1;
+            }
+
+            data.schemaVersion = 1;
+        }
+    }
+}

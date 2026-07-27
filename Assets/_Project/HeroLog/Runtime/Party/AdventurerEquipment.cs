@@ -251,7 +251,12 @@ namespace HeroLog.Party
         public string itemId;
         public string requiredClass;
         public string rarity;
+        public int enhancementLevel;
+        public bool isLocked;
+        public bool isFavorite;
+        public string acquiredAtUtc;
         public bool isEquipped;
+        public string equippedSlot;
         public bool isDismantleProtected;
     }
 
@@ -704,7 +709,15 @@ namespace HeroLog.Party
                         rarity = state.GetRarity(
                             itemId,
                             item.Rarity).ToString(),
+                        enhancementLevel =
+                            state.GetEnhancementLevel(itemId),
+                        isLocked = state.IsLocked(itemId),
+                        isFavorite = state.IsFavorite(itemId),
+                        acquiredAtUtc = state.GetAcquiredAtUtc(itemId),
                         isEquipped = state.IsEquipped(itemId),
+                        equippedSlot = state.IsEquipped(itemId)
+                            ? item.Slot.ToString()
+                            : string.Empty,
                         isDismantleProtected =
                             state.IsDismantleProtected(itemId)
                     });
@@ -765,6 +778,12 @@ namespace HeroLog.Party
                     item.Id,
                     rarity,
                     record.isDismantleProtected);
+                state.SetPersistentDetails(
+                    item.Id,
+                    Math.Max(0, record.enhancementLevel),
+                    record.isLocked,
+                    record.isFavorite,
+                    record.acquiredAtUtc);
                 if (record.isEquipped)
                 {
                     state.Equip(item.Slot, item.Id);
@@ -796,6 +815,14 @@ namespace HeroLog.Party
                     new Dictionary<string, EquipmentRarity>();
             private readonly HashSet<string> dismantleProtectedItems =
                 new HashSet<string>();
+            private readonly Dictionary<string, int> enhancementLevels =
+                new Dictionary<string, int>();
+            private readonly HashSet<string> lockedItems =
+                new HashSet<string>();
+            private readonly HashSet<string> favoriteItems =
+                new HashSet<string>();
+            private readonly Dictionary<string, string> acquiredAtUtc =
+                new Dictionary<string, string>();
 
             public EquipmentState()
                 : this(Array.Empty<string>())
@@ -840,6 +867,11 @@ namespace HeroLog.Party
                 }
 
                 rarityOverrides[itemId] = rarity;
+                if (!acquiredAtUtc.ContainsKey(itemId))
+                {
+                    acquiredAtUtc[itemId] =
+                        DateTime.UtcNow.ToString("O");
+                }
                 SetDismantleProtection(
                     itemId,
                     isDismantleProtected);
@@ -850,6 +882,10 @@ namespace HeroLog.Party
                 OwnedItemIds.Remove(itemId);
                 rarityOverrides.Remove(itemId);
                 dismantleProtectedItems.Remove(itemId);
+                enhancementLevels.Remove(itemId);
+                lockedItems.Remove(itemId);
+                favoriteItems.Remove(itemId);
+                acquiredAtUtc.Remove(itemId);
             }
 
             public EquipmentRarity GetRarity(
@@ -889,11 +925,74 @@ namespace HeroLog.Party
                 }
             }
 
+            public int GetEnhancementLevel(string itemId)
+            {
+                return enhancementLevels.TryGetValue(
+                    itemId,
+                    out int level)
+                        ? level
+                        : 0;
+            }
+
+            public bool IsLocked(string itemId)
+            {
+                return lockedItems.Contains(itemId);
+            }
+
+            public bool IsFavorite(string itemId)
+            {
+                return favoriteItems.Contains(itemId);
+            }
+
+            public string GetAcquiredAtUtc(string itemId)
+            {
+                return acquiredAtUtc.TryGetValue(
+                    itemId,
+                    out string value)
+                        ? value
+                        : string.Empty;
+            }
+
+            public void SetPersistentDetails(
+                string itemId,
+                int enhancementLevel,
+                bool isLocked,
+                bool isFavorite,
+                string acquiredUtc)
+            {
+                enhancementLevels[itemId] = enhancementLevel;
+                SetMembership(lockedItems, itemId, isLocked);
+                SetMembership(favoriteItems, itemId, isFavorite);
+                acquiredAtUtc[itemId] =
+                    string.IsNullOrWhiteSpace(acquiredUtc)
+                        ? DateTime.UtcNow.ToString("O")
+                        : acquiredUtc;
+            }
+
+            private static void SetMembership(
+                HashSet<string> values,
+                string itemId,
+                bool included)
+            {
+                if (included)
+                {
+                    values.Add(itemId);
+                }
+                else
+                {
+                    values.Remove(itemId);
+                }
+            }
+
             public void Clear()
             {
                 equippedItems.Clear();
                 rarityOverrides.Clear();
                 dismantleProtectedItems.Clear();
+                enhancementLevels.Clear();
+                lockedItems.Clear();
+                favoriteItems.Clear();
+                acquiredAtUtc.Clear();
                 OwnedItemIds.Clear();
             }
         }

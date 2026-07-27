@@ -66,6 +66,21 @@ namespace HeroLog.Combat
             heroDamage = damage;
         }
 
+        public void RestoreStage(int stage)
+        {
+            if (stage < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(stage));
+            }
+
+            Stage = stage;
+            KillsInStage = 0;
+            attackElapsedSeconds = 0d;
+            int maxHealth = config.GetMonsterMaxHealth(Stage);
+            firstMonster.Respawn(maxHealth, FrontSpawnDistance);
+            secondMonster.Respawn(maxHealth, SpawnDistance);
+        }
+
         public ForwardBattleStepResult Advance(float deltaTimeSeconds)
         {
             if (deltaTimeSeconds < 0f)

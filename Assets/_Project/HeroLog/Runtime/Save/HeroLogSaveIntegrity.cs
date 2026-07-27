@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using System.Security.Cryptography;
+using System.Text;
+using HeroLog.Acquisition;
+using HeroLog.Party;
+using UnityEngine;
+
+namespace HeroLog.Save
+{
+    public static class HeroLogSaveIntegrity
+    {
+        public static string ComputeChecksum(HeroLogSaveData data)
+        {
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            string previous = data.checksum;
+            data.checksum = string.Empty;
+            string canonicalJson = JsonUtility.ToJson(data);
+            data.checksum = previous;
+
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] digest = sha.ComputeHash(
+                    Encoding.UTF8.GetBytes(canonicalJson));
+                StringBuilder builder = new StringBuilder(digest.Length * 2);
+                for (int index = 0; index < digest.Length; index++)
+                {
+                    builder.Append(digest[index].ToString("x2"));
+                }
+
+                return builder.ToString();
+            }
+        }
+
+        public static bool HasValidChecksum(HeroLogSaveData data)
+        {
+            return data != null &&
+                !string.IsNullOrWhiteSpace(data.checksum) &&
+                string.Equals(
+                    data.checksum,
+                    ComputeChecksum(data),
+                    StringComparison.Ordinal);
+        }
+    }
+
+    public static class HeroLogSaveValidator
+    {
+        public static bool TryValidate(
+            HeroLogSaveData data,
+            out string error)
+        {
+            if (data == null || data.progress == null)
+            {
+                error = "저장 데이터 본문이 없습니다.";
+                return false;
+            }
+
+            HeroLogProgressData progress = data.progress;
+            if (data.revision < 0 ||
+                progress.gold < 0 ||
+                progress.diamonds < 0)
+            {
+                error = "재화 또는 revision이 음수입니다.";
+                return false;
+            }
+
+            if (progress.currentStage < 1 ||
+                progress.highestClearedStage < 0 ||
+                progress.safeStage < 1 ||
+                progress.safeStage > progress.currentStage ||
+                progress.currentStage > progress.highestClearedStage + 1)
+            {
+                error = "스테이지 진행 관계가 올바르지 않습니다.";
+                return false;
+            }
+
+            if (!HasUniqueNonEmpty(progress.clearedStageIds) ||
+                !HasUniqueNonEmpty(progress.bossRewardStageIds) ||
+                !HasUniqueNonEmpty(progress.recentRewardTransactionIds))
+            {
+                error = "클리어 또는 보상 거래 식별자가 중복되었습니다.";
+                return false;
+            }
+
+            if (!ValidateParty(progress.party, out error) ||
+                !ValidateEquipment(progress.equipmentFlow, out error) ||
+                !ValidateDungeon(progress.dungeon, out error))
+            {
+                return false;
+            }
+
+            error = string.Empty;
+            return true;
+        }
+
+        private static bool ValidateParty(
+            AdventurerPartySaveData party,
+            out string error)
+        {
+            if (party == null || party.adventurers == null)
+            {
+                error = "모험가 저장 데이터가 없습니다.";
+                return false;
+            }
+
+            HashSet<string> classes = new HashSet<string>();
+            for (int index = 0; index < party.adventurers.Length; index++)
+            {
+                AdventurerProgressSaveRecord record =
+                    party.adventurers[index];
+                if (record == null ||
+                    string.IsNullOrWhiteSpace(record.adventurerClass) ||
+                    !classes.Add(record.adventurerClass) ||
+                    record.level < 1 ||
+                    record.experience < 0 ||
+                    record.permanentGrowthCount < 0 ||
+                    record.permanentAttack < 0 ||
+                    record.permanentMaxHealth < 0 ||
+                    (record.isDeployed && !record.isUnlocked))
+                {
+                    error = "모험가 레벨·성장·편성 상태가 올바르지 않습니다.";
+                    return false;
+                }
+            }
+
+            error = string.Empty;
+            return true;
+        }
+
+        private static bool ValidateEquipment(
+            EquipmentFlowSaveData flow,
+            out string error)
+        {
+            EquipmentInventorySaveData inventory = flow?.equipment;
+            if (inventory == null || inventory.forgeDust < 0 ||
+                inventory.ownedItems == null)
+            {
+                error = "장비 인벤토리 상태가 올바르지 않습니다.";
+                return false;
+            }
+
+            HashSet<string> itemIds = new HashSet<string>();
+            HashSet<string> equippedSlots = new HashSet<string>();
+            for (int index = 0;
+                 index < inventory.ownedItems.Length;
+                 index++)
+            {
+                EquipmentOwnedSaveRecord item =
+                    inventory.ownedItems[index];
+                if (item == null ||
+                    string.IsNullOrWhiteSpace(item.itemId) ||
+                    !itemIds.Add(item.itemId) ||
+                    item.enhancementLevel < 0)
+                {
+                    error = "장비 ID 또는 강화 수치가 올바르지 않습니다.";
+                    return false;
+                }
+
+                if (item.isEquipped)
+                {
+                    string slotKey =
+                        $"{item.requiredClass}:{item.equippedSlot}";
+                    if (string.IsNullOrWhiteSpace(item.equippedSlot) ||
+                        !equippedSlots.Add(slotKey))
+                    {
+                        error = "한 슬롯에 장비가 중복 장착되었습니다.";
+                        return false;
+                    }
+                }
+            }
+
+            error = string.Empty;
+            return true;
+        }
+
+        private static bool ValidateDungeon(
+            DungeonSaveData dungeon,
+            out string error)
+        {
+            if (dungeon == null ||
+                dungeon.entryTickets < 0 ||
+                dungeon.dailyUseCount < 0 ||
+                dungeon.selectedSlot < 0 ||
+                dungeon.selectedSlot >= AdventurerEquipment.Slots.Count ||
+                (dungeon.resultCommitted && !dungeon.entryConsumed))
+            {
+                error = "장비 던전 상태가 올바르지 않습니다.";
+                return false;
+            }
+
+            error = string.Empty;
+            return true;
+        }
+
+        private static bool HasUniqueNonEmpty(string[] values)
+        {
+            if (values == null)
+            {
+                return false;
+            }
+
+            HashSet<string> unique = new HashSet<string>();
+            for (int index = 0; index < values.Length; index++)
+            {
+                if (string.IsNullOrWhiteSpace(values[index]) ||
+                    !unique.Add(values[index]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+}

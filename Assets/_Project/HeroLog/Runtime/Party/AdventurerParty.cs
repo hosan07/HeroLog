@@ -29,6 +29,34 @@ namespace HeroLog.Party
         UnknownClass
     }
 
+    public enum PartyFormationPosition
+    {
+        Front,
+        Back
+    }
+
+    [Serializable]
+    public sealed class AdventurerPartySaveData
+    {
+        public AdventurerProgressSaveRecord[] adventurers =
+            Array.Empty<AdventurerProgressSaveRecord>();
+    }
+
+    [Serializable]
+    public sealed class AdventurerProgressSaveRecord
+    {
+        public string adventurerClass;
+        public int level = 1;
+        public int experience;
+        public int permanentGrowthCount;
+        public int permanentAttack;
+        public int permanentMaxHealth;
+        public bool isUnlocked;
+        public bool isDeployed;
+        public string formationPosition =
+            PartyFormationPosition.Back.ToString();
+    }
+
     public readonly struct AdventurerSnapshot
     {
         public AdventurerSnapshot(
@@ -361,6 +389,79 @@ namespace HeroLog.Party
             return equipment.CaptureState();
         }
 
+        public AdventurerPartySaveData CapturePartyState()
+        {
+            List<AdventurerProgressSaveRecord> records =
+                new List<AdventurerProgressSaveRecord>();
+            foreach (AdventurerClass adventurerClass in UnlockOrder)
+            {
+                AdventurerState state = states[adventurerClass];
+                records.Add(new AdventurerProgressSaveRecord
+                {
+                    adventurerClass = adventurerClass.ToString(),
+                    level = state.Level,
+                    experience = state.Experience,
+                    permanentGrowthCount = state.PermanentGrowthCount,
+                    permanentAttack = state.PermanentAttack,
+                    permanentMaxHealth = state.PermanentMaxHealth,
+                    isUnlocked = state.IsUnlocked,
+                    isDeployed = state.IsDeployed,
+                    formationPosition = state.FormationPosition.ToString()
+                });
+            }
+
+            return new AdventurerPartySaveData
+            {
+                adventurers = records.ToArray()
+            };
+        }
+
+        public void RestorePartyState(AdventurerPartySaveData saveData)
+        {
+            if (saveData?.adventurers == null)
+            {
+                return;
+            }
+
+            for (int index = 0;
+                 index < saveData.adventurers.Length;
+                 index++)
+            {
+                AdventurerProgressSaveRecord record =
+                    saveData.adventurers[index];
+                if (record == null ||
+                    !Enum.TryParse(
+                        record.adventurerClass,
+                        ignoreCase: false,
+                        out AdventurerClass adventurerClass) ||
+                    !states.TryGetValue(
+                        adventurerClass,
+                        out AdventurerState state))
+                {
+                    continue;
+                }
+
+                PartyFormationPosition formation =
+                    DefaultFormation(adventurerClass);
+                if (Enum.TryParse(
+                    record.formationPosition,
+                    ignoreCase: false,
+                    out PartyFormationPosition parsedFormation))
+                {
+                    formation = parsedFormation;
+                }
+                state.Restore(
+                    Math.Max(1, Math.Min(MaximumLevel, record.level)),
+                    Math.Max(0, record.experience),
+                    Math.Max(0, record.permanentGrowthCount),
+                    Math.Max(0, record.permanentAttack),
+                    Math.Max(0, record.permanentMaxHealth),
+                    record.isUnlocked,
+                    record.isUnlocked && record.isDeployed,
+                    formation);
+            }
+        }
+
         public void RestoreEquipmentState(
             EquipmentInventorySaveData saveData)
         {
@@ -533,8 +634,10 @@ namespace HeroLog.Party
                 CriticalChancePerLevel = criticalChancePerLevel;
                 BaseLevelUpCost = baseLevelUpCost;
                 Level = 1;
+                Experience = 0;
                 IsUnlocked = isUnlocked;
                 IsDeployed = isUnlocked;
+                FormationPosition = DefaultFormation(adventurerClass);
             }
 
             public AdventurerClass Class { get; }
@@ -561,14 +664,26 @@ namespace HeroLog.Party
 
             public int Level { get; private set; }
 
+            public int Experience { get; private set; }
+
+            public int PermanentGrowthCount { get; private set; }
+
+            public int PermanentAttack { get; private set; }
+
+            public int PermanentMaxHealth { get; private set; }
+
             public int CombatPower =>
                 BaseCombatPower + (Level - 1) * CombatPowerPerLevel;
 
             public int AttackDamage =>
-                BaseAttackDamage + (Level - 1) * AttackDamagePerLevel;
+                BaseAttackDamage +
+                (Level - 1) * AttackDamagePerLevel +
+                PermanentAttack;
 
             public int MaxHealth =>
-                BaseMaxHealth + (Level - 1) * MaxHealthPerLevel;
+                BaseMaxHealth +
+                (Level - 1) * MaxHealthPerLevel +
+                PermanentMaxHealth;
 
             public float CriticalChance =>
                 BaseCriticalChance + (Level - 1) * CriticalChancePerLevel;
@@ -581,6 +696,12 @@ namespace HeroLog.Party
 
             public bool IsDeployed { get; private set; }
 
+            public PartyFormationPosition FormationPosition
+            {
+                get;
+                private set;
+            }
+
             public void UnlockAndDeploy()
             {
                 IsUnlocked = true;
@@ -590,6 +711,27 @@ namespace HeroLog.Party
             public void LevelUp()
             {
                 Level++;
+                PermanentGrowthCount++;
+            }
+
+            public void Restore(
+                int level,
+                int experience,
+                int permanentGrowthCount,
+                int permanentAttack,
+                int permanentMaxHealth,
+                bool isUnlocked,
+                bool isDeployed,
+                PartyFormationPosition formationPosition)
+            {
+                Level = level;
+                Experience = experience;
+                PermanentGrowthCount = permanentGrowthCount;
+                PermanentAttack = permanentAttack;
+                PermanentMaxHealth = permanentMaxHealth;
+                IsUnlocked = isUnlocked;
+                IsDeployed = isDeployed;
+                FormationPosition = formationPosition;
             }
 
             public AdventurerSnapshot ToSnapshot(
@@ -612,6 +754,15 @@ namespace HeroLog.Party
                     IsUnlocked,
                     IsDeployed);
             }
+        }
+
+        private static PartyFormationPosition DefaultFormation(
+            AdventurerClass adventurerClass)
+        {
+            return adventurerClass == AdventurerClass.Warrior ||
+                adventurerClass == AdventurerClass.Rogue
+                    ? PartyFormationPosition.Front
+                    : PartyFormationPosition.Back;
         }
     }
 }
