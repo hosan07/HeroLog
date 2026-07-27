@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using UnityEditor;
-using UnityEditor.Android;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 using Debug = UnityEngine.Debug;
@@ -229,15 +228,18 @@ namespace HeroLog.EditorTools
 
         private static AndroidBuildEnvironment ResolveEnvironment()
         {
-            string sdkRoot = AndroidExternalToolsSettings.sdkRootPath;
-            string ndkRoot = AndroidExternalToolsSettings.ndkRootPath;
-            string jdkRoot = AndroidExternalToolsSettings.jdkRootPath;
-            string androidPlayerRoot = Directory.GetParent(sdkRoot)?.FullName;
-            if (string.IsNullOrWhiteSpace(androidPlayerRoot))
-            {
-                throw new InvalidOperationException(
-                    "Unity Android Player 경로를 찾을 수 없습니다.");
-            }
+            string editorRoot = Path.GetFullPath(
+                Path.Combine(
+                    EditorApplication.applicationContentsPath,
+                    "..",
+                    ".."));
+            string androidPlayerRoot = Path.Combine(
+                editorRoot,
+                "PlaybackEngines",
+                "AndroidPlayer");
+            string sdkRoot = Path.Combine(androidPlayerRoot, "SDK");
+            string ndkRoot = Path.Combine(androidPlayerRoot, "NDK");
+            string jdkRoot = Path.Combine(androidPlayerRoot, "OpenJDK");
 
             string gradleRoot = Path.Combine(
                 androidPlayerRoot,
