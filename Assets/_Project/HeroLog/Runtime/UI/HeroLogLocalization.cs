@@ -67,6 +67,21 @@ namespace HeroLog.UI
         Dismantle,
         BulkDismantle,
         PromotionInfo,
+        ForgeTitle,
+        ForgeEnhanceTab,
+        ForgePromoteTab,
+        ForgeOpen,
+        ForgeEnhanceAction,
+        ForgePromoteAction,
+        ForgeDustShortage,
+        ForgeGoldShortage,
+        ForgeMaximumEnhancement,
+        ForgePromotionLocked,
+        ForgeEnhanceSuccess,
+        ForgePromotionSuccess,
+        ForgePromotionFailure,
+        ForgeSafeFailure,
+        ForgePityGuaranteed,
         RecentEquipment,
         CompareBeforeEquip,
         NoEquipment,
@@ -178,6 +193,30 @@ namespace HeroLog.UI
                 [HeroLogTextKey.Dismantle] = "분해",
                 [HeroLogTextKey.BulkDismantle] = "일괄 분해",
                 [HeroLogTextKey.PromotionInfo] = "승급 정보",
+                [HeroLogTextKey.ForgeTitle] = "대장간",
+                [HeroLogTextKey.ForgeEnhanceTab] = "강화",
+                [HeroLogTextKey.ForgePromoteTab] = "등급 승급",
+                [HeroLogTextKey.ForgeOpen] = "대장간",
+                [HeroLogTextKey.ForgeEnhanceAction] = "강화하기",
+                [HeroLogTextKey.ForgePromoteAction] = "등급 승급 도전",
+                [HeroLogTextKey.ForgeDustShortage] =
+                    "강화 가루가 부족해요",
+                [HeroLogTextKey.ForgeGoldShortage] =
+                    "골드가 부족해요",
+                [HeroLogTextKey.ForgeMaximumEnhancement] =
+                    "최대 강화에 도달했어요",
+                [HeroLogTextKey.ForgePromotionLocked] =
+                    "현재 등급의 최대 강화가 필요해요",
+                [HeroLogTextKey.ForgeEnhanceSuccess] =
+                    "강화 성공! 장비 전투력이 올랐어요",
+                [HeroLogTextKey.ForgePromotionSuccess] =
+                    "승급 성공! 장비 등급이 올랐어요",
+                [HeroLogTextKey.ForgePromotionFailure] =
+                    "승급 실패 · 장비는 안전하며 성공 확률이 올랐어요",
+                [HeroLogTextKey.ForgeSafeFailure] =
+                    "실패해도 장비와 강화 레벨은 유지됩니다.",
+                [HeroLogTextKey.ForgePityGuaranteed] =
+                    "다음 승급 확정",
                 [HeroLogTextKey.RecentEquipment] = "최근 획득 장비",
                 [HeroLogTextKey.CompareBeforeEquip] =
                     "현재 장비와 비교한 뒤 장착하세요.",

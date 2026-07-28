@@ -190,6 +190,13 @@ MonoBehaviour:
   - {fileID: -1396660533, guid: 343228ba568074a6694fcf4922f8e9e8, type: 3}
   - {fileID: -569335225, guid: 343228ba568074a6694fcf4922f8e9e8, type: 3}
   - {fileID: 1835507548, guid: 343228ba568074a6694fcf4922f8e9e8, type: 3}
+  equipmentForgeEffectSprites:
+  - {fileID: 807465991, guid: d0e22e5f7dd6f459db53874927005764, type: 3}
+  - {fileID: 936001991, guid: d0e22e5f7dd6f459db53874927005764, type: 3}
+  - {fileID: -844130666, guid: d0e22e5f7dd6f459db53874927005764, type: 3}
+  - {fileID: 1454453161, guid: d0e22e5f7dd6f459db53874927005764, type: 3}
+  - {fileID: 338009775, guid: d0e22e5f7dd6f459db53874927005764, type: 3}
+  - {fileID: -1788591782, guid: d0e22e5f7dd6f459db53874927005764, type: 3}
 --- !u!4 &1743611711
 Transform:
   m_ObjectHideFlags: 0

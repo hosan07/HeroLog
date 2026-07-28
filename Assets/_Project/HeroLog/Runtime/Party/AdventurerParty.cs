@@ -507,6 +507,32 @@ namespace HeroLog.Party
                 IsUnlocked(adventurerClass));
         }
 
+        public EquipmentForgeResult TryEnhanceEquipment(
+            AdventurerClass adventurerClass,
+            string itemId,
+            int availableGold)
+        {
+            return equipment.TryEnhance(
+                adventurerClass,
+                itemId,
+                IsUnlocked(adventurerClass),
+                availableGold);
+        }
+
+        public EquipmentForgeResult TryPromoteEquipment(
+            AdventurerClass adventurerClass,
+            string itemId,
+            int availableGold,
+            float promotionRoll)
+        {
+            return equipment.TryPromote(
+                adventurerClass,
+                itemId,
+                IsUnlocked(adventurerClass),
+                availableGold,
+                promotionRoll);
+        }
+
         public AdventurerPurchaseResult TryPurchase(
             AdventurerClass adventurerClass,
             int availableGold)

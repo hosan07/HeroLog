@@ -1,0 +1,374 @@
+fileFormatVersion: 2
+guid: d0e22e5f7dd6f459db53874927005764
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5358483516961295840
+    second: forge-vfx-atlas-6c-v005_0
+  - first:
+      213: -2739800336129462896
+    second: forge-vfx-atlas-6c-v005_1
+  - first:
+      213: -5320910635476537753
+    second: forge-vfx-atlas-6c-v005_2
+  - first:
+      213: -6355498215487168813
+    second: forge-vfx-atlas-6c-v005_3
+  - first:
+      213: -239678022571346446
+    second: forge-vfx-atlas-6c-v005_4
+  - first:
+      213: -2221885410455511747
+    second: forge-vfx-atlas-6c-v005_5
+  - first:
+      213: 6756324600650429919
+    second: forge-vfx-atlas-6c-v005_6
+  - first:
+      213: 4758821762378590753
+    second: forge-vfx-atlas-6c-v005_7
+  - first:
+      213: 3965045152093524505
+    second: forge-vfx-atlas-6c-v005_8
+  - first:
+      213: 1185698510152052571
+    second: forge-vfx-atlas-6c-v005_9
+  - first:
+      213: 6619012970564950585
+    second: forge-vfx-atlas-6c-v005_10
+  - first:
+      213: -5811053417641296172
+    second: forge-vfx-atlas-6c-v005_11
+  - first:
+      213: 4172915883908132079
+    second: forge-vfx-atlas-6c-v005_12
+  - first:
+      213: 6874273243261637152
+    second: forge-vfx-atlas-6c-v005_13
+  - first:
+      213: -5862136820941533246
+    second: forge-vfx-atlas-6c-v005_14
+  - first:
+      213: 8841728947265679073
+    second: forge-vfx-atlas-6c-v005_15
+  - first:
+      213: 2762061911838171006
+    second: forge-vfx-atlas-6c-v005_16
+  - first:
+      213: -6414039427281687291
+    second: forge-vfx-atlas-6c-v005_17
+  - first:
+      213: 6789882327685002856
+    second: forge-vfx-atlas-6c-v005_18
+  - first:
+      213: 9057134894830707705
+    second: forge-vfx-atlas-6c-v005_19
+  - first:
+      213: -5119223929362421703
+    second: forge-vfx-atlas-6c-v005_20
+  - first:
+      213: -2252253160300468416
+    second: forge-vfx-atlas-6c-v005_21
+  - first:
+      213: -50708181190742322
+    second: forge-vfx-atlas-6c-v005_22
+  - first:
+      213: -1647267445290494649
+    second: forge-vfx-atlas-6c-v005_23
+  - first:
+      213: -8986584297082860121
+    second: forge-vfx-atlas-6c-v005_24
+  - first:
+      213: 381832464755745313
+    second: forge-vfx-atlas-6c-v005_25
+  - first:
+      213: 960162951752455863
+    second: forge-vfx-atlas-6c-v005_26
+  - first:
+      213: 937589179700063185
+    second: forge-vfx-atlas-6c-v005_27
+  - first:
+      213: 7435082083778926683
+    second: forge-vfx-atlas-6c-v005_28
+  - first:
+      213: -7823317614942197745
+    second: forge-vfx-atlas-6c-v005_29
+  - first:
+      213: -5781391187581028452
+    second: forge-vfx-atlas-6c-v005_30
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: ForgeEffect_00_HammerApproach
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 512
+        width: 512
+        height: 512
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b56ce79131b824f46bdc4db9520d0fb7
+      internalID: 807465991
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ForgeEffect_01_HammerImpact
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 512
+        width: 512
+        height: 512
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b3f082e58d59a466493a54894e7f8441
+      internalID: 936001991
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ForgeEffect_02_EnhanceSuccess
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 512
+        width: 512
+        height: 512
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0d8d247e489014840aca05e32c64aafe
+      internalID: -844130666
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ForgeEffect_03_PromotionStart
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 512
+        height: 512
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e1589ddacf73d42ab9e9b240cb40f698
+      internalID: 1454453161
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ForgeEffect_04_PromotionSuccess
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 512
+        height: 512
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5de6a1258a2ef44048e8e50420d79021
+      internalID: 338009775
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ForgeEffect_05_PromotionSafeFailure
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 512
+        height: 512
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 306c4ce9f7a174988bff73e8a19d7e3e
+      internalID: -1788591782
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID: b48b7ec608c6a4e5289ea25a84093821
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      ForgeEffect_00_HammerApproach: 807465991
+      ForgeEffect_01_HammerImpact: 936001991
+      ForgeEffect_02_EnhanceSuccess: -844130666
+      ForgeEffect_03_PromotionStart: 1454453161
+      ForgeEffect_04_PromotionSuccess: 338009775
+      ForgeEffect_05_PromotionSafeFailure: -1788591782
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

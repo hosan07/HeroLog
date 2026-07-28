@@ -145,6 +145,8 @@ namespace HeroLog.Save
 
             HashSet<string> itemIds = new HashSet<string>();
             HashSet<string> equippedSlots = new HashSet<string>();
+            EquipmentForgeConfig forgeConfig =
+                EquipmentForgeConfig.Load();
             for (int index = 0;
                  index < inventory.ownedItems.Length;
                  index++)
@@ -154,9 +156,28 @@ namespace HeroLog.Save
                 if (item == null ||
                     string.IsNullOrWhiteSpace(item.itemId) ||
                     !itemIds.Add(item.itemId) ||
-                    item.enhancementLevel < 0)
+                    !Enum.TryParse(
+                        item.rarity,
+                        ignoreCase: false,
+                        out EquipmentRarity rarity) ||
+                    !Enum.IsDefined(
+                        typeof(EquipmentRarity),
+                        rarity))
                 {
                     error = "장비 ID 또는 강화 수치가 올바르지 않습니다.";
+                    return false;
+                }
+
+                EquipmentForgeRarityRule forgeRule =
+                    forgeConfig.GetRule(rarity);
+                if (item.enhancementLevel < 0 ||
+                    item.enhancementLevel >
+                    forgeRule.enhancementCap ||
+                    item.promotionFailureCount < 0 ||
+                    item.promotionFailureCount >
+                    forgeConfig.GetGuaranteedFailureCount(rarity))
+                {
+                    error = "장비 강화·승급 보정 수치가 올바르지 않습니다.";
                     return false;
                 }
 

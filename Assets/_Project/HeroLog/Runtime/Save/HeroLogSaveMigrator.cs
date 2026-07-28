@@ -4,7 +4,7 @@ namespace HeroLog.Save
 {
     public sealed class HeroLogSaveMigrator
     {
-        public const int CurrentSchemaVersion = 1;
+        public const int CurrentSchemaVersion = 2;
 
         public bool TryMigrate(
             HeroLogSaveData data,
@@ -30,6 +30,9 @@ namespace HeroLog.Save
                 {
                     case 0:
                         MigrateV0ToV1(migrated);
+                        break;
+                    case 1:
+                        MigrateV1ToV2(migrated);
                         break;
                     default:
                         error =
@@ -65,6 +68,46 @@ namespace HeroLog.Save
             }
 
             data.schemaVersion = 1;
+        }
+
+        private static void MigrateV1ToV2(HeroLogSaveData data)
+        {
+            HeroLog.Party.EquipmentInventorySaveData inventory =
+                data.progress?.equipmentFlow?.equipment;
+            HeroLog.Party.EquipmentOwnedSaveRecord[] records =
+                inventory?.ownedItems;
+            if (records != null)
+            {
+                HeroLog.Party.EquipmentForgeConfig config =
+                    HeroLog.Party.EquipmentForgeConfig.Load();
+                for (int index = 0; index < records.Length; index++)
+                {
+                    HeroLog.Party.EquipmentOwnedSaveRecord record =
+                        records[index];
+                    if (record == null ||
+                        !Enum.TryParse(
+                            record.rarity,
+                            ignoreCase: false,
+                            out HeroLog.Party.EquipmentRarity rarity) ||
+                        !Enum.IsDefined(
+                            typeof(HeroLog.Party.EquipmentRarity),
+                            rarity))
+                    {
+                        continue;
+                    }
+
+                    int cap =
+                        config.GetRule(rarity).enhancementCap;
+                    record.enhancementLevel = Math.Min(
+                        cap,
+                        Math.Max(0, record.enhancementLevel));
+                    record.promotionFailureCount = Math.Min(
+                        config.GetGuaranteedFailureCount(rarity),
+                        Math.Max(0, record.promotionFailureCount));
+                }
+            }
+
+            data.schemaVersion = 2;
         }
     }
 }

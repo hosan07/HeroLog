@@ -56,6 +56,9 @@ namespace HeroLog.EditorTools
         private const string EquipmentRarityFramesPath =
             "Assets/_Project/HeroLog/Art/Equipment/RarityFrames/" +
             "EQP_RarityFrames_3x2_v003.png";
+        private const string EquipmentForgeEffectsPath =
+            "Assets/_Project/HeroLog/Art/VFX/Forge/v005/" +
+            "forge-vfx-atlas-6c-v005.png";
         private const string AnimationDirectory =
             "Assets/_Project/HeroLog/Animations";
         private const string ArcherAttackClipPath =
@@ -125,6 +128,20 @@ namespace HeroLog.EditorTools
                     "Mythic"
                 },
                 "RarityFrame");
+            Sprite[] equipmentForgeEffects = ConfigureGridSheet(
+                EquipmentForgeEffectsPath,
+                3,
+                2,
+                new[]
+                {
+                    "HammerApproach",
+                    "HammerImpact",
+                    "EnhanceSuccess",
+                    "PromotionStart",
+                    "PromotionSuccess",
+                    "PromotionSafeFailure"
+                },
+                "ForgeEffect");
             EnsureAnimationDirectory();
 
             AnimationClip archerAttackClip = BuildLoopClip(
@@ -196,7 +213,8 @@ namespace HeroLog.EditorTools
                 koreanFont,
                 koreanFontAsset,
                 equipmentSlotSprites,
-                equipmentRarityFrames);
+                equipmentRarityFrames,
+                equipmentForgeEffects);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log(
@@ -204,7 +222,8 @@ namespace HeroLog.EditorTools
                 "6 archer run frames, 6 archer attack frames, " +
                 "6 warrior run frames, 6 slime frames, 6 acorn frames, " +
                 "class roster slices, forest background, Pretendard font, " +
-                "9 equipment icons, 6 rarity frames, scene assets assigned.");
+                "9 equipment icons, 6 rarity frames, 6 forge effects, " +
+                "scene assets assigned.");
         }
 
         private static TMP_FontAsset BuildPretendardFontAsset(Font sourceFont)
@@ -694,7 +713,8 @@ namespace HeroLog.EditorTools
             Font koreanFont,
             TMP_FontAsset koreanFontAsset,
             IReadOnlyList<Sprite> equipmentSlotSprites,
-            IReadOnlyList<Sprite> equipmentRarityFrames)
+            IReadOnlyList<Sprite> equipmentRarityFrames,
+            IReadOnlyList<Sprite> equipmentForgeEffects)
         {
             Scene scene = EditorSceneManager.OpenScene(
                 ScenePath,
@@ -743,6 +763,10 @@ namespace HeroLog.EditorTools
                 serializedController.FindProperty(
                     "equipmentRarityFrameSprites"),
                 equipmentRarityFrames);
+            AssignSpriteArray(
+                serializedController.FindProperty(
+                    "equipmentForgeEffectSprites"),
+                equipmentForgeEffects);
             serializedController.ApplyModifiedPropertiesWithoutUndo();
 
             EditorUtility.SetDirty(prototype);

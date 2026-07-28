@@ -343,13 +343,13 @@ namespace HeroLog.Tests
             AdventurerSnapshot archer =
                 party.GetSnapshot(AdventurerClass.Archer);
 
-            Assert.That(archer.AttackDamage, Is.EqualTo(307));
-            Assert.That(archer.MaxHealth, Is.EqualTo(930));
+            Assert.That(archer.AttackDamage, Is.EqualTo(341));
+            Assert.That(archer.MaxHealth, Is.EqualTo(1182));
             Assert.That(
                 archer.CriticalChance,
-                Is.EqualTo(0.108f).Within(0.0001f));
-            Assert.That(archer.EquipmentCombatPower, Is.EqualTo(3156));
-            Assert.That(archer.CombatPower, Is.EqualTo(4256));
+                Is.EqualTo(0.12024f).Within(0.0001f));
+            Assert.That(archer.EquipmentCombatPower, Is.EqualTo(3559));
+            Assert.That(archer.CombatPower, Is.EqualTo(4659));
             Assert.That(archer.EquippedItemCount, Is.EqualTo(3));
         }
 
@@ -364,10 +364,12 @@ namespace HeroLog.Tests
                     "eqp.archer.starter.gloves");
 
             Assert.That(item.Id, Is.EqualTo("eqp.archer.starter.gloves"));
-            Assert.That(item.AttackDamage, Is.EqualTo(38));
-            Assert.That(item.MaxHealth, Is.EqualTo(265));
-            Assert.That(item.CriticalChance, Is.EqualTo(0.015f));
-            Assert.That(item.CombatPower, Is.EqualTo(448));
+            Assert.That(item.AttackDamage, Is.EqualTo(45));
+            Assert.That(item.MaxHealth, Is.EqualTo(313));
+            Assert.That(
+                item.CriticalChance,
+                Is.EqualTo(0.0177f).Within(0.0001f));
+            Assert.That(item.CombatPower, Is.EqualTo(530));
             Assert.That(item.DropStage, Is.EqualTo("2-2"));
             Assert.That(item.DropChance, Is.EqualTo(0.06f));
             Assert.That(item.DismantleReward, Is.EqualTo(255));

@@ -50,7 +50,9 @@ namespace HeroLog.Tests.EditMode
             Assert.That(load.Data.progress.gold, Is.EqualTo(321));
             Assert.That(load.Data.progress.diamonds, Is.EqualTo(7));
             Assert.That(load.Data.revision, Is.EqualTo(1));
-            Assert.That(load.Data.schemaVersion, Is.EqualTo(1));
+            Assert.That(
+                load.Data.schemaVersion,
+                Is.EqualTo(HeroLogSaveMigrator.CurrentSchemaVersion));
             Assert.That(load.Data.appVersion, Is.EqualTo("0.1.0"));
             Assert.That(
                 HeroLogSaveIntegrity.HasValidChecksum(load.Data),

@@ -95,6 +95,9 @@ namespace HeroLog.Prototype
         [SerializeField]
         private Sprite[] equipmentRarityFrameSprites = new Sprite[6];
 
+        [SerializeField]
+        private Sprite[] equipmentForgeEffectSprites = new Sprite[6];
+
         private static readonly Color Navy = HeroLogUiTheme.Primary;
         private static readonly Color Sky = new Color32(208, 239, 245, 255);
         private static readonly Color Cream = HeroLogUiTheme.Surface;
@@ -185,15 +188,27 @@ namespace HeroLog.Prototype
         private Button equipmentEquipButton;
         private Button equipmentDismantleButton;
         private Button equipmentBulkDismantleButton;
+        private Button equipmentForgeOpenButton;
+        private Button equipmentForgeEnhanceTabButton;
+        private Button equipmentForgePromoteTabButton;
+        private Button equipmentForgeActionButton;
         private RectTransform battlefieldRoot;
         private RectTransform growthPanel;
         private RectTransform equipmentPanel;
+        private RectTransform equipmentForgeOverlay;
         private RectTransform dungeonPanel;
         private RectTransform offlinePanel;
         private RectTransform saveStatusPanel;
         private TMP_Text saveStatusTitleText;
         private TMP_Text saveStatusDescriptionText;
         private TMP_Text saveToastText;
+        private TMP_Text equipmentForgeCurrencyText;
+        private TMP_Text equipmentForgeItemText;
+        private TMP_Text equipmentForgeProgressText;
+        private TMP_Text equipmentForgeCostText;
+        private TMP_Text equipmentForgeStatusText;
+        private Image equipmentForgeEffectImage;
+        private bool isForgePromotionTab;
         private Button saveStatusPrimaryButton;
         private RectTransform heroAvatar;
         private RectTransform warriorAvatar;
@@ -1335,6 +1350,7 @@ namespace HeroLog.Prototype
             BuildBattlefield(safeArea);
             BuildGrowthPanel(safeArea);
             BuildEquipmentPanel(safeArea);
+            BuildEquipmentForgeOverlay(safeArea);
             BuildDungeonPanel(safeArea);
             BuildBottomNavigation(safeArea);
             BuildOfflinePanel(safeArea);
@@ -2428,7 +2444,7 @@ namespace HeroLog.Prototype
                 Coral,
                 TextAnchor.MiddleCenter,
                 new Vector2(0.03f, 0.02f),
-                new Vector2(0.61f, 0.3f),
+                new Vector2(0.47f, 0.3f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -2475,6 +2491,19 @@ namespace HeroLog.Prototype
             equipmentBulkDismantleButton.onClick.AddListener(
                 TryDismantleLowRarityEquipment);
 
+            equipmentForgeOpenButton = CreateButton(
+                "EquipmentForgeOpen",
+                detailCard,
+                T(HeroLogTextKey.ForgeOpen),
+                Gold,
+                Navy,
+                new Vector2(0.48f, 0.02f),
+                new Vector2(0.63f, 0.49f),
+                Vector2.zero,
+                Vector2.zero);
+            equipmentForgeOpenButton.onClick.AddListener(
+                ShowEquipmentForge);
+
             for (int index = 0;
                  index < equipmentInventoryButtons.Length;
                  index++)
@@ -2505,8 +2534,210 @@ namespace HeroLog.Prototype
             equipmentPanel.gameObject.SetActive(false);
         }
 
+        private void BuildEquipmentForgeOverlay(RectTransform safeArea)
+        {
+            equipmentForgeOverlay = CreateImage(
+                "EquipmentForgeOverlay",
+                safeArea,
+                new Color32(16, 29, 45, 205),
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero);
+            equipmentForgeOverlay.GetComponent<Image>().raycastTarget = true;
+
+            RectTransform card = CreateImage(
+                "EquipmentForgeCard",
+                equipmentForgeOverlay,
+                new Color32(255, 252, 241, 255),
+                new Vector2(0.05f, 0.17f),
+                new Vector2(0.95f, 0.8f),
+                Vector2.zero,
+                Vector2.zero);
+
+            CreateText(
+                "ForgeEyebrow",
+                card,
+                "FORGE · " +
+                    GetClassDisplayName(selectedEquipmentClass),
+                HeroLogUiTheme.MicroSize,
+                new Color32(169, 123, 40, 255),
+                TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.91f),
+                new Vector2(0.7f, 0.97f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            CreateText(
+                "ForgeTitle",
+                card,
+                T(HeroLogTextKey.ForgeTitle),
+                HeroLogUiTheme.TitleSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.82f),
+                new Vector2(0.62f, 0.92f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            equipmentForgeCurrencyText = CreateText(
+                "ForgeCurrency",
+                card,
+                string.Empty,
+                HeroLogUiTheme.CaptionSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.76f),
+                new Vector2(0.8f, 0.83f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            Button closeButton = CreateButton(
+                "ForgeClose",
+                card,
+                "×",
+                Color.white,
+                Navy,
+                new Vector2(0.86f, 0.86f),
+                new Vector2(0.96f, 0.95f),
+                Vector2.zero,
+                Vector2.zero);
+            closeButton.onClick.AddListener(HideEquipmentForge);
+
+            RectTransform itemCard = CreateImage(
+                "ForgeItemCard",
+                card,
+                Color.white,
+                new Vector2(0.05f, 0.62f),
+                new Vector2(0.95f, 0.75f),
+                Vector2.zero,
+                Vector2.zero);
+            equipmentForgeItemText = CreateText(
+                "ForgeItem",
+                itemCard,
+                string.Empty,
+                HeroLogUiTheme.BodySize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.04f, 0.08f),
+                new Vector2(0.96f, 0.92f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            equipmentForgeEnhanceTabButton = CreateButton(
+                "ForgeEnhanceTab",
+                card,
+                T(HeroLogTextKey.ForgeEnhanceTab),
+                Color.white,
+                Navy,
+                new Vector2(0.05f, 0.53f),
+                new Vector2(0.5f, 0.61f),
+                Vector2.zero,
+                Vector2.zero);
+            equipmentForgePromoteTabButton = CreateButton(
+                "ForgePromoteTab",
+                card,
+                T(HeroLogTextKey.ForgePromoteTab),
+                HeroLogUiTheme.SurfaceSubtle,
+                Navy,
+                new Vector2(0.5f, 0.53f),
+                new Vector2(0.95f, 0.61f),
+                Vector2.zero,
+                Vector2.zero);
+            equipmentForgeEnhanceTabButton.onClick.AddListener(
+                () => SelectForgeTab(false));
+            equipmentForgePromoteTabButton.onClick.AddListener(
+                () => SelectForgeTab(true));
+
+            RectTransform progressCard = CreateImage(
+                "ForgeProgressCard",
+                card,
+                HeroLogUiTheme.SurfaceSubtle,
+                new Vector2(0.05f, 0.28f),
+                new Vector2(0.95f, 0.51f),
+                Vector2.zero,
+                Vector2.zero);
+            equipmentForgeProgressText = CreateText(
+                "ForgeProgress",
+                progressCard,
+                string.Empty,
+                HeroLogUiTheme.SubtitleSize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.48f),
+                new Vector2(0.96f, 0.96f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            equipmentForgeCostText = CreateText(
+                "ForgeCost",
+                progressCard,
+                string.Empty,
+                HeroLogUiTheme.CaptionSize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.04f, 0.05f),
+                new Vector2(0.96f, 0.52f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Normal);
+
+            equipmentForgeActionButton = CreateButton(
+                "ForgeAction",
+                card,
+                T(HeroLogTextKey.ForgeEnhanceAction),
+                Gold,
+                Navy,
+                new Vector2(0.05f, 0.13f),
+                new Vector2(0.95f, 0.25f),
+                Vector2.zero,
+                Vector2.zero);
+            equipmentForgeActionButton.onClick.AddListener(
+                TryForgeSelectedEquipment);
+
+            equipmentForgeStatusText = CreateText(
+                "ForgeStatus",
+                card,
+                T(HeroLogTextKey.ForgeSafeFailure),
+                HeroLogUiTheme.CaptionSize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.05f, 0.03f),
+                new Vector2(0.95f, 0.12f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            equipmentForgeStatusText.enableAutoSizing = true;
+            equipmentForgeStatusText.fontSizeMin =
+                HeroLogUiTheme.MicroSize;
+            equipmentForgeStatusText.fontSizeMax =
+                HeroLogUiTheme.CaptionSize;
+
+            RectTransform effect = CreateImage(
+                "ForgeEffect",
+                card,
+                Color.white,
+                new Vector2(0.36f, 0.3f),
+                new Vector2(0.64f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            equipmentForgeEffectImage = effect.GetComponent<Image>();
+            equipmentForgeEffectImage.preserveAspect = true;
+            equipmentForgeEffectImage.raycastTarget = false;
+            equipmentForgeEffectImage.enabled = false;
+
+            equipmentForgeOverlay.gameObject.SetActive(false);
+        }
+
         private void ShowEquipmentView()
         {
+            if (equipmentForgeOverlay != null)
+            {
+                HideEquipmentForge();
+            }
+
             isGrowthView = false;
             isEquipmentView = true;
             isDungeonView = false;
@@ -2556,6 +2787,291 @@ namespace HeroLog.Prototype
                 $"{GetEquipmentDisplayName(items[itemIndex])} · " +
                 T(HeroLogTextKey.Selected);
             RefreshEquipmentInterface();
+        }
+
+        private void ShowEquipmentForge()
+        {
+            EquipmentItemSnapshot[] items =
+                party.GetOwnedEquipment(selectedEquipmentClass);
+            if (items.Length == 0 ||
+                selectedEquipmentItemIndex >= items.Length)
+            {
+                equipmentStatusText.text =
+                    T(HeroLogTextKey.NoEquipment);
+                return;
+            }
+
+            isForgePromotionTab = false;
+            equipmentForgeStatusText.text =
+                T(HeroLogTextKey.ForgeSafeFailure);
+            equipmentForgeEffectImage.enabled = false;
+            equipmentForgeOverlay.gameObject.SetActive(true);
+            equipmentForgeOverlay.SetAsLastSibling();
+            RefreshEquipmentForge();
+        }
+
+        private void HideEquipmentForge()
+        {
+            equipmentForgeOverlay.gameObject.SetActive(false);
+            equipmentForgeEffectImage.enabled = false;
+        }
+
+        private void SelectForgeTab(bool promotion)
+        {
+            isForgePromotionTab = promotion;
+            equipmentForgeStatusText.text = promotion
+                ? T(HeroLogTextKey.ForgeSafeFailure)
+                : "강화 성공률은 항상 100%입니다.";
+            equipmentForgeEffectImage.enabled = false;
+            RefreshEquipmentForge();
+        }
+
+        private void TryForgeSelectedEquipment()
+        {
+            EquipmentItemSnapshot[] items =
+                party.GetOwnedEquipment(selectedEquipmentClass);
+            if (items.Length == 0 ||
+                selectedEquipmentItemIndex >= items.Length)
+            {
+                HideEquipmentForge();
+                return;
+            }
+
+            EquipmentItemSnapshot selectedItem =
+                items[selectedEquipmentItemIndex];
+            EquipmentForgeResult result = isForgePromotionTab
+                ? party.TryPromoteEquipment(
+                    selectedEquipmentClass,
+                    selectedItem.Id,
+                    gold,
+                    UnityEngine.Random.value)
+                : party.TryEnhanceEquipment(
+                    selectedEquipmentClass,
+                    selectedItem.Id,
+                    gold);
+
+            if (result.Enhanced)
+            {
+                gold = result.RemainingGold;
+                equipmentForgeStatusText.text =
+                    T(HeroLogTextKey.ForgeEnhanceSuccess);
+                ShowForgeEffect(2);
+                SynchronizePartySurvival();
+                SaveEquipmentFlowState();
+            }
+            else if (result.PromotionAttempted)
+            {
+                gold = result.RemainingGold;
+                equipmentForgeStatusText.text =
+                    result.PromotionSucceeded
+                        ? T(HeroLogTextKey.ForgePromotionSuccess)
+                        : T(HeroLogTextKey.ForgePromotionFailure);
+                ShowForgeEffect(
+                    result.PromotionSucceeded ? 4 : 5);
+                SynchronizePartySurvival();
+                SaveEquipmentFlowState();
+            }
+            else
+            {
+                equipmentForgeStatusText.text =
+                    ForgeFailureMessage(result.Status);
+            }
+
+            RefreshInterface();
+            RefreshEquipmentForge();
+        }
+
+        private void ShowForgeEffect(int index)
+        {
+            equipmentForgeEffectImage.sprite = GetSpriteAt(
+                equipmentForgeEffectSprites,
+                index);
+            equipmentForgeEffectImage.enabled =
+                equipmentForgeEffectImage.sprite != null;
+        }
+
+        private string ForgeFailureMessage(
+            EquipmentForgeStatus status)
+        {
+            return status switch
+            {
+                EquipmentForgeStatus.InsufficientGold =>
+                    T(HeroLogTextKey.ForgeGoldShortage),
+                EquipmentForgeStatus.InsufficientForgeDust =>
+                    T(HeroLogTextKey.ForgeDustShortage),
+                EquipmentForgeStatus.EnhancementCapReached =>
+                    T(HeroLogTextKey.ForgeMaximumEnhancement),
+                EquipmentForgeStatus.EnhancementCapRequired =>
+                    T(HeroLogTextKey.ForgePromotionLocked),
+                EquipmentForgeStatus.MythicMaximumReached =>
+                    T(HeroLogTextKey.ForgeMaximumEnhancement),
+                EquipmentForgeStatus.LockedAdventurer =>
+                    T(HeroLogTextKey.UnlockRequired),
+                _ => T(HeroLogTextKey.NoEquipment)
+            };
+        }
+
+        private void RefreshEquipmentForge()
+        {
+            if (equipmentForgeOverlay == null ||
+                !equipmentForgeOverlay.gameObject.activeSelf)
+            {
+                return;
+            }
+
+            EquipmentItemSnapshot[] items =
+                party.GetOwnedEquipment(selectedEquipmentClass);
+            if (items.Length == 0)
+            {
+                HideEquipmentForge();
+                return;
+            }
+
+            if (selectedEquipmentItemIndex >= items.Length)
+            {
+                selectedEquipmentItemIndex = 0;
+            }
+
+            EquipmentItemSnapshot item =
+                items[selectedEquipmentItemIndex];
+            equipmentForgeCurrencyText.text =
+                $"● {gold:N0}    ·    " +
+                F(HeroLogTextKey.ForgeDust, party.ForgeDust);
+            equipmentForgeItemText.text =
+                $"{HeroLogLocalization.RarityName(item.Rarity)} · " +
+                $"{GetSlotDisplayName(item.Slot)}\n" +
+                $"{GetEquipmentDisplayName(item)}  +" +
+                $"{item.EnhancementLevel}  ·  " +
+                F(HeroLogTextKey.CombatPower, item.CombatPower);
+
+            equipmentForgeEnhanceTabButton.targetGraphic.color =
+                isForgePromotionTab
+                    ? HeroLogUiTheme.SurfaceSubtle
+                    : Color.white;
+            equipmentForgePromoteTabButton.targetGraphic.color =
+                isForgePromotionTab
+                    ? Color.white
+                    : HeroLogUiTheme.SurfaceSubtle;
+
+            bool isMythic =
+                item.Rarity == EquipmentRarity.Mythic;
+            bool atCap =
+                item.EnhancementLevel >= item.EnhancementCap;
+            bool enoughGold;
+            bool enoughDust;
+            if (!isForgePromotionTab)
+            {
+                equipmentForgeProgressText.text =
+                    atCap
+                        ? $"+{item.EnhancementLevel}  ·  MAX"
+                        : $"현재  +{item.EnhancementLevel}" +
+                            $"     →     다음  +" +
+                            $"{item.EnhancementLevel + 1}";
+                equipmentForgeCostText.text =
+                    $"강화 단계 {item.EnhancementLevel} / " +
+                    $"{item.EnhancementCap}    ·    성공 확률 100%\n" +
+                    $"골드 {item.NextEnhancementGoldCost:N0}    ·    " +
+                    $"강화 가루 {item.NextEnhancementDustCost}    ·    " +
+                    "스탯 증가 +4%";
+                enoughGold =
+                    gold >= item.NextEnhancementGoldCost;
+                enoughDust =
+                    party.ForgeDust >= item.NextEnhancementDustCost;
+                SetButtonLabel(
+                    equipmentForgeActionButton,
+                    atCap
+                        ? T(HeroLogTextKey.ForgeMaximumEnhancement)
+                        : T(HeroLogTextKey.ForgeEnhanceAction));
+                SetEquipmentActionState(
+                    equipmentForgeActionButton,
+                    !atCap && enoughGold && enoughDust,
+                    Gold);
+                if (atCap)
+                {
+                    equipmentForgeStatusText.text =
+                        T(HeroLogTextKey.ForgeMaximumEnhancement);
+                }
+                else if (!enoughGold)
+                {
+                    equipmentForgeStatusText.text =
+                        T(HeroLogTextKey.ForgeGoldShortage);
+                }
+                else if (!enoughDust)
+                {
+                    equipmentForgeStatusText.text =
+                        T(HeroLogTextKey.ForgeDustShortage);
+                }
+            }
+            else
+            {
+                string nextRarity = isMythic
+                    ? HeroLogLocalization.RarityName(item.Rarity)
+                    : HeroLogLocalization.RarityName(
+                        (EquipmentRarity)((int)item.Rarity + 1));
+                bool guaranteed =
+                    item.EffectivePromotionChance >= 1f;
+                equipmentForgeProgressText.text =
+                    $"{HeroLogLocalization.RarityName(item.Rarity)} " +
+                    $"+{item.EnhancementLevel}     →     " +
+                    $"{nextRarity} +" +
+                    $"{item.EnhancementLevel}";
+                equipmentForgeCostText.text =
+                    $"현재 성공 확률 " +
+                    $"{item.EffectivePromotionChance:P0}    ·    " +
+                    $"누적 실패 {item.PromotionFailureCount}회\n" +
+                    $"골드 {item.PromotionGoldCost:N0}    ·    " +
+                    $"강화 가루 {item.PromotionDustCost}    ·    " +
+                    (guaranteed
+                        ? T(HeroLogTextKey.ForgePityGuaranteed)
+                        : "강화 레벨 유지");
+                enoughGold =
+                    gold >= item.PromotionGoldCost;
+                enoughDust =
+                    party.ForgeDust >= item.PromotionDustCost;
+                bool canPromote =
+                    !isMythic && atCap &&
+                    enoughGold && enoughDust;
+                SetButtonLabel(
+                    equipmentForgeActionButton,
+                    isMythic
+                        ? T(HeroLogTextKey.ForgeMaximumEnhancement)
+                        : T(HeroLogTextKey.ForgePromoteAction));
+                SetEquipmentActionState(
+                    equipmentForgeActionButton,
+                    canPromote,
+                    Gold);
+                if (isMythic)
+                {
+                    equipmentForgeStatusText.text =
+                        T(HeroLogTextKey.ForgeMaximumEnhancement);
+                }
+                else if (!atCap)
+                {
+                    equipmentForgeStatusText.text =
+                        T(HeroLogTextKey.ForgePromotionLocked);
+                }
+                else if (!enoughGold)
+                {
+                    equipmentForgeStatusText.text =
+                        T(HeroLogTextKey.ForgeGoldShortage);
+                }
+                else if (!enoughDust)
+                {
+                    equipmentForgeStatusText.text =
+                        T(HeroLogTextKey.ForgeDustShortage);
+                }
+            }
+        }
+
+        private static void SetButtonLabel(
+            Button button,
+            string label)
+        {
+            TMP_Text text = button.GetComponentInChildren<TMP_Text>();
+            if (text != null)
+            {
+                text.text = label;
+            }
         }
 
         private void TryEquipSelectedEquipment()
@@ -2799,6 +3315,10 @@ namespace HeroLog.Prototype
                     equipmentBulkDismantleButton,
                     false,
                     new Color32(220, 222, 214, 255));
+                SetEquipmentActionState(
+                    equipmentForgeOpenButton,
+                    false,
+                    Gold);
                 return;
             }
 
@@ -2833,6 +3353,10 @@ namespace HeroLog.Prototype
                 !selectedItem.IsEquipped &&
                 !selectedItem.IsDismantleProtected,
                 new Color32(255, 199, 191, 255));
+            SetEquipmentActionState(
+                equipmentForgeOpenButton,
+                true,
+                Gold);
 
             bool hasLowRarityItem = false;
             for (int index = 0; index < items.Length; index++)
@@ -3024,6 +3548,11 @@ namespace HeroLog.Prototype
 
         private void ShowDungeonView()
         {
+            if (equipmentForgeOverlay != null)
+            {
+                HideEquipmentForge();
+            }
+
             isGrowthView = false;
             isEquipmentView = false;
             isDungeonView = true;
@@ -3350,6 +3879,65 @@ namespace HeroLog.Prototype
                     "2-3",
                     TimeSpan.FromHours(4.3d));
             ShowOfflineReward(reward);
+        }
+
+        public string ShowEquipmentForgeEnhancementPreviewForCapture()
+        {
+            PrepareEquipmentForgePreview(
+                enhancementLevel: 24,
+                promotionFailureCount: 0,
+                showPromotion: false);
+            return
+                $"forge=enhance, gold={gold}, dust={party.ForgeDust}";
+        }
+
+        public string ShowEquipmentForgePromotionPreviewForCapture()
+        {
+            PrepareEquipmentForgePreview(
+                enhancementLevel: 25,
+                promotionFailureCount: 22,
+                showPromotion: true);
+            return
+                $"forge=promote, gold={gold}, dust={party.ForgeDust}";
+        }
+
+        private void PrepareEquipmentForgePreview(
+            int enhancementLevel,
+            int promotionFailureCount,
+            bool showPromotion)
+        {
+            party.RestoreEquipmentState(
+                new EquipmentInventorySaveData
+                {
+                    forgeDust = 1250,
+                    ownedItems = new[]
+                    {
+                        new EquipmentOwnedSaveRecord
+                        {
+                            itemId = "eqp.archer.starter.weapon",
+                            requiredClass =
+                                AdventurerClass.Archer.ToString(),
+                            rarity =
+                                EquipmentRarity.Legendary.ToString(),
+                            enhancementLevel = enhancementLevel,
+                            promotionFailureCount =
+                                promotionFailureCount,
+                            isEquipped = true,
+                            equippedSlot =
+                                EquipmentSlot.Weapon.ToString(),
+                            acquiredAtUtc =
+                                DateTimeOffset.UtcNow.ToString("O")
+                        }
+                    }
+                });
+            gold = 50000;
+            selectedEquipmentClass = AdventurerClass.Archer;
+            selectedEquipmentItemIndex = 0;
+            ShowEquipmentView();
+            ShowEquipmentForge();
+            SelectForgeTab(showPromotion);
+            RefreshInterface();
+            RefreshEquipmentForge();
         }
 
         public string ShowPartyDefeatPreviewForCapture()
@@ -3684,6 +4272,11 @@ namespace HeroLog.Prototype
 
         private void ShowGrowthView()
         {
+            if (equipmentForgeOverlay != null)
+            {
+                HideEquipmentForge();
+            }
+
             isGrowthView = true;
             isEquipmentView = false;
             isDungeonView = false;
@@ -3704,6 +4297,11 @@ namespace HeroLog.Prototype
 
         private void ShowAdventureView()
         {
+            if (equipmentForgeOverlay != null)
+            {
+                HideEquipmentForge();
+            }
+
             isGrowthView = false;
             isEquipmentView = false;
             isDungeonView = false;

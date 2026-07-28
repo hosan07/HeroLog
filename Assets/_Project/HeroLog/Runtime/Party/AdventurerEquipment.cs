@@ -57,6 +57,22 @@ namespace HeroLog.Party
         ItemNotFound
     }
 
+    public enum EquipmentForgeStatus
+    {
+        Enhanced,
+        PromotionSucceeded,
+        PromotionFailed,
+        LockedAdventurer,
+        ItemNotFound,
+        IncompatibleClass,
+        EnhancementCapReached,
+        EnhancementCapRequired,
+        MythicMaximumReached,
+        InsufficientGold,
+        InsufficientForgeDust,
+        UnknownClass
+    }
+
     public readonly struct EquipmentBonuses
     {
         public EquipmentBonuses(
@@ -102,6 +118,14 @@ namespace HeroLog.Party
             int enhancementCost,
             float promotionChance,
             float failurePity,
+            int enhancementLevel,
+            int enhancementCap,
+            int promotionFailureCount,
+            float effectivePromotionChance,
+            int nextEnhancementGoldCost,
+            int nextEnhancementDustCost,
+            int promotionGoldCost,
+            int promotionDustCost,
             bool isEquipped,
             bool isDismantleProtected)
         {
@@ -120,6 +144,14 @@ namespace HeroLog.Party
             EnhancementCost = enhancementCost;
             PromotionChance = promotionChance;
             FailurePity = failurePity;
+            EnhancementLevel = enhancementLevel;
+            EnhancementCap = enhancementCap;
+            PromotionFailureCount = promotionFailureCount;
+            EffectivePromotionChance = effectivePromotionChance;
+            NextEnhancementGoldCost = nextEnhancementGoldCost;
+            NextEnhancementDustCost = nextEnhancementDustCost;
+            PromotionGoldCost = promotionGoldCost;
+            PromotionDustCost = promotionDustCost;
             IsEquipped = isEquipped;
             IsDismantleProtected = isDismantleProtected;
         }
@@ -153,6 +185,22 @@ namespace HeroLog.Party
         public float PromotionChance { get; }
 
         public float FailurePity { get; }
+
+        public int EnhancementLevel { get; }
+
+        public int EnhancementCap { get; }
+
+        public int PromotionFailureCount { get; }
+
+        public float EffectivePromotionChance { get; }
+
+        public int NextEnhancementGoldCost { get; }
+
+        public int NextEnhancementDustCost { get; }
+
+        public int PromotionGoldCost { get; }
+
+        public int PromotionDustCost { get; }
 
         public bool IsEquipped { get; }
 
@@ -237,6 +285,51 @@ namespace HeroLog.Party
             Status == EquipmentGrantStatus.DuplicateConvertedToDust;
     }
 
+    public readonly struct EquipmentForgeResult
+    {
+        public EquipmentForgeResult(
+            EquipmentForgeStatus status,
+            EquipmentItemSnapshot item,
+            int spentGold,
+            int spentForgeDust,
+            int remainingGold,
+            int remainingForgeDust,
+            float appliedPromotionChance)
+        {
+            Status = status;
+            Item = item;
+            SpentGold = spentGold;
+            SpentForgeDust = spentForgeDust;
+            RemainingGold = remainingGold;
+            RemainingForgeDust = remainingForgeDust;
+            AppliedPromotionChance = appliedPromotionChance;
+        }
+
+        public EquipmentForgeStatus Status { get; }
+
+        public EquipmentItemSnapshot Item { get; }
+
+        public int SpentGold { get; }
+
+        public int SpentForgeDust { get; }
+
+        public int RemainingGold { get; }
+
+        public int RemainingForgeDust { get; }
+
+        public float AppliedPromotionChance { get; }
+
+        public bool Enhanced =>
+            Status == EquipmentForgeStatus.Enhanced;
+
+        public bool PromotionSucceeded =>
+            Status == EquipmentForgeStatus.PromotionSucceeded;
+
+        public bool PromotionAttempted =>
+            PromotionSucceeded ||
+            Status == EquipmentForgeStatus.PromotionFailed;
+    }
+
     [Serializable]
     public sealed class EquipmentInventorySaveData
     {
@@ -252,6 +345,7 @@ namespace HeroLog.Party
         public string requiredClass;
         public string rarity;
         public int enhancementLevel;
+        public int promotionFailureCount;
         public bool isLocked;
         public bool isFavorite;
         public string acquiredAtUtc;
@@ -277,11 +371,13 @@ namespace HeroLog.Party
 
         private readonly Dictionary<string, EquipmentItemDefinition> items;
         private readonly Dictionary<AdventurerClass, EquipmentState> states;
+        private readonly EquipmentForgeConfig forgeConfig;
 
         public int ForgeDust { get; private set; }
 
         public AdventurerEquipment()
         {
+            forgeConfig = EquipmentForgeConfig.Load();
             items = new Dictionary<string, EquipmentItemDefinition>();
             EquipmentBalanceRecord[] records = EquipmentBalanceCatalog.Load();
             for (int index = 0; index < records.Length; index++)
@@ -331,10 +427,10 @@ namespace HeroLog.Party
             {
                 string itemId = state.OwnedItemIds[index];
                 EquipmentItemDefinition item = items[itemId];
-                snapshots[index] = item.ToSnapshot(
-                    state.IsEquipped(itemId),
-                    state.GetRarity(itemId, item.Rarity),
-                    state.IsDismantleProtected(itemId));
+                snapshots[index] = CreateSnapshot(
+                    item,
+                    state,
+                    state.IsEquipped(itemId));
             }
 
             return snapshots;
@@ -349,8 +445,11 @@ namespace HeroLog.Party
             {
                 snapshots[index] = item.ToSnapshot(
                     isEquipped: false,
-                    item.Rarity,
-                    isDismantleProtected: false);
+                    rarity: item.Rarity,
+                    isDismantleProtected: false,
+                    enhancementLevel: 0,
+                    promotionFailureCount: 0,
+                    forgeConfig: forgeConfig);
                 index++;
             }
 
@@ -373,10 +472,10 @@ namespace HeroLog.Party
             }
 
             EquipmentItemDefinition item = items[itemId];
-            return item.ToSnapshot(
-                isEquipped: true,
-                state.GetRarity(itemId, item.Rarity),
-                state.IsDismantleProtected(itemId));
+            return CreateSnapshot(
+                item,
+                state,
+                isEquipped: true);
         }
 
         public EquipmentGrantResult TryGrant(
@@ -407,8 +506,11 @@ namespace HeroLog.Party
                 !protectFromDismantle;
             EquipmentItemSnapshot snapshot = item.ToSnapshot(
                 isEquipped: false,
-                effectiveRarity,
-                protectFromDismantle);
+                rarity: effectiveRarity,
+                isDismantleProtected: protectFromDismantle,
+                enhancementLevel: 0,
+                promotionFailureCount: 0,
+                forgeConfig: forgeConfig);
             if (isAutoDismantled)
             {
                 ForgeDust += item.DismantleReward;
@@ -426,15 +528,16 @@ namespace HeroLog.Party
                 if (effectiveRarity > currentRarity)
                 {
                     state.SetRarity(itemId, effectiveRarity);
+                    state.SetPromotionFailureCount(itemId, 0);
                     state.SetDismantleProtection(
                         itemId,
                         protectFromDismantle);
                     return new EquipmentGrantResult(
                         EquipmentGrantStatus.UpgradedExisting,
-                        item.ToSnapshot(
-                            state.IsEquipped(itemId),
-                            effectiveRarity,
-                            protectFromDismantle),
+                        CreateSnapshot(
+                            item,
+                            state,
+                            state.IsEquipped(itemId)),
                         0,
                         ForgeDust);
                 }
@@ -453,12 +556,27 @@ namespace HeroLog.Party
                 protectFromDismantle);
             return new EquipmentGrantResult(
                 EquipmentGrantStatus.AddedToInventory,
-                item.ToSnapshot(
-                    isEquipped: false,
-                    effectiveRarity,
-                    protectFromDismantle),
+                CreateSnapshot(
+                    item,
+                    state,
+                    isEquipped: false),
                 0,
                 ForgeDust);
+        }
+
+        private EquipmentItemSnapshot CreateSnapshot(
+            EquipmentItemDefinition item,
+            EquipmentState state,
+            bool isEquipped)
+        {
+            string itemId = item.Id;
+            return item.ToSnapshot(
+                isEquipped,
+                state.GetRarity(itemId, item.Rarity),
+                state.IsDismantleProtected(itemId),
+                state.GetEnhancementLevel(itemId),
+                state.GetPromotionFailureCount(itemId),
+                forgeConfig);
         }
 
         public EquipmentBonuses GetBonuses(
@@ -480,10 +598,12 @@ namespace HeroLog.Party
             foreach (string itemId in state.EquippedItemIds)
             {
                 EquipmentItemDefinition item = items[itemId];
-                attackDamage += item.AttackDamage;
-                maxHealth += item.MaxHealth;
-                criticalChance += item.CriticalChance;
-                combatPower += item.CombatPower;
+                EquipmentItemSnapshot snapshot =
+                    CreateSnapshot(item, state, isEquipped: true);
+                attackDamage += snapshot.AttackDamage;
+                maxHealth += snapshot.MaxHealth;
+                criticalChance += snapshot.CriticalChance;
+                combatPower += snapshot.CombatPower;
                 equippedCount++;
             }
 
@@ -560,6 +680,271 @@ namespace HeroLog.Party
                 EquipmentEquipStatus.Success,
                 itemId,
                 replacedItemId ?? string.Empty);
+        }
+
+        public EquipmentForgeResult TryEnhance(
+            AdventurerClass adventurerClass,
+            string itemId,
+            bool isAdventurerUnlocked,
+            int availableGold)
+        {
+            if (availableGold < 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(availableGold));
+            }
+
+            if (!TryGetForgeTarget(
+                    adventurerClass,
+                    itemId,
+                    isAdventurerUnlocked,
+                    out EquipmentItemDefinition item,
+                    out EquipmentState state,
+                    out EquipmentForgeStatus failure))
+            {
+                return ForgeFailure(failure, availableGold);
+            }
+
+            EquipmentRarity rarity =
+                state.GetRarity(itemId, item.Rarity);
+            int currentLevel =
+                state.GetEnhancementLevel(itemId);
+            EquipmentForgeRarityRule rule =
+                forgeConfig.GetRule(rarity);
+            if (currentLevel >= rule.enhancementCap)
+            {
+                return ForgeFailure(
+                    EquipmentForgeStatus.EnhancementCapReached,
+                    availableGold,
+                    CreateSnapshot(
+                        item,
+                        state,
+                        state.IsEquipped(itemId)));
+            }
+
+            int goldCost =
+                forgeConfig.CalculateEnhancementGoldCost(
+                    item.EnhancementCost,
+                    currentLevel);
+            int dustCost =
+                forgeConfig.CalculateEnhancementDustCost(
+                    rarity,
+                    currentLevel);
+            if (availableGold < goldCost)
+            {
+                return ForgeFailure(
+                    EquipmentForgeStatus.InsufficientGold,
+                    availableGold,
+                    CreateSnapshot(
+                        item,
+                        state,
+                        state.IsEquipped(itemId)));
+            }
+
+            if (ForgeDust < dustCost)
+            {
+                return ForgeFailure(
+                    EquipmentForgeStatus.InsufficientForgeDust,
+                    availableGold,
+                    CreateSnapshot(
+                        item,
+                        state,
+                        state.IsEquipped(itemId)));
+            }
+
+            state.SetEnhancementLevel(
+                itemId,
+                currentLevel + 1);
+            ForgeDust -= dustCost;
+            return new EquipmentForgeResult(
+                EquipmentForgeStatus.Enhanced,
+                CreateSnapshot(
+                    item,
+                    state,
+                    state.IsEquipped(itemId)),
+                goldCost,
+                dustCost,
+                availableGold - goldCost,
+                ForgeDust,
+                1f);
+        }
+
+        public EquipmentForgeResult TryPromote(
+            AdventurerClass adventurerClass,
+            string itemId,
+            bool isAdventurerUnlocked,
+            int availableGold,
+            float promotionRoll)
+        {
+            if (availableGold < 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(availableGold));
+            }
+
+            if (promotionRoll < 0f || promotionRoll > 1f)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(promotionRoll));
+            }
+
+            if (!TryGetForgeTarget(
+                    adventurerClass,
+                    itemId,
+                    isAdventurerUnlocked,
+                    out EquipmentItemDefinition item,
+                    out EquipmentState state,
+                    out EquipmentForgeStatus failure))
+            {
+                return ForgeFailure(failure, availableGold);
+            }
+
+            EquipmentRarity rarity =
+                state.GetRarity(itemId, item.Rarity);
+            if (rarity == EquipmentRarity.Mythic)
+            {
+                return ForgeFailure(
+                    EquipmentForgeStatus.MythicMaximumReached,
+                    availableGold,
+                    CreateSnapshot(
+                        item,
+                        state,
+                        state.IsEquipped(itemId)));
+            }
+
+            int currentLevel =
+                state.GetEnhancementLevel(itemId);
+            EquipmentForgeRarityRule rule =
+                forgeConfig.GetRule(rarity);
+            if (currentLevel != rule.enhancementCap)
+            {
+                return ForgeFailure(
+                    EquipmentForgeStatus.EnhancementCapRequired,
+                    availableGold,
+                    CreateSnapshot(
+                        item,
+                        state,
+                        state.IsEquipped(itemId)));
+            }
+
+            int goldCost =
+                forgeConfig.CalculatePromotionGoldCost(
+                    item.EnhancementCost,
+                    rarity);
+            int dustCost =
+                forgeConfig.CalculatePromotionDustCost(rarity);
+            if (availableGold < goldCost)
+            {
+                return ForgeFailure(
+                    EquipmentForgeStatus.InsufficientGold,
+                    availableGold,
+                    CreateSnapshot(
+                        item,
+                        state,
+                        state.IsEquipped(itemId)));
+            }
+
+            if (ForgeDust < dustCost)
+            {
+                return ForgeFailure(
+                    EquipmentForgeStatus.InsufficientForgeDust,
+                    availableGold,
+                    CreateSnapshot(
+                        item,
+                        state,
+                        state.IsEquipped(itemId)));
+            }
+
+            int failureCount =
+                state.GetPromotionFailureCount(itemId);
+            float chance =
+                forgeConfig.CalculatePromotionChance(
+                    rarity,
+                    failureCount);
+            ForgeDust -= dustCost;
+            bool succeeded =
+                chance >= 1f || promotionRoll < chance;
+            if (succeeded)
+            {
+                state.SetRarity(
+                    itemId,
+                    (EquipmentRarity)((int)rarity + 1));
+                state.SetPromotionFailureCount(itemId, 0);
+            }
+            else
+            {
+                state.SetPromotionFailureCount(
+                    itemId,
+                    failureCount + 1);
+            }
+
+            return new EquipmentForgeResult(
+                succeeded
+                    ? EquipmentForgeStatus.PromotionSucceeded
+                    : EquipmentForgeStatus.PromotionFailed,
+                CreateSnapshot(
+                    item,
+                    state,
+                    state.IsEquipped(itemId)),
+                goldCost,
+                dustCost,
+                availableGold - goldCost,
+                ForgeDust,
+                chance);
+        }
+
+        private bool TryGetForgeTarget(
+            AdventurerClass adventurerClass,
+            string itemId,
+            bool isAdventurerUnlocked,
+            out EquipmentItemDefinition item,
+            out EquipmentState state,
+            out EquipmentForgeStatus failure)
+        {
+            item = null;
+            state = null;
+            if (!states.TryGetValue(adventurerClass, out state))
+            {
+                failure = EquipmentForgeStatus.UnknownClass;
+                return false;
+            }
+
+            if (!isAdventurerUnlocked)
+            {
+                failure = EquipmentForgeStatus.LockedAdventurer;
+                return false;
+            }
+
+            if (!items.TryGetValue(itemId, out item) ||
+                !state.OwnedItemIds.Contains(itemId))
+            {
+                failure = EquipmentForgeStatus.ItemNotFound;
+                return false;
+            }
+
+            if (item.RequiredClass != adventurerClass)
+            {
+                failure = EquipmentForgeStatus.IncompatibleClass;
+                return false;
+            }
+
+            failure = default;
+            return true;
+        }
+
+        private EquipmentForgeResult ForgeFailure(
+            EquipmentForgeStatus status,
+            int availableGold,
+            EquipmentItemSnapshot item = default)
+        {
+            return new EquipmentForgeResult(
+                status,
+                item,
+                0,
+                0,
+                availableGold,
+                ForgeDust,
+                0f);
         }
 
         public EquipmentDismantleResult TryDismantle(
@@ -711,6 +1096,8 @@ namespace HeroLog.Party
                             item.Rarity).ToString(),
                         enhancementLevel =
                             state.GetEnhancementLevel(itemId),
+                        promotionFailureCount =
+                            state.GetPromotionFailureCount(itemId),
                         isLocked = state.IsLocked(itemId),
                         isFavorite = state.IsFavorite(itemId),
                         acquiredAtUtc = state.GetAcquiredAtUtc(itemId),
@@ -767,20 +1154,32 @@ namespace HeroLog.Party
                 if (Enum.TryParse(
                     record.rarity,
                     ignoreCase: false,
-                    out EquipmentRarity parsedRarity))
+                    out EquipmentRarity parsedRarity) &&
+                    Enum.IsDefined(
+                        typeof(EquipmentRarity),
+                        parsedRarity))
                 {
                     rarity = parsedRarity < item.Rarity
                         ? item.Rarity
                         : parsedRarity;
                 }
 
+                EquipmentForgeRarityRule forgeRule =
+                    forgeConfig.GetRule(rarity);
                 state.Add(
                     item.Id,
                     rarity,
                     record.isDismantleProtected);
                 state.SetPersistentDetails(
                     item.Id,
-                    Math.Max(0, record.enhancementLevel),
+                    Math.Min(
+                        forgeRule.enhancementCap,
+                        Math.Max(0, record.enhancementLevel)),
+                    Math.Min(
+                        forgeConfig.GetGuaranteedFailureCount(rarity),
+                        Math.Max(
+                            0,
+                            record.promotionFailureCount)),
                     record.isLocked,
                     record.isFavorite,
                     record.acquiredAtUtc);
@@ -817,6 +1216,9 @@ namespace HeroLog.Party
                 new HashSet<string>();
             private readonly Dictionary<string, int> enhancementLevels =
                 new Dictionary<string, int>();
+            private readonly Dictionary<string, int>
+                promotionFailureCounts =
+                    new Dictionary<string, int>();
             private readonly HashSet<string> lockedItems =
                 new HashSet<string>();
             private readonly HashSet<string> favoriteItems =
@@ -883,6 +1285,7 @@ namespace HeroLog.Party
                 rarityOverrides.Remove(itemId);
                 dismantleProtectedItems.Remove(itemId);
                 enhancementLevels.Remove(itemId);
+                promotionFailureCounts.Remove(itemId);
                 lockedItems.Remove(itemId);
                 favoriteItems.Remove(itemId);
                 acquiredAtUtc.Remove(itemId);
@@ -934,6 +1337,29 @@ namespace HeroLog.Party
                         : 0;
             }
 
+            public void SetEnhancementLevel(
+                string itemId,
+                int level)
+            {
+                enhancementLevels[itemId] = level;
+            }
+
+            public int GetPromotionFailureCount(string itemId)
+            {
+                return promotionFailureCounts.TryGetValue(
+                    itemId,
+                    out int count)
+                        ? count
+                        : 0;
+            }
+
+            public void SetPromotionFailureCount(
+                string itemId,
+                int count)
+            {
+                promotionFailureCounts[itemId] = count;
+            }
+
             public bool IsLocked(string itemId)
             {
                 return lockedItems.Contains(itemId);
@@ -956,11 +1382,14 @@ namespace HeroLog.Party
             public void SetPersistentDetails(
                 string itemId,
                 int enhancementLevel,
+                int promotionFailureCount,
                 bool isLocked,
                 bool isFavorite,
                 string acquiredUtc)
             {
                 enhancementLevels[itemId] = enhancementLevel;
+                promotionFailureCounts[itemId] =
+                    promotionFailureCount;
                 SetMembership(lockedItems, itemId, isLocked);
                 SetMembership(favoriteItems, itemId, isFavorite);
                 acquiredAtUtc[itemId] =
@@ -990,6 +1419,7 @@ namespace HeroLog.Party
                 rarityOverrides.Clear();
                 dismantleProtectedItems.Clear();
                 enhancementLevels.Clear();
+                promotionFailureCounts.Clear();
                 lockedItems.Clear();
                 favoriteItems.Clear();
                 acquiredAtUtc.Clear();
@@ -1090,26 +1520,73 @@ namespace HeroLog.Party
             public EquipmentItemSnapshot ToSnapshot(
                 bool isEquipped,
                 EquipmentRarity rarity,
-                bool isDismantleProtected)
+                bool isDismantleProtected,
+                int enhancementLevel,
+                int promotionFailureCount,
+                EquipmentForgeConfig forgeConfig)
             {
+                EquipmentForgeRarityRule rule =
+                    forgeConfig.GetRule(rarity);
+                float statMultiplier =
+                    rule.rarityMultiplier *
+                    (1f +
+                     forgeConfig.enhancementStatPerLevel *
+                     enhancementLevel);
+                int effectiveAttack =
+                    RoundStat(AttackDamage * statMultiplier);
+                int effectiveHealth =
+                    RoundStat(MaxHealth * statMultiplier);
+                float effectiveCriticalChance =
+                    CriticalChance * statMultiplier;
+                int effectiveCombatPower = RoundStat(
+                    effectiveAttack * 10d +
+                    effectiveHealth * 0.2d +
+                    effectiveCriticalChance * 1000d);
                 return new EquipmentItemSnapshot(
                     Id,
                     DisplayName,
                     RequiredClass,
                     Slot,
                     rarity,
-                    AttackDamage,
-                    MaxHealth,
-                    CriticalChance,
-                    CombatPower,
+                    effectiveAttack,
+                    effectiveHealth,
+                    effectiveCriticalChance,
+                    effectiveCombatPower,
                     DropStage,
                     DropChance,
                     DismantleReward,
                     EnhancementCost,
-                    PromotionChance,
-                    FailurePity,
+                    rule.promotionChance,
+                    rule.failurePity,
+                    enhancementLevel,
+                    rule.enhancementCap,
+                    promotionFailureCount,
+                    forgeConfig.CalculatePromotionChance(
+                        rarity,
+                        promotionFailureCount),
+                    forgeConfig.CalculateEnhancementGoldCost(
+                        EnhancementCost,
+                        enhancementLevel),
+                    forgeConfig.CalculateEnhancementDustCost(
+                        rarity,
+                        enhancementLevel),
+                    rarity == EquipmentRarity.Mythic
+                        ? 0
+                        : forgeConfig.CalculatePromotionGoldCost(
+                            EnhancementCost,
+                            rarity),
+                    rarity == EquipmentRarity.Mythic
+                        ? 0
+                        : forgeConfig.CalculatePromotionDustCost(rarity),
                     isEquipped,
                     isDismantleProtected);
+            }
+
+            private static int RoundStat(double value)
+            {
+                return (int)Math.Round(
+                    value,
+                    MidpointRounding.AwayFromZero);
             }
         }
     }

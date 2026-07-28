@@ -1,0 +1,61 @@
+{
+  "version": "v001",
+  "source": "Forge Policy v001 / EquipmentBalance_v002",
+  "enhancementStatPerLevel": 0.04,
+  "rarityRules": [
+    {
+      "rarity": "Common",
+      "enhancementCap": 5,
+      "dustBase": 2,
+      "rarityMultiplier": 1.0,
+      "promotionGoldMultiplier": 3.0,
+      "promotionChance": 0.65,
+      "failurePity": 0.08
+    },
+    {
+      "rarity": "Uncommon",
+      "enhancementCap": 10,
+      "dustBase": 4,
+      "rarityMultiplier": 1.18,
+      "promotionGoldMultiplier": 5.0,
+      "promotionChance": 0.48,
+      "failurePity": 0.07
+    },
+    {
+      "rarity": "Rare",
+      "enhancementCap": 15,
+      "dustBase": 7,
+      "rarityMultiplier": 1.4,
+      "promotionGoldMultiplier": 8.0,
+      "promotionChance": 0.32,
+      "failurePity": 0.06
+    },
+    {
+      "rarity": "Epic",
+      "enhancementCap": 20,
+      "dustBase": 11,
+      "rarityMultiplier": 1.68,
+      "promotionGoldMultiplier": 12.0,
+      "promotionChance": 0.18,
+      "failurePity": 0.05
+    },
+    {
+      "rarity": "Legendary",
+      "enhancementCap": 25,
+      "dustBase": 16,
+      "rarityMultiplier": 2.04,
+      "promotionGoldMultiplier": 18.0,
+      "promotionChance": 0.1,
+      "failurePity": 0.04
+    },
+    {
+      "rarity": "Mythic",
+      "enhancementCap": 30,
+      "dustBase": 24,
+      "rarityMultiplier": 2.52,
+      "promotionGoldMultiplier": 0.0,
+      "promotionChance": 0.0,
+      "failurePity": 0.0
+    }
+  ]
+}
