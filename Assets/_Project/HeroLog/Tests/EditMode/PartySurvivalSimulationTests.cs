@@ -166,6 +166,25 @@ namespace HeroLog.Tests
                 Is.EqualTo(1.5f).Within(0.001f));
         }
 
+        [Test]
+        public void AdvanceWithDamage_UsesBossDamageInsteadOfStageFormula()
+        {
+            AdventurerParty party = new AdventurerParty();
+            PartySurvivalSimulation survival = CreateSurvival(party);
+
+            PartySurvivalStepResult result =
+                survival.AdvanceWithDamage(
+                    1f,
+                    attackDamage: 14,
+                    canMonsterAttack: true);
+
+            Assert.That(result.AttackCount, Is.EqualTo(1));
+            Assert.That(result.LastDamage, Is.EqualTo(14));
+            Assert.That(
+                survival.GetSnapshot(AdventurerClass.Archer).CurrentHealth,
+                Is.EqualTo(76));
+        }
+
         private static PartySurvivalSimulation CreateSurvival(
             AdventurerParty party,
             int baseDamage = 10)

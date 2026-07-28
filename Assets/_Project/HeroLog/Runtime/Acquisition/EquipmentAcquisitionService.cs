@@ -239,6 +239,12 @@ namespace HeroLog.Acquisition
 
         public int FirstClearCount => firstClearStages.Count;
 
+        public bool HasClaimedBossFirstClear(string stageId)
+        {
+            return !string.IsNullOrWhiteSpace(stageId) &&
+                firstClearStages.Contains(stageId);
+        }
+
         public EquipmentAcquisitionResult[] GrantTutorialEquipment()
         {
             if (TutorialGranted)

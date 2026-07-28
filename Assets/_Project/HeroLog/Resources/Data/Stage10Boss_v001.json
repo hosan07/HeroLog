@@ -1,0 +1,12 @@
+{
+  "version": "v001",
+  "source": "HTML v7 / Art v004 / Handoff v006",
+  "stageNumber": 10,
+  "stageId": "2-10",
+  "bossId": "monster.forestWardenGolem",
+  "bossName": "숲지기 골렘",
+  "maxHealth": 900,
+  "battleDurationSeconds": 30.0,
+  "partyAttackIntervalSeconds": 0.55,
+  "bossAttackDamage": 14
+}

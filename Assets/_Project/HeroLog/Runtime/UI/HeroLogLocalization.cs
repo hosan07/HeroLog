@@ -33,6 +33,12 @@ namespace HeroLog.UI
         PartyDefeated,
         ReturningSafeStage,
         PartyRecovered,
+        BossIntro,
+        BossTimer,
+        BossVictory,
+        BossTimeout,
+        BossContinue,
+        BossRepeatReward,
         SkillAuto,
         BattleLog,
         BuyWarrior,
@@ -133,6 +139,15 @@ namespace HeroLog.UI
                     "안전 스테이지 {0}로 복귀 중",
                 [HeroLogTextKey.PartyRecovered] =
                     "파티 회복 완료 · 자동 파밍 재개",
+                [HeroLogTextKey.BossIntro] =
+                    "30초 안에 숲의 수호자를 쓰러뜨리세요",
+                [HeroLogTextKey.BossTimer] =
+                    "제한 시간 {0:00}:{1:00}",
+                [HeroLogTextKey.BossVictory] = "보스 격파!",
+                [HeroLogTextKey.BossTimeout] = "시간이 다 됐어요",
+                [HeroLogTextKey.BossContinue] = "다음 스테이지로",
+                [HeroLogTextKey.BossRepeatReward] =
+                    "보스 반복 처치 · 일반 보상 적용",
                 [HeroLogTextKey.SkillAuto] = "스킬 자동 사용",
                 [HeroLogTextKey.BattleLog] = "전투 기록 보기",
                 [HeroLogTextKey.BuyWarrior] = "전사 영입 {0:N0}",

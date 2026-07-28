@@ -45,6 +45,45 @@ namespace HeroLog.Prototype
         private RuntimeAnimatorController acornAttackAnimatorController;
 
         [SerializeField]
+        private Sprite forestWardenGolemSprite;
+
+        [SerializeField]
+        private RuntimeAnimatorController heroHitAnimatorController;
+
+        [SerializeField]
+        private RuntimeAnimatorController heroDeathAnimatorController;
+
+        [SerializeField]
+        private RuntimeAnimatorController warriorAttackAnimatorController;
+
+        [SerializeField]
+        private RuntimeAnimatorController warriorHitAnimatorController;
+
+        [SerializeField]
+        private RuntimeAnimatorController warriorDeathAnimatorController;
+
+        [SerializeField]
+        private RuntimeAnimatorController forestWardenGolemIdleAnimatorController;
+
+        [SerializeField]
+        private RuntimeAnimatorController forestWardenGolemAttackAnimatorController;
+
+        [SerializeField]
+        private RuntimeAnimatorController forestWardenGolemHitAnimatorController;
+
+        [SerializeField]
+        private RuntimeAnimatorController forestWardenGolemDeathAnimatorController;
+
+        [SerializeField]
+        private Sprite hitEffectSprite;
+
+        [SerializeField]
+        private Sprite incapacitatedEffectSprite;
+
+        [SerializeField]
+        private Sprite safeReturnEffectSprite;
+
+        [SerializeField]
         private Font koreanFont;
 
         [SerializeField]
@@ -71,6 +110,7 @@ namespace HeroLog.Prototype
             "HeroLog.EquipmentFlow.v001";
 
         private ForwardBattleSimulation simulation;
+        private BossBattleSimulation bossBattle;
         private PartySurvivalSimulation partySurvival;
         private AdventurerParty party;
         private EquipmentAcquisitionService equipmentFlow;
@@ -119,9 +159,11 @@ namespace HeroLog.Prototype
         private TMP_Text offlineDismantleText;
         private TMP_Text archerHealthText;
         private TMP_Text warriorHealthText;
+        private TMP_Text bossTimerText;
         private Image monsterHealthFill;
         private Image archerHealthFill;
         private Image warriorHealthFill;
+        private Image survivalEffectImage;
         private Image growthPortraitImage;
         private Image equipmentPortraitImage;
         private Image battleDropIcon;
@@ -183,8 +225,11 @@ namespace HeroLog.Prototype
         private float archerHitPulse;
         private float warriorHitPulse;
         private float safeReturnTimeRemaining;
+        private float bossAttackPulse;
+        private float bossVictoryTimeRemaining;
         private int lastFailedStage;
         private bool isReturningToSafeStage;
+        private bool isBossVictoryTransition;
         private bool isGrowthView;
         private bool isEquipmentView;
         private bool isDungeonView;
@@ -304,6 +349,12 @@ namespace HeroLog.Prototype
                     ? activeSave.progress.safeStage
                     : activeSave.progress.currentStage;
             simulation.RestoreStage(Mathf.Max(1, restoredStage));
+            bossBattle = new BossBattleSimulation(
+                Stage10BossConfig.Load());
+            if (simulation.Stage == bossBattle.StageNumber)
+            {
+                bossBattle.Start();
+            }
             partySurvival = new PartySurvivalSimulation(
                 PartySurvivalConfigData.Load(),
                 GetDeployedAdventurerSnapshots());
@@ -357,6 +408,21 @@ namespace HeroLog.Prototype
                 return;
             }
 
+            if (isBossVictoryTransition)
+            {
+                AdvanceBossVictoryTransition(Time.deltaTime);
+                FinishBattleFrame(Time.deltaTime);
+                return;
+            }
+
+            if (simulation.Stage == bossBattle.StageNumber)
+            {
+                EnsureBossBattleStarted();
+                AdvanceBossBattle(Time.deltaTime);
+                FinishBattleFrame(Time.deltaTime);
+                return;
+            }
+
             ForwardBattleStepResult result = simulation.Advance(Time.deltaTime);
             if (result.AttackCount > 0)
             {
@@ -392,22 +458,15 @@ namespace HeroLog.Prototype
                         normalDrop);
                 }
 
-                if (result.StageAdvanced)
-                {
-                    string clearedStage =
-                        $"2-{Mathf.Max(1, simulation.Stage - 1)}";
-                    EquipmentAcquisitionResult bossReward =
-                        equipmentFlow.ClaimBossFirstClear(clearedStage);
-                    equipmentStateChanged |= HandleAcquisitionResult(
-                        bossReward,
-                        isBossReward: true);
-                }
-
                 if (equipmentStateChanged || result.StageAdvanced)
                 {
                     highestClearedStage = Mathf.Max(
                         highestClearedStage,
                         simulation.Stage - 1);
+                    if (simulation.Stage == bossBattle.StageNumber)
+                    {
+                        EnsureBossBattleStarted();
+                    }
                     SaveEquipmentFlowState();
                 }
             }
@@ -434,27 +493,194 @@ namespace HeroLog.Prototype
                     simulation.HasMonsterInAttackRange);
             HandlePartySurvivalResult(survivalResult);
 
-            attackPulse = Mathf.MoveTowards(attackPulse, 0f, Time.deltaTime * 5f);
+            FinishBattleFrame(Time.deltaTime);
+        }
+
+        private void FinishBattleFrame(float deltaTime)
+        {
+            attackPulse = Mathf.MoveTowards(
+                attackPulse,
+                0f,
+                deltaTime * 5f);
+            bossAttackPulse = Mathf.MoveTowards(
+                bossAttackPulse,
+                0f,
+                deltaTime * 5f);
             archerHitPulse = Mathf.MoveTowards(
                 archerHitPulse,
                 0f,
-                Time.deltaTime * 6f);
+                deltaTime * 6f);
             warriorHitPulse = Mathf.MoveTowards(
                 warriorHitPulse,
                 0f,
-                Time.deltaTime * 6f);
+                deltaTime * 6f);
             projectileProgress = Mathf.MoveTowards(
                 projectileProgress,
                 1f,
-                Time.deltaTime / 0.2f);
-            AnimateTravel(Time.deltaTime);
+                deltaTime / 0.2f);
+            AnimateTravel(deltaTime);
             AnimateBattle();
             RefreshInterface();
             SaveWriteResult periodicSave = saveCoordinator.Tick(
-                Time.deltaTime,
+                deltaTime,
                 CaptureProgressData(),
                 DateTimeOffset.UtcNow);
             HandleSaveWriteResult(periodicSave);
+        }
+
+        private void EnsureBossBattleStarted()
+        {
+            if (bossBattle.IsActive ||
+                isBossVictoryTransition ||
+                isReturningToSafeStage)
+            {
+                return;
+            }
+
+            bossBattle.Start();
+            projectileProgress = 1f;
+            arrowImage.enabled = false;
+            statusText.text = T(HeroLogTextKey.BossIntro);
+        }
+
+        private void AdvanceBossBattle(float deltaTime)
+        {
+            BossBattleStepResult bossResult = bossBattle.Advance(
+                deltaTime,
+                GetAlivePartyDamage());
+            if (bossResult.AttackCount > 0)
+            {
+                attackPulse = 1f;
+                projectileProgress = 0f;
+                projectileTargetId = firstMonster.Id;
+                arrowImage.enabled = true;
+            }
+
+            if (bossResult.DamageDealt > 0)
+            {
+                firstMonster.HitPulse = 1f;
+            }
+
+            if (bossResult.BossDefeated)
+            {
+                HandleBossVictory();
+                return;
+            }
+
+            if (bossResult.TimedOut)
+            {
+                BeginBossTimeoutReturn();
+                return;
+            }
+
+            PartySurvivalStepResult survivalResult =
+                partySurvival.AdvanceWithDamage(
+                    deltaTime,
+                    bossBattle.BossAttackDamage,
+                    canMonsterAttack: true);
+            if (survivalResult.AttackCount > 0)
+            {
+                bossAttackPulse = 1f;
+            }
+            HandlePartySurvivalResult(survivalResult);
+        }
+
+        private void HandleBossVictory()
+        {
+            bool isFirstClear =
+                !equipmentFlow.HasClaimedBossFirstClear(
+                    bossBattle.StageId);
+            EquipmentAcquisitionResult reward = isFirstClear
+                ? equipmentFlow.ClaimBossFirstClear(
+                    bossBattle.StageId)
+                : equipmentFlow.TryRepeatBossDrop(
+                    bossBattle.StageId);
+            bool equipmentChanged = HandleAcquisitionResult(
+                reward,
+                isBossReward: isFirstClear);
+            if (!equipmentChanged && !isFirstClear)
+            {
+                battleDropLogText.text =
+                    T(HeroLogTextKey.BossRepeatReward);
+            }
+
+            highestClearedStage = Mathf.Max(
+                highestClearedStage,
+                bossBattle.StageNumber);
+            equipmentFlow.LastSafeStageId = bossBattle.StageId;
+            partySurvival.RestoreFullHealth();
+            RefreshActivePartyDamage();
+            isBossVictoryTransition = true;
+            bossVictoryTimeRemaining = 0.9f;
+            projectileProgress = 1f;
+            arrowImage.enabled = false;
+            statusText.text = T(HeroLogTextKey.BossVictory) +
+                " · " +
+                (isFirstClear
+                    ? "현재 파티 직업 장비 1개 확정"
+                    : T(HeroLogTextKey.BossRepeatReward));
+            SaveEquipmentFlowState();
+        }
+
+        private void AdvanceBossVictoryTransition(float deltaTime)
+        {
+            bossVictoryTimeRemaining = Mathf.Max(
+                0f,
+                bossVictoryTimeRemaining - deltaTime);
+            if (bossVictoryTimeRemaining > 0f)
+            {
+                statusText.text = T(HeroLogTextKey.BossVictory);
+                return;
+            }
+
+            isBossVictoryTransition = false;
+            simulation.RestoreStage(bossBattle.StageNumber + 1);
+            bossBattle.Reset();
+            statusText.text =
+                T(HeroLogTextKey.BossContinue) +
+                " · " +
+                F(HeroLogTextKey.StageOpened, simulation.Stage);
+            SaveEquipmentFlowState();
+        }
+
+        private void BeginBossTimeoutReturn()
+        {
+            lastFailedStage = bossBattle.StageNumber;
+            int returnStage =
+                PartySafeReturnPolicy.GetReturnStage(lastFailedStage);
+            isReturningToSafeStage = true;
+            safeReturnTimeRemaining =
+                partySurvival.SafeReturnDelaySeconds;
+            equipmentFlow.LastSafeStageId =
+                $"2-{returnStage}";
+            simulation.RestoreStage(returnStage);
+            bossBattle.Reset();
+            projectileProgress = 1f;
+            arrowImage.enabled = false;
+            statusText.text =
+                T(HeroLogTextKey.BossTimeout) +
+                " · " +
+                F(HeroLogTextKey.ReturningSafeStage, returnStage);
+            SaveEquipmentFlowState();
+        }
+
+        private int GetAlivePartyDamage()
+        {
+            int totalDamage = 0;
+            AdventurerClass[] deployedClasses =
+                party.GetDeployedClasses();
+            for (int index = 0; index < deployedClasses.Length; index++)
+            {
+                AdventurerClass adventurerClass =
+                    deployedClasses[index];
+                if (partySurvival.IsAlive(adventurerClass))
+                {
+                    totalDamage +=
+                        party.GetSnapshot(adventurerClass).AttackDamage;
+                }
+            }
+
+            return Mathf.Max(0, totalDamage);
         }
 
         private void HandlePartySurvivalResult(
@@ -503,6 +729,10 @@ namespace HeroLog.Prototype
             equipmentFlow.LastSafeStageId =
                 $"2-{returnStage}";
             simulation.RestoreStage(returnStage);
+            if (lastFailedStage == bossBattle.StageNumber)
+            {
+                bossBattle.Reset();
+            }
             projectileProgress = 1f;
             arrowImage.enabled = false;
             statusText.text =
@@ -577,16 +807,36 @@ namespace HeroLog.Prototype
 
         private void AnimateBattle()
         {
-            BattleMonsterSnapshot firstSnapshot = simulation.FirstMonster;
-            BattleMonsterSnapshot secondSnapshot = simulation.SecondMonster;
-
-            UpdateMonsterVisual(firstMonster, firstSnapshot, Time.deltaTime);
-            UpdateMonsterVisual(secondMonster, secondSnapshot, Time.deltaTime);
-
-            if (!isReturningToSafeStage && simulation.HasCurrentTarget)
+            bool showBoss =
+                simulation.Stage == bossBattle.StageNumber &&
+                (bossBattle.IsActive || isBossVictoryTransition);
+            if (showBoss)
             {
-                BattleMonsterSnapshot target = simulation.CurrentTarget;
-                MonsterVisual targetVisual = GetMonsterVisual(target.Id);
+                UpdateBossVisual(Time.deltaTime);
+            }
+            else
+            {
+                RestoreRegularMonsterVisuals();
+                BattleMonsterSnapshot firstSnapshot =
+                    simulation.FirstMonster;
+                BattleMonsterSnapshot secondSnapshot =
+                    simulation.SecondMonster;
+                UpdateMonsterVisual(
+                    firstMonster,
+                    firstSnapshot,
+                    Time.deltaTime);
+                UpdateMonsterVisual(
+                    secondMonster,
+                    secondSnapshot,
+                    Time.deltaTime);
+            }
+
+            if (!isReturningToSafeStage &&
+                (showBoss || simulation.HasCurrentTarget))
+            {
+                MonsterVisual targetVisual = showBoss
+                    ? firstMonster
+                    : GetMonsterVisual(simulation.CurrentTarget.Id);
                 targetMarker.gameObject.SetActive(true);
                 targetMarker.rectTransform.anchoredPosition = new Vector2(
                     targetVisual.Root.anchoredPosition.x,
@@ -626,7 +876,15 @@ namespace HeroLog.Prototype
                 : new Color(0.45f, 0.48f, 0.52f, 1f);
             if (heroAnimator != null)
             {
-                heroAnimator.enabled = archerAlive;
+                RuntimeAnimatorController heroController = !archerAlive
+                    ? heroDeathAnimatorController
+                    : archerHitPulse > 0f
+                        ? heroHitAnimatorController
+                        : heroRunAnimatorController;
+                ApplyAnimatorController(
+                    heroAnimator,
+                    heroController,
+                    archerAlive || heroDeathAnimatorController != null);
             }
             heroAvatar.anchoredPosition = new Vector2(
                 party.GetSnapshot(AdventurerClass.Warrior).IsDeployed
@@ -634,6 +892,7 @@ namespace HeroLog.Prototype
                     : 0f,
                 -20f + Mathf.Sin(Time.time * 2.4f) * 2f);
             AnimateWarrior();
+            RefreshSurvivalEffect();
 
             if (!archerAlive || projectileProgress >= 1f)
             {
@@ -696,7 +955,19 @@ namespace HeroLog.Prototype
                 : new Color(0.45f, 0.48f, 0.52f, 1f);
             if (warriorAnimator != null)
             {
-                warriorAnimator.enabled = warriorAlive;
+                RuntimeAnimatorController warriorController =
+                    !warriorAlive
+                        ? warriorDeathAnimatorController
+                        : warriorHitPulse > 0f
+                            ? warriorHitAnimatorController
+                            : attackPulse > 0f
+                                ? warriorAttackAnimatorController
+                                : warriorRunAnimatorController;
+                ApplyAnimatorController(
+                    warriorAnimator,
+                    warriorController,
+                    warriorAlive ||
+                    warriorDeathAnimatorController != null);
             }
             warriorAvatar.anchoredPosition = new Vector2(
                 -48f,
@@ -774,9 +1045,136 @@ namespace HeroLog.Prototype
             visual.CanvasGroup.alpha = alpha;
         }
 
+        private void UpdateBossVisual(float deltaTime)
+        {
+            firstMonster.HitPulse = Mathf.MoveTowards(
+                firstMonster.HitPulse,
+                0f,
+                deltaTime * 8f);
+            secondMonster.CanvasGroup.alpha = 0f;
+            if (secondMonster.Animator != null)
+            {
+                secondMonster.Animator.enabled = false;
+            }
+
+            if (forestWardenGolemSprite != null)
+            {
+                firstMonster.Image.sprite = forestWardenGolemSprite;
+            }
+            firstMonster.Root.sizeDelta = new Vector2(158f, 196f);
+            firstMonster.Root.anchoredPosition = new Vector2(102f, -8f);
+            float hitScale = 1f + firstMonster.HitPulse * 0.06f;
+            firstMonster.Root.localScale =
+                new Vector3(-hitScale, hitScale, 1f);
+            firstMonster.Root.localRotation = Quaternion.identity;
+            firstMonster.CanvasGroup.alpha = 1f;
+            firstMonster.Image.color = Color.Lerp(
+                Color.white,
+                new Color(1f, 0.45f, 0.4f, 1f),
+                firstMonster.HitPulse);
+
+            RuntimeAnimatorController controller =
+                isBossVictoryTransition
+                    ? forestWardenGolemDeathAnimatorController
+                    : firstMonster.HitPulse > 0f
+                        ? forestWardenGolemHitAnimatorController
+                        : bossAttackPulse > 0f
+                            ? forestWardenGolemAttackAnimatorController
+                            : forestWardenGolemIdleAnimatorController;
+            ApplyAnimatorController(
+                firstMonster.Animator,
+                controller,
+                enabled: true);
+        }
+
+        private void RestoreRegularMonsterVisuals()
+        {
+            firstMonster.Root.sizeDelta = new Vector2(94f, 122f);
+            if (monsterSprite != null)
+            {
+                firstMonster.Image.sprite = monsterSprite;
+            }
+            ApplyAnimatorController(
+                firstMonster.Animator,
+                monsterBounceAnimatorController,
+                enabled: true);
+
+            secondMonster.CanvasGroup.alpha = 1f;
+            if (acornBanditSprite != null)
+            {
+                secondMonster.Image.sprite = acornBanditSprite;
+            }
+            ApplyAnimatorController(
+                secondMonster.Animator,
+                acornAttackAnimatorController,
+                enabled: true);
+        }
+
+        private static void ApplyAnimatorController(
+            Animator animator,
+            RuntimeAnimatorController controller,
+            bool enabled)
+        {
+            if (animator == null)
+            {
+                return;
+            }
+
+            if (controller != null &&
+                animator.runtimeAnimatorController != controller)
+            {
+                animator.runtimeAnimatorController = controller;
+                animator.Rebind();
+                animator.Update(0f);
+            }
+
+            animator.enabled = enabled && controller != null;
+        }
+
+        private void RefreshSurvivalEffect()
+        {
+            if (survivalEffectImage == null)
+            {
+                return;
+            }
+
+            Sprite effect = null;
+            Vector2 position = Vector2.zero;
+            if (isReturningToSafeStage)
+            {
+                effect = safeReturnEffectSprite;
+                position = new Vector2(0f, 6f);
+            }
+            else if (partySurvival.IsPartyDefeated)
+            {
+                effect = incapacitatedEffectSprite;
+                position = new Vector2(0f, -4f);
+            }
+            else if (warriorHitPulse > 0f)
+            {
+                effect = hitEffectSprite;
+                position = new Vector2(-48f, -16f);
+            }
+            else if (archerHitPulse > 0f)
+            {
+                effect = hitEffectSprite;
+                position = new Vector2(18f, -10f);
+            }
+
+            survivalEffectImage.sprite = effect;
+            survivalEffectImage.enabled = effect != null;
+            survivalEffectImage.rectTransform.anchoredPosition = position;
+            float pulse = 1f + Mathf.Sin(Time.time * 18f) * 0.05f;
+            survivalEffectImage.rectTransform.localScale =
+                new Vector3(pulse, pulse, 1f);
+        }
+
         private void RefreshInterface()
         {
             bool isForestStage = simulation.Stage >= 2;
+            bool isBossPresentation =
+                simulation.Stage == bossBattle.StageNumber &&
+                (bossBattle.IsActive || isBossVictoryTransition);
             stageText.text = isEquipmentView
                 ? T(HeroLogTextKey.EquipmentEyebrow)
                 : isDungeonView
@@ -796,15 +1194,29 @@ namespace HeroLog.Prototype
 
             ApplyBackgroundSprite(backgroundTileA);
             ApplyBackgroundSprite(backgroundTileB);
-            progressText.text =
-                F(HeroLogTextKey.Stage, simulation.Stage) +
-                "  ·  " +
-                F(
-                    HeroLogTextKey.Wave,
-                    simulation.KillsInStage + 1,
-                    simulation.KillsRequiredForStage) +
-                "  ·  " +
-                F(HeroLogTextKey.TotalDefeats, simulation.TotalKills);
+            progressText.text = isBossPresentation
+                ? F(HeroLogTextKey.Stage, simulation.Stage) +
+                    "  ·  BOSS"
+                : F(HeroLogTextKey.Stage, simulation.Stage) +
+                    "  ·  " +
+                    F(
+                        HeroLogTextKey.Wave,
+                        simulation.KillsInStage + 1,
+                        simulation.KillsRequiredForStage) +
+                    "  ·  " +
+                    F(HeroLogTextKey.TotalDefeats, simulation.TotalKills);
+            bossTimerText.gameObject.SetActive(isBossPresentation);
+            if (isBossPresentation)
+            {
+                int displaySeconds = Mathf.CeilToInt(
+                    bossBattle.TimeRemainingSeconds);
+                bossTimerText.text = F(
+                    HeroLogTextKey.BossTimer,
+                    displaySeconds / 60,
+                    displaySeconds % 60);
+                bossTimerText.color =
+                    displaySeconds <= 5 ? Coral : Navy;
+            }
             goldText.text = F(HeroLogTextKey.Gold, gold);
             partyPowerText.text = F(
                 HeroLogTextKey.PartyPower,
@@ -823,6 +1235,17 @@ namespace HeroLog.Prototype
             RefreshGrowthInterface();
             RefreshEquipmentInterface();
             RefreshNavigation();
+
+            if (isBossPresentation)
+            {
+                monsterHealthText.text =
+                    $"{bossBattle.BossName}  " +
+                    $"{bossBattle.CurrentHealth}/" +
+                    $"{bossBattle.MaxHealth}";
+                monsterHealthFill.fillAmount =
+                    bossBattle.HealthRatio;
+                return;
+            }
 
             if (!simulation.HasCurrentTarget)
             {
@@ -1241,6 +1664,20 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 FontStyle.Bold);
 
+            bossTimerText = CreateText(
+                "BossTimer",
+                field,
+                F(HeroLogTextKey.BossTimer, 0, 30),
+                HeroLogUiTheme.SubtitleSize,
+                Coral,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.56f, 0.78f),
+                new Vector2(0.96f, 0.88f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            bossTimerText.gameObject.SetActive(false);
+
             CreatePartyHealthBar(
                 "ArcherHealth",
                 field,
@@ -1271,6 +1708,20 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 FontStyle.Bold);
             targetMarker.rectTransform.sizeDelta = new Vector2(92f, 24f);
+
+            RectTransform survivalEffect = CreateImage(
+                "SurvivalEffect",
+                field,
+                Color.white,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            survivalEffect.sizeDelta = new Vector2(110f, 110f);
+            survivalEffectImage = survivalEffect.GetComponent<Image>();
+            survivalEffectImage.preserveAspect = true;
+            survivalEffectImage.raycastTarget = false;
+            survivalEffectImage.enabled = false;
 
             firstMonster = CreateMonsterVisual(
                 "FrontRightSlime",
@@ -2925,6 +3376,58 @@ namespace HeroLog.Prototype
                 $"returning={isReturningToSafeStage}, " +
                 $"stage={simulation.Stage}, " +
                 $"alive={partySurvival.AliveCount}";
+        }
+
+        public string ShowStage10BossPreviewForCapture()
+        {
+            ShowAdventureView();
+            simulation.RestoreStage(bossBattle.StageNumber);
+            partySurvival.RestoreFullHealth();
+            bossBattle.Start();
+            isReturningToSafeStage = false;
+            isBossVictoryTransition = false;
+            RefreshActivePartyDamage();
+            AnimateBattle();
+            RefreshInterface();
+            statusText.text = T(HeroLogTextKey.BossIntro);
+            return
+                $"stage={simulation.Stage}, " +
+                $"boss={bossBattle.BossName}, " +
+                $"hp={bossBattle.CurrentHealth}/{bossBattle.MaxHealth}, " +
+                $"time={bossBattle.TimeRemainingSeconds:0.0}";
+        }
+
+        public string ShowBossTimeoutPreviewForCapture()
+        {
+            ShowStage10BossPreviewForCapture();
+            bossBattle.Advance(
+                bossBattle.DurationSeconds,
+                partyDamagePerAttack: 0);
+            BeginBossTimeoutReturn();
+            AnimateBattle();
+            RefreshInterface();
+            return
+                $"timeout={isReturningToSafeStage}, " +
+                $"stage={simulation.Stage}, " +
+                $"failed={lastFailedStage}";
+        }
+
+        public string ShowBossVictoryPreviewForCapture()
+        {
+            ShowStage10BossPreviewForCapture();
+            bossBattle.Advance(
+                0.55f,
+                bossBattle.MaxHealth);
+            HandleBossVictory();
+            AnimateBattle();
+            RefreshInterface();
+            bool rewarded =
+                equipmentFlow.HasProcessedRewardTransaction(
+                    $"boss-first:{bossBattle.StageId}");
+            return
+                $"victory={isBossVictoryTransition}, " +
+                $"stage={simulation.Stage}, " +
+                $"rewarded={rewarded}";
         }
 
         private void BuildGrowthPanel(RectTransform safeArea)

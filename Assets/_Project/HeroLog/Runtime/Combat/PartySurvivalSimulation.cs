@@ -251,6 +251,30 @@ namespace HeroLog.Combat
                 throw new ArgumentOutOfRangeException(nameof(stage));
             }
 
+            int attackDamage = config.GetMonsterAttackDamage(stage);
+            return AdvanceWithDamage(
+                deltaTimeSeconds,
+                attackDamage,
+                canMonsterAttack);
+        }
+
+        public PartySurvivalStepResult AdvanceWithDamage(
+            float deltaTimeSeconds,
+            int attackDamage,
+            bool canMonsterAttack)
+        {
+            if (deltaTimeSeconds < 0f)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(deltaTimeSeconds));
+            }
+
+            if (attackDamage <= 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(attackDamage));
+            }
+
             if (deltaTimeSeconds == 0f ||
                 !canMonsterAttack ||
                 IsPartyDefeated)
@@ -272,7 +296,6 @@ namespace HeroLog.Combat
             attackElapsedSeconds -=
                 scheduledAttacks *
                 config.MonsterAttackIntervalSeconds;
-            int attackDamage = config.GetMonsterAttackDamage(stage);
             int performedAttacks = 0;
             int lastDamage = 0;
             AdventurerClass lastTarget = default;

@@ -1,0 +1,535 @@
+fileFormatVersion: 2
+guid: e195be366f0014a368314e09f1c0923b
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -7101757410949850855
+    second: survival-vfx-atlas-6c-v004_0
+  - first:
+      213: -2174335999967501313
+    second: survival-vfx-atlas-6c-v004_1
+  - first:
+      213: 3891765431295705649
+    second: survival-vfx-atlas-6c-v004_2
+  - first:
+      213: 3726351926857950462
+    second: survival-vfx-atlas-6c-v004_3
+  - first:
+      213: 6140612436487975454
+    second: survival-vfx-atlas-6c-v004_4
+  - first:
+      213: 2059893895339950785
+    second: survival-vfx-atlas-6c-v004_5
+  - first:
+      213: 5947602042576150961
+    second: survival-vfx-atlas-6c-v004_6
+  - first:
+      213: -4368856665945658028
+    second: survival-vfx-atlas-6c-v004_7
+  - first:
+      213: -8470170934118041868
+    second: survival-vfx-atlas-6c-v004_8
+  - first:
+      213: 3808325185883980473
+    second: survival-vfx-atlas-6c-v004_9
+  - first:
+      213: 7046008914197508512
+    second: survival-vfx-atlas-6c-v004_10
+  - first:
+      213: -5340489868741102119
+    second: survival-vfx-atlas-6c-v004_11
+  - first:
+      213: 2191384139643805684
+    second: survival-vfx-atlas-6c-v004_12
+  - first:
+      213: 7146515950832341703
+    second: survival-vfx-atlas-6c-v004_13
+  - first:
+      213: -6069264696291643061
+    second: survival-vfx-atlas-6c-v004_14
+  - first:
+      213: 3520384586343934642
+    second: survival-vfx-atlas-6c-v004_15
+  - first:
+      213: -6348765103659451879
+    second: survival-vfx-atlas-6c-v004_16
+  - first:
+      213: -2966993918456253007
+    second: survival-vfx-atlas-6c-v004_17
+  - first:
+      213: -8233290123067461978
+    second: survival-vfx-atlas-6c-v004_18
+  - first:
+      213: -890666992085231668
+    second: survival-vfx-atlas-6c-v004_19
+  - first:
+      213: 364070595495356045
+    second: survival-vfx-atlas-6c-v004_20
+  - first:
+      213: 8889856841333576855
+    second: survival-vfx-atlas-6c-v004_21
+  - first:
+      213: 3435743204939670671
+    second: survival-vfx-atlas-6c-v004_22
+  - first:
+      213: 5874021643346558942
+    second: survival-vfx-atlas-6c-v004_23
+  - first:
+      213: 5966640949926082725
+    second: survival-vfx-atlas-6c-v004_24
+  - first:
+      213: -1522406675993937145
+    second: survival-vfx-atlas-6c-v004_25
+  - first:
+      213: 383164242995566141
+    second: survival-vfx-atlas-6c-v004_26
+  - first:
+      213: -7958172107729230329
+    second: survival-vfx-atlas-6c-v004_27
+  - first:
+      213: -3482252529989351764
+    second: survival-vfx-atlas-6c-v004_28
+  - first:
+      213: 7293913598195632093
+    second: survival-vfx-atlas-6c-v004_29
+  - first:
+      213: 3864479955092459432
+    second: survival-vfx-atlas-6c-v004_30
+  - first:
+      213: 963522096939363365
+    second: survival-vfx-atlas-6c-v004_31
+  - first:
+      213: -3744865856238721963
+    second: survival-vfx-atlas-6c-v004_32
+  - first:
+      213: -2778816065398809503
+    second: survival-vfx-atlas-6c-v004_33
+  - first:
+      213: 27834285991599758
+    second: survival-vfx-atlas-6c-v004_34
+  - first:
+      213: 3760333925944753080
+    second: survival-vfx-atlas-6c-v004_35
+  - first:
+      213: -4250384610069393848
+    second: survival-vfx-atlas-6c-v004_36
+  - first:
+      213: 8394661242135916885
+    second: survival-vfx-atlas-6c-v004_37
+  - first:
+      213: 7743453022395354180
+    second: survival-vfx-atlas-6c-v004_38
+  - first:
+      213: 2111715644248312704
+    second: survival-vfx-atlas-6c-v004_39
+  - first:
+      213: 4311672265933584975
+    second: survival-vfx-atlas-6c-v004_40
+  - first:
+      213: -1177115161904213295
+    second: survival-vfx-atlas-6c-v004_41
+  - first:
+      213: -3591446546217552187
+    second: survival-vfx-atlas-6c-v004_42
+  - first:
+      213: 242372940015990876
+    second: survival-vfx-atlas-6c-v004_43
+  - first:
+      213: -478821066204996232
+    second: survival-vfx-atlas-6c-v004_44
+  - first:
+      213: 1527826687893420162
+    second: survival-vfx-atlas-6c-v004_45
+  - first:
+      213: -310628749204576001
+    second: survival-vfx-atlas-6c-v004_46
+  - first:
+      213: -3358522587670495479
+    second: survival-vfx-atlas-6c-v004_47
+  - first:
+      213: 8423353956091702836
+    second: survival-vfx-atlas-6c-v004_48
+  - first:
+      213: -6173065108779091244
+    second: survival-vfx-atlas-6c-v004_49
+  - first:
+      213: 949487630958421294
+    second: survival-vfx-atlas-6c-v004_50
+  - first:
+      213: -7900212887680938255
+    second: survival-vfx-atlas-6c-v004_51
+  - first:
+      213: 4653373724486063263
+    second: survival-vfx-atlas-6c-v004_52
+  - first:
+      213: 8302729936343821274
+    second: survival-vfx-atlas-6c-v004_53
+  - first:
+      213: 3426913478912863538
+    second: survival-vfx-atlas-6c-v004_54
+  - first:
+      213: 567468245181919730
+    second: survival-vfx-atlas-6c-v004_55
+  - first:
+      213: -8107122841166781831
+    second: survival-vfx-atlas-6c-v004_56
+  - first:
+      213: -1022497867744518955
+    second: survival-vfx-atlas-6c-v004_57
+  - first:
+      213: -2830972847041951489
+    second: survival-vfx-atlas-6c-v004_58
+  - first:
+      213: 6452439566190129336
+    second: survival-vfx-atlas-6c-v004_59
+  - first:
+      213: 3937275808675511380
+    second: survival-vfx-atlas-6c-v004_60
+  - first:
+      213: 5298305478177350227
+    second: survival-vfx-atlas-6c-v004_61
+  - first:
+      213: 7075015804431343268
+    second: survival-vfx-atlas-6c-v004_62
+  - first:
+      213: 6623931979968287048
+    second: survival-vfx-atlas-6c-v004_63
+  - first:
+      213: 6536715546465229522
+    second: survival-vfx-atlas-6c-v004_64
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: survival-vfx-atlas-6c-v004_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 512
+        width: 512
+        height: 512
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 919165fe24d717d90800000000000000
+      internalID: -7101757410949850855
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: survival-vfx-atlas-6c-v004_1
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 512
+        width: 512
+        height: 512
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff3e79b9de433d1e0800000000000000
+      internalID: -2174335999967501313
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: survival-vfx-atlas-6c-v004_2
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 512
+        width: 512
+        height: 512
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 13286815a04520630800000000000000
+      internalID: 3891765431295705649
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: survival-vfx-atlas-6c-v004_3
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 512
+        height: 512
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ef4e57c9559a6b330800000000000000
+      internalID: 3726351926857950462
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: survival-vfx-atlas-6c-v004_4
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 512
+        height: 512
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e1236340a76d73550800000000000000
+      internalID: 6140612436487975454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: survival-vfx-atlas-6c-v004_5
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 512
+        height: 512
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c2cbb28596369c10800000000000000
+      internalID: 2059893895339950785
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      survival-vfx-atlas-6c-v004_0: -7101757410949850855
+      survival-vfx-atlas-6c-v004_1: -2174335999967501313
+      survival-vfx-atlas-6c-v004_10: 7046008914197508512
+      survival-vfx-atlas-6c-v004_11: -5340489868741102119
+      survival-vfx-atlas-6c-v004_12: 2191384139643805684
+      survival-vfx-atlas-6c-v004_13: 7146515950832341703
+      survival-vfx-atlas-6c-v004_14: -6069264696291643061
+      survival-vfx-atlas-6c-v004_15: 3520384586343934642
+      survival-vfx-atlas-6c-v004_16: -6348765103659451879
+      survival-vfx-atlas-6c-v004_17: -2966993918456253007
+      survival-vfx-atlas-6c-v004_18: -8233290123067461978
+      survival-vfx-atlas-6c-v004_19: -890666992085231668
+      survival-vfx-atlas-6c-v004_2: 3891765431295705649
+      survival-vfx-atlas-6c-v004_20: 364070595495356045
+      survival-vfx-atlas-6c-v004_21: 8889856841333576855
+      survival-vfx-atlas-6c-v004_22: 3435743204939670671
+      survival-vfx-atlas-6c-v004_23: 5874021643346558942
+      survival-vfx-atlas-6c-v004_24: 5966640949926082725
+      survival-vfx-atlas-6c-v004_25: -1522406675993937145
+      survival-vfx-atlas-6c-v004_26: 383164242995566141
+      survival-vfx-atlas-6c-v004_27: -7958172107729230329
+      survival-vfx-atlas-6c-v004_28: -3482252529989351764
+      survival-vfx-atlas-6c-v004_29: 7293913598195632093
+      survival-vfx-atlas-6c-v004_3: 3726351926857950462
+      survival-vfx-atlas-6c-v004_30: 3864479955092459432
+      survival-vfx-atlas-6c-v004_31: 963522096939363365
+      survival-vfx-atlas-6c-v004_32: -3744865856238721963
+      survival-vfx-atlas-6c-v004_33: -2778816065398809503
+      survival-vfx-atlas-6c-v004_34: 27834285991599758
+      survival-vfx-atlas-6c-v004_35: 3760333925944753080
+      survival-vfx-atlas-6c-v004_36: -4250384610069393848
+      survival-vfx-atlas-6c-v004_37: 8394661242135916885
+      survival-vfx-atlas-6c-v004_38: 7743453022395354180
+      survival-vfx-atlas-6c-v004_39: 2111715644248312704
+      survival-vfx-atlas-6c-v004_4: 6140612436487975454
+      survival-vfx-atlas-6c-v004_40: 4311672265933584975
+      survival-vfx-atlas-6c-v004_41: -1177115161904213295
+      survival-vfx-atlas-6c-v004_42: -3591446546217552187
+      survival-vfx-atlas-6c-v004_43: 242372940015990876
+      survival-vfx-atlas-6c-v004_44: -478821066204996232
+      survival-vfx-atlas-6c-v004_45: 1527826687893420162
+      survival-vfx-atlas-6c-v004_46: -310628749204576001
+      survival-vfx-atlas-6c-v004_47: -3358522587670495479
+      survival-vfx-atlas-6c-v004_48: 8423353956091702836
+      survival-vfx-atlas-6c-v004_49: -6173065108779091244
+      survival-vfx-atlas-6c-v004_5: 2059893895339950785
+      survival-vfx-atlas-6c-v004_50: 949487630958421294
+      survival-vfx-atlas-6c-v004_51: -7900212887680938255
+      survival-vfx-atlas-6c-v004_52: 4653373724486063263
+      survival-vfx-atlas-6c-v004_53: 8302729936343821274
+      survival-vfx-atlas-6c-v004_54: 3426913478912863538
+      survival-vfx-atlas-6c-v004_55: 567468245181919730
+      survival-vfx-atlas-6c-v004_56: -8107122841166781831
+      survival-vfx-atlas-6c-v004_57: -1022497867744518955
+      survival-vfx-atlas-6c-v004_58: -2830972847041951489
+      survival-vfx-atlas-6c-v004_59: 6452439566190129336
+      survival-vfx-atlas-6c-v004_6: 5947602042576150961
+      survival-vfx-atlas-6c-v004_60: 3937275808675511380
+      survival-vfx-atlas-6c-v004_61: 5298305478177350227
+      survival-vfx-atlas-6c-v004_62: 7075015804431343268
+      survival-vfx-atlas-6c-v004_63: 6623931979968287048
+      survival-vfx-atlas-6c-v004_64: 6536715546465229522
+      survival-vfx-atlas-6c-v004_7: -4368856665945658028
+      survival-vfx-atlas-6c-v004_8: -8470170934118041868
+      survival-vfx-atlas-6c-v004_9: 3808325185883980473
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

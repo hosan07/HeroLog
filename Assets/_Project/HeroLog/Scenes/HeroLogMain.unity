@@ -158,6 +158,19 @@ MonoBehaviour:
   monsterBounceAnimatorController: {fileID: 9100000, guid: ba11331d82f204341a616df375aa1758, type: 2}
   warriorRunAnimatorController: {fileID: 9100000, guid: aeb898e01892947f9a1e671e32d89204, type: 2}
   acornAttackAnimatorController: {fileID: 9100000, guid: afa9284b1101f426ebe1786165a2402a, type: 2}
+  forestWardenGolemSprite: {fileID: 2914704476317391817, guid: 5fae03cdcbe624c4591dc0f6a3bf2f95, type: 3}
+  heroHitAnimatorController: {fileID: 9100000, guid: 8e504bf4dfe004df492c4577eedeaccf, type: 2}
+  heroDeathAnimatorController: {fileID: 9100000, guid: ab170a098c9444609b5cdbfdd2668da8, type: 2}
+  warriorAttackAnimatorController: {fileID: 9100000, guid: 7f9dc73ef8ea54ad7aea0a241756a5fd, type: 2}
+  warriorHitAnimatorController: {fileID: 9100000, guid: 9bbb810c3836949d3abba971e8ddda2b, type: 2}
+  warriorDeathAnimatorController: {fileID: 9100000, guid: 7bb1ed55c5c1d4a0798f839c991fb437, type: 2}
+  forestWardenGolemIdleAnimatorController: {fileID: 9100000, guid: 93a6bef413d524d56986929bf6827366, type: 2}
+  forestWardenGolemAttackAnimatorController: {fileID: 9100000, guid: f10a02710a3054f70b18088958813ccc, type: 2}
+  forestWardenGolemHitAnimatorController: {fileID: 9100000, guid: 289d8fa690e544063af8d25979cf73e1, type: 2}
+  forestWardenGolemDeathAnimatorController: {fileID: 9100000, guid: 373b97abb42c54ae6a60640633e7f043, type: 2}
+  hitEffectSprite: {fileID: -7101757410949850855, guid: e195be366f0014a368314e09f1c0923b, type: 3}
+  incapacitatedEffectSprite: {fileID: 3726351926857950462, guid: e195be366f0014a368314e09f1c0923b, type: 3}
+  safeReturnEffectSprite: {fileID: 6140612436487975454, guid: e195be366f0014a368314e09f1c0923b, type: 3}
   koreanFont: {fileID: 12800000, guid: b7a4684d9e150402b8f9e9634e33d904, type: 3}
   koreanFontAsset: {fileID: 11400000, guid: 1bf7977e6f6784d569d3e1700270f29d, type: 2}
   equipmentSlotSprites:

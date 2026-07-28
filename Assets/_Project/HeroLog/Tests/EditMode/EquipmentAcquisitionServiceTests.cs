@@ -152,6 +152,12 @@ namespace HeroLog.Tests
             Assert.That(first.HasItem, Is.True);
             Assert.That(restoredService.FirstClearCount, Is.EqualTo(1));
             Assert.That(
+                restoredService.HasClaimedBossFirstClear("2-1"),
+                Is.True);
+            Assert.That(
+                restoredService.HasClaimedBossFirstClear("2-10"),
+                Is.False);
+            Assert.That(
                 duplicate.Status,
                 Is.EqualTo(
                     EquipmentAcquisitionStatus
