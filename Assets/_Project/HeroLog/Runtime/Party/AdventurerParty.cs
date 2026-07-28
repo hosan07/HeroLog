@@ -74,7 +74,8 @@ namespace HeroLog.Party
             float equipmentCriticalChance,
             int equippedItemCount,
             bool isUnlocked,
-            bool isDeployed)
+            bool isDeployed,
+            PartyFormationPosition formationPosition)
         {
             Class = adventurerClass;
             PurchaseCost = purchaseCost;
@@ -91,6 +92,7 @@ namespace HeroLog.Party
             EquippedItemCount = equippedItemCount;
             IsUnlocked = isUnlocked;
             IsDeployed = isDeployed;
+            FormationPosition = formationPosition;
         }
 
         public AdventurerClass Class { get; }
@@ -122,6 +124,8 @@ namespace HeroLog.Party
         public bool IsUnlocked { get; }
 
         public bool IsDeployed { get; }
+
+        public PartyFormationPosition FormationPosition { get; }
     }
 
     public readonly struct AdventurerPurchaseResult
@@ -752,7 +756,8 @@ namespace HeroLog.Party
                     equipmentBonuses.CriticalChance,
                     equipmentBonuses.EquippedCount,
                     IsUnlocked,
-                    IsDeployed);
+                    IsDeployed,
+                    FormationPosition);
             }
         }
 

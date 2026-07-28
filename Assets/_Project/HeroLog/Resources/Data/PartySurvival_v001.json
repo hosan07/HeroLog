@@ -1,0 +1,8 @@
+{
+  "version": "v001",
+  "source": "Notion#Party Survival Safe Return v001",
+  "monsterAttackIntervalSeconds": 1.15,
+  "baseMonsterAttackDamage": 8,
+  "monsterAttackDamagePerStage": 4,
+  "safeReturnDelaySeconds": 1.5
+}

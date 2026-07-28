@@ -51,6 +51,10 @@ namespace HeroLog.Combat
 
         public bool HasCurrentTarget => TryGetNearestMonster(out _);
 
+        public bool HasMonsterInAttackRange =>
+            IsInAttackRange(firstMonster) ||
+            IsInAttackRange(secondMonster);
+
         public BattleMonsterSnapshot CurrentTarget =>
             TryGetNearestMonster(out MonsterState target)
                 ? target.ToSnapshot()
@@ -188,6 +192,12 @@ namespace HeroLog.Combat
             monster.Distance = Math.Max(
                 StopDistance,
                 monster.Distance - ApproachSpeedPerSecond * deltaTimeSeconds);
+        }
+
+        private static bool IsInAttackRange(MonsterState monster)
+        {
+            return monster.IsTargetable &&
+                monster.Distance <= StopDistance + 0.0001f;
         }
 
         private float UpdateLifecycle(

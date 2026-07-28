@@ -71,6 +71,7 @@ namespace HeroLog.Prototype
             "HeroLog.EquipmentFlow.v001";
 
         private ForwardBattleSimulation simulation;
+        private PartySurvivalSimulation partySurvival;
         private AdventurerParty party;
         private EquipmentAcquisitionService equipmentFlow;
         private HeroLogSaveStore saveStore;
@@ -116,7 +117,11 @@ namespace HeroLog.Prototype
         private TMP_Text offlineExperienceText;
         private TMP_Text offlineEquipmentText;
         private TMP_Text offlineDismantleText;
+        private TMP_Text archerHealthText;
+        private TMP_Text warriorHealthText;
         private Image monsterHealthFill;
+        private Image archerHealthFill;
+        private Image warriorHealthFill;
         private Image growthPortraitImage;
         private Image equipmentPortraitImage;
         private Image battleDropIcon;
@@ -150,8 +155,12 @@ namespace HeroLog.Prototype
         private Button saveStatusPrimaryButton;
         private RectTransform heroAvatar;
         private RectTransform warriorAvatar;
+        private CanvasGroup heroCanvasGroup;
         private CanvasGroup warriorCanvasGroup;
+        private Image heroAvatarImage;
+        private Image warriorAvatarImage;
         private Animator heroAnimator;
+        private Animator warriorAnimator;
         private MonsterVisual firstMonster;
         private MonsterVisual secondMonster;
         private RectTransform backgroundTileA;
@@ -171,6 +180,11 @@ namespace HeroLog.Prototype
         private float backgroundScrollOffset;
         private float groundScrollOffset;
         private float warriorJoinReveal;
+        private float archerHitPulse;
+        private float warriorHitPulse;
+        private float safeReturnTimeRemaining;
+        private int lastFailedStage;
+        private bool isReturningToSafeStage;
         private bool isGrowthView;
         private bool isEquipmentView;
         private bool isDungeonView;
@@ -290,6 +304,9 @@ namespace HeroLog.Prototype
                     ? activeSave.progress.safeStage
                     : activeSave.progress.currentStage;
             simulation.RestoreStage(Mathf.Max(1, restoredStage));
+            partySurvival = new PartySurvivalSimulation(
+                PartySurvivalConfigData.Load(),
+                GetDeployedAdventurerSnapshots());
 
             fontAsset = koreanFontAsset;
             if (fontAsset == null)
@@ -315,6 +332,28 @@ namespace HeroLog.Prototype
         {
             if (simulation == null)
             {
+                return;
+            }
+
+            if (isReturningToSafeStage)
+            {
+                AdvanceSafeReturn(Time.deltaTime);
+                archerHitPulse = Mathf.MoveTowards(
+                    archerHitPulse,
+                    0f,
+                    Time.deltaTime * 6f);
+                warriorHitPulse = Mathf.MoveTowards(
+                    warriorHitPulse,
+                    0f,
+                    Time.deltaTime * 6f);
+                AnimateTravel(Time.deltaTime);
+                AnimateBattle();
+                RefreshInterface();
+                SaveWriteResult returnSave = saveCoordinator.Tick(
+                    Time.deltaTime,
+                    CaptureProgressData(),
+                    DateTimeOffset.UtcNow);
+                HandleSaveWriteResult(returnSave);
                 return;
             }
 
@@ -388,7 +427,22 @@ namespace HeroLog.Prototype
                 statusText.text = T(HeroLogTextKey.NewMonster);
             }
 
+            PartySurvivalStepResult survivalResult =
+                partySurvival.Advance(
+                    Time.deltaTime,
+                    simulation.Stage,
+                    simulation.HasMonsterInAttackRange);
+            HandlePartySurvivalResult(survivalResult);
+
             attackPulse = Mathf.MoveTowards(attackPulse, 0f, Time.deltaTime * 5f);
+            archerHitPulse = Mathf.MoveTowards(
+                archerHitPulse,
+                0f,
+                Time.deltaTime * 6f);
+            warriorHitPulse = Mathf.MoveTowards(
+                warriorHitPulse,
+                0f,
+                Time.deltaTime * 6f);
             projectileProgress = Mathf.MoveTowards(
                 projectileProgress,
                 1f,
@@ -403,6 +457,124 @@ namespace HeroLog.Prototype
             HandleSaveWriteResult(periodicSave);
         }
 
+        private void HandlePartySurvivalResult(
+            PartySurvivalStepResult result)
+        {
+            if (result.AttackCount == 0 || !result.HasTarget)
+            {
+                return;
+            }
+
+            if (result.LastTargetClass == AdventurerClass.Archer)
+            {
+                archerHitPulse = 1f;
+            }
+            else if (result.LastTargetClass == AdventurerClass.Warrior)
+            {
+                warriorHitPulse = 1f;
+            }
+
+            statusText.text = F(
+                HeroLogTextKey.AdventurerHit,
+                GetClassDisplayName(result.LastTargetClass),
+                result.LastDamage);
+            if (result.AdventurerDefeated)
+            {
+                statusText.text = F(
+                    HeroLogTextKey.AdventurerFallen,
+                    GetClassDisplayName(result.LastDefeatedClass));
+                RefreshActivePartyDamage();
+            }
+
+            if (result.PartyDefeated)
+            {
+                BeginSafeStageReturn();
+            }
+        }
+
+        private void BeginSafeStageReturn()
+        {
+            lastFailedStage = simulation.Stage;
+            int returnStage =
+                PartySafeReturnPolicy.GetReturnStage(lastFailedStage);
+            isReturningToSafeStage = true;
+            safeReturnTimeRemaining =
+                partySurvival.SafeReturnDelaySeconds;
+            equipmentFlow.LastSafeStageId =
+                $"2-{returnStage}";
+            simulation.RestoreStage(returnStage);
+            projectileProgress = 1f;
+            arrowImage.enabled = false;
+            statusText.text =
+                F(HeroLogTextKey.PartyDefeated, lastFailedStage) +
+                " · " +
+                F(HeroLogTextKey.ReturningSafeStage, returnStage);
+            SaveEquipmentFlowState();
+        }
+
+        private void AdvanceSafeReturn(float deltaTime)
+        {
+            safeReturnTimeRemaining = Mathf.Max(
+                0f,
+                safeReturnTimeRemaining - deltaTime);
+            if (safeReturnTimeRemaining > 0f)
+            {
+                statusText.text = F(
+                    HeroLogTextKey.ReturningSafeStage,
+                    simulation.Stage);
+                return;
+            }
+
+            partySurvival.RestoreFullHealth();
+            RefreshActivePartyDamage();
+            isReturningToSafeStage = false;
+            statusText.text = T(HeroLogTextKey.PartyRecovered);
+        }
+
+        private void SynchronizePartySurvival()
+        {
+            partySurvival.SynchronizeParty(
+                GetDeployedAdventurerSnapshots());
+            RefreshActivePartyDamage();
+        }
+
+        private AdventurerSnapshot[] GetDeployedAdventurerSnapshots()
+        {
+            AdventurerClass[] deployedClasses =
+                party.GetDeployedClasses();
+            AdventurerSnapshot[] snapshots =
+                new AdventurerSnapshot[deployedClasses.Length];
+            for (int index = 0; index < deployedClasses.Length; index++)
+            {
+                snapshots[index] =
+                    party.GetSnapshot(deployedClasses[index]);
+            }
+
+            return snapshots;
+        }
+
+        private void RefreshActivePartyDamage()
+        {
+            int totalDamage = 0;
+            AdventurerClass[] deployedClasses =
+                party.GetDeployedClasses();
+            for (int index = 0; index < deployedClasses.Length; index++)
+            {
+                AdventurerClass adventurerClass =
+                    deployedClasses[index];
+                if (partySurvival.IsAlive(adventurerClass))
+                {
+                    totalDamage +=
+                        party.GetSnapshot(adventurerClass).AttackDamage;
+                }
+            }
+
+            if (totalDamage > 0)
+            {
+                simulation.SetHeroDamage(totalDamage);
+            }
+        }
+
         private void AnimateBattle()
         {
             BattleMonsterSnapshot firstSnapshot = simulation.FirstMonster;
@@ -411,7 +583,7 @@ namespace HeroLog.Prototype
             UpdateMonsterVisual(firstMonster, firstSnapshot, Time.deltaTime);
             UpdateMonsterVisual(secondMonster, secondSnapshot, Time.deltaTime);
 
-            if (simulation.HasCurrentTarget)
+            if (!isReturningToSafeStage && simulation.HasCurrentTarget)
             {
                 BattleMonsterSnapshot target = simulation.CurrentTarget;
                 MonsterVisual targetVisual = GetMonsterVisual(target.Id);
@@ -425,20 +597,45 @@ namespace HeroLog.Prototype
             {
                 targetMarker.gameObject.SetActive(false);
                 arrowImage.enabled = false;
-                statusText.text = T(HeroLogTextKey.NextEncounter);
+                if (!isReturningToSafeStage)
+                {
+                    statusText.text = T(HeroLogTextKey.NextEncounter);
+                }
             }
 
-            float heroScale = 1f + attackPulse * 0.05f;
+            bool archerAlive =
+                partySurvival.IsAlive(AdventurerClass.Archer);
+            float heroScale = archerAlive
+                ? 1f + attackPulse * 0.05f +
+                    archerHitPulse * 0.04f
+                : 0.82f;
             heroAvatar.localScale = new Vector3(
                 heroScale,
                 heroScale,
                 1f);
+            heroAvatar.localRotation = Quaternion.Euler(
+                0f,
+                0f,
+                archerAlive ? 0f : -8f);
+            heroCanvasGroup.alpha = archerAlive ? 1f : 0.35f;
+            heroAvatarImage.color = archerAlive
+                ? Color.Lerp(
+                    Color.white,
+                    new Color(1f, 0.42f, 0.38f, 1f),
+                    archerHitPulse)
+                : new Color(0.45f, 0.48f, 0.52f, 1f);
+            if (heroAnimator != null)
+            {
+                heroAnimator.enabled = archerAlive;
+            }
             heroAvatar.anchoredPosition = new Vector2(
-                party.IsUnlocked(AdventurerClass.Warrior) ? 18f : 0f,
+                party.GetSnapshot(AdventurerClass.Warrior).IsDeployed
+                    ? 18f
+                    : 0f,
                 -20f + Mathf.Sin(Time.time * 2.4f) * 2f);
             AnimateWarrior();
 
-            if (projectileProgress >= 1f)
+            if (!archerAlive || projectileProgress >= 1f)
             {
                 arrowImage.enabled = false;
                 return;
@@ -456,29 +653,51 @@ namespace HeroLog.Prototype
 
         private void AnimateWarrior()
         {
-            bool isUnlocked = party.IsUnlocked(AdventurerClass.Warrior);
-            if (!isUnlocked)
+            bool isDeployed =
+                party.GetSnapshot(AdventurerClass.Warrior).IsDeployed;
+            if (!isDeployed)
             {
                 warriorAvatar.gameObject.SetActive(false);
                 return;
             }
 
             warriorAvatar.gameObject.SetActive(true);
+            bool warriorAlive =
+                partySurvival.IsAlive(AdventurerClass.Warrior);
             warriorJoinReveal = Mathf.MoveTowards(
                 warriorJoinReveal,
                 1f,
                 Time.deltaTime * 3.5f);
-            warriorCanvasGroup.alpha = warriorJoinReveal;
+            warriorCanvasGroup.alpha = warriorAlive
+                ? warriorJoinReveal
+                : 0.35f;
 
             float joinScale = Mathf.Lerp(
                 0.55f,
                 1f,
                 1f - Mathf.Pow(1f - warriorJoinReveal, 2f));
             float runPulse = 1f + Mathf.Sin(Time.time * 7f) * 0.015f;
+            float survivalScale = warriorAlive
+                ? 1f + warriorHitPulse * 0.04f
+                : 0.82f;
             warriorAvatar.localScale = new Vector3(
-                joinScale * runPulse,
-                joinScale * runPulse,
+                joinScale * runPulse * survivalScale,
+                joinScale * runPulse * survivalScale,
                 1f);
+            warriorAvatar.localRotation = Quaternion.Euler(
+                0f,
+                0f,
+                warriorAlive ? 0f : 8f);
+            warriorAvatarImage.color = warriorAlive
+                ? Color.Lerp(
+                    Color.white,
+                    new Color(1f, 0.42f, 0.38f, 1f),
+                    warriorHitPulse)
+                : new Color(0.45f, 0.48f, 0.52f, 1f);
+            if (warriorAnimator != null)
+            {
+                warriorAnimator.enabled = warriorAlive;
+            }
             warriorAvatar.anchoredPosition = new Vector2(
                 -48f,
                 -24f + Mathf.Sin(Time.time * 2.4f + 0.8f) * 2f);
@@ -590,6 +809,7 @@ namespace HeroLog.Prototype
             partyPowerText.text = F(
                 HeroLogTextKey.PartyPower,
                 party.TotalCombatPower);
+            RefreshPartyHealthInterface();
 
             AdventurerSnapshot warrior =
                 party.GetSnapshot(AdventurerClass.Warrior);
@@ -616,6 +836,42 @@ namespace HeroLog.Prototype
             monsterHealthText.text =
                 $"오른쪽 적  {target.Health}/{target.MaxHealth}";
             monsterHealthFill.fillAmount = target.HealthRatio;
+        }
+
+        private void RefreshPartyHealthInterface()
+        {
+            AdventurerBattleSnapshot archer =
+                partySurvival.GetSnapshot(AdventurerClass.Archer);
+            archerHealthText.text = F(
+                HeroLogTextKey.AdventurerHealth,
+                GetClassDisplayName(AdventurerClass.Archer),
+                archer.CurrentHealth,
+                archer.MaxHealth);
+            archerHealthFill.fillAmount = archer.HealthRatio;
+            archerHealthFill.color = archer.IsAlive
+                ? Mint
+                : HeroLogUiTheme.Disabled;
+
+            bool warriorDeployed =
+                party.GetSnapshot(AdventurerClass.Warrior).IsDeployed;
+            warriorHealthText.transform.parent.gameObject.SetActive(
+                warriorDeployed);
+            if (!warriorDeployed)
+            {
+                return;
+            }
+
+            AdventurerBattleSnapshot warrior =
+                partySurvival.GetSnapshot(AdventurerClass.Warrior);
+            warriorHealthText.text = F(
+                HeroLogTextKey.AdventurerHealth,
+                GetClassDisplayName(AdventurerClass.Warrior),
+                warrior.CurrentHealth,
+                warrior.MaxHealth);
+            warriorHealthFill.fillAmount = warrior.HealthRatio;
+            warriorHealthFill.color = warrior.IsAlive
+                ? Coral
+                : HeroLogUiTheme.Disabled;
         }
 
         private void BuildInterface()
@@ -985,6 +1241,23 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 FontStyle.Bold);
 
+            CreatePartyHealthBar(
+                "ArcherHealth",
+                field,
+                Mint,
+                new Vector2(0.05f, 0.69f),
+                new Vector2(0.48f, 0.755f),
+                out archerHealthFill,
+                out archerHealthText);
+            CreatePartyHealthBar(
+                "WarriorHealth",
+                field,
+                Coral,
+                new Vector2(0.52f, 0.69f),
+                new Vector2(0.95f, 0.755f),
+                out warriorHealthFill,
+                out warriorHealthText);
+
             targetMarker = CreateText(
                 "TargetMarker",
                 field,
@@ -1027,6 +1300,9 @@ namespace HeroLog.Prototype
                 heroSprite,
                 new Vector2(122f, 172f),
                 heroRunAnimatorController);
+            heroAvatarImage = heroAvatar.GetComponent<Image>();
+            heroCanvasGroup =
+                heroAvatar.gameObject.AddComponent<CanvasGroup>();
             heroAnimator = heroAvatar.GetComponent<Animator>();
             if (heroAnimator != null)
             {
@@ -1042,6 +1318,8 @@ namespace HeroLog.Prototype
                 warriorSprite,
                 new Vector2(86f, 128f),
                 warriorRunAnimatorController);
+            warriorAvatarImage = warriorAvatar.GetComponent<Image>();
+            warriorAnimator = warriorAvatar.GetComponent<Animator>();
             warriorCanvasGroup =
                 warriorAvatar.gameObject.AddComponent<CanvasGroup>();
             warriorCanvasGroup.alpha = 0f;
@@ -1169,6 +1447,48 @@ namespace HeroLog.Prototype
                 ShowAcquisitionRuleSummary);
         }
 
+        private void CreatePartyHealthBar(
+            string name,
+            Transform parent,
+            Color fillColor,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            out Image fillImage,
+            out TMP_Text valueText)
+        {
+            RectTransform healthBar = CreateImage(
+                name,
+                parent,
+                new Color32(35, 52, 76, 150),
+                anchorMin,
+                anchorMax,
+                Vector2.zero,
+                Vector2.zero);
+            RectTransform fill = CreateImage(
+                "Fill",
+                healthBar,
+                fillColor,
+                Vector2.zero,
+                Vector2.one,
+                new Vector2(3f, 3f),
+                new Vector2(-3f, -3f));
+            fillImage = fill.GetComponent<Image>();
+            fillImage.type = Image.Type.Filled;
+            fillImage.fillMethod = Image.FillMethod.Horizontal;
+            valueText = CreateText(
+                "Value",
+                healthBar,
+                "HP",
+                HeroLogUiTheme.MicroSize,
+                Color.white,
+                TextAnchor.MiddleCenter,
+                Vector2.zero,
+                Vector2.one,
+                new Vector2(4f, 2f),
+                new Vector2(-4f, -2f),
+                FontStyle.Bold);
+        }
+
         private void TryPurchaseWarrior()
         {
             AdventurerSnapshot warrior =
@@ -1192,7 +1512,7 @@ namespace HeroLog.Prototype
             }
 
             gold = result.RemainingGold;
-            simulation.SetHeroDamage(party.TotalAttackDamage);
+            SynchronizePartySurvival();
             warriorJoinReveal = 0f;
             warriorAvatar.gameObject.SetActive(true);
             statusText.text = T(HeroLogTextKey.WarriorJoined);
@@ -1248,7 +1568,7 @@ namespace HeroLog.Prototype
                         result.Item.Rarity));
             }
 
-            simulation.SetHeroDamage(party.TotalAttackDamage);
+            SynchronizePartySurvival();
             return true;
         }
 
@@ -1819,7 +2139,7 @@ namespace HeroLog.Prototype
                 return;
             }
 
-            simulation.SetHeroDamage(party.TotalAttackDamage);
+            SynchronizePartySurvival();
             equipmentStatusText.text =
                 string.IsNullOrEmpty(result.ReplacedItemId)
                     ? $"{GetEquipmentDisplayName(item)} · " +
@@ -2325,7 +2645,7 @@ namespace HeroLog.Prototype
                 : $"{HeroLogLocalization.RarityName(result.Item.Rarity)} " +
                     $"{GetSlotDisplayName(result.Item.Slot)} · {itemName}";
             battleDropLogText.text = dungeonResultText.text;
-            simulation.SetHeroDamage(party.TotalAttackDamage);
+            SynchronizePartySurvival();
             dungeonState.hasPendingRun = false;
             dungeonState.resultCommitted = true;
             equipmentFlow.TryRecordRewardTransaction(transactionId);
@@ -2579,6 +2899,32 @@ namespace HeroLog.Prototype
                     "2-3",
                     TimeSpan.FromHours(4.3d));
             ShowOfflineReward(reward);
+        }
+
+        public string ShowPartyDefeatPreviewForCapture()
+        {
+            PartySurvivalStepResult result =
+                partySurvival.Advance(
+                    120f,
+                    simulation.Stage,
+                    canMonsterAttack: true);
+            HandlePartySurvivalResult(result);
+            RefreshInterface();
+            return
+                $"defeated={result.PartyDefeated}, " +
+                $"stage={simulation.Stage}, " +
+                $"alive={partySurvival.AliveCount}";
+        }
+
+        public string CompleteSafeReturnForCapture()
+        {
+            AdvanceSafeReturn(
+                partySurvival.SafeReturnDelaySeconds);
+            RefreshInterface();
+            return
+                $"returning={isReturningToSafeStage}, " +
+                $"stage={simulation.Stage}, " +
+                $"alive={partySurvival.AliveCount}";
         }
 
         private void BuildGrowthPanel(RectTransform safeArea)
@@ -2909,7 +3255,7 @@ namespace HeroLog.Prototype
             gold = result.RemainingGold;
             AdventurerSnapshot after =
                 party.GetSnapshot(selectedGrowthClass);
-            simulation.SetHeroDamage(party.TotalAttackDamage);
+            SynchronizePartySurvival();
             growthStatusText.text =
                 $"{GetClassDisplayName(selectedGrowthClass)} " +
                 F(HeroLogTextKey.Level, after.Level) +

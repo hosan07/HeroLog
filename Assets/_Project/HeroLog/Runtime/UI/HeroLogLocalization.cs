@@ -27,6 +27,12 @@ namespace HeroLog.UI
         MonsterDefeated,
         StageOpened,
         BossSafeReturn,
+        AdventurerHealth,
+        AdventurerHit,
+        AdventurerFallen,
+        PartyDefeated,
+        ReturningSafeStage,
+        PartyRecovered,
         SkillAuto,
         BattleLog,
         BuyWarrior,
@@ -115,6 +121,18 @@ namespace HeroLog.UI
                     "스테이지 {0} 진입",
                 [HeroLogTextKey.BossSafeReturn] =
                     "보스 실패 시 안전 복귀",
+                [HeroLogTextKey.AdventurerHealth] =
+                    "{0} HP {1:N0}/{2:N0}",
+                [HeroLogTextKey.AdventurerHit] =
+                    "{0} 피격 · 피해 {1:N0}",
+                [HeroLogTextKey.AdventurerFallen] =
+                    "{0} 전투 불능",
+                [HeroLogTextKey.PartyDefeated] =
+                    "파티 전멸 · 스테이지 {0} 실패",
+                [HeroLogTextKey.ReturningSafeStage] =
+                    "안전 스테이지 {0}로 복귀 중",
+                [HeroLogTextKey.PartyRecovered] =
+                    "파티 회복 완료 · 자동 파밍 재개",
                 [HeroLogTextKey.SkillAuto] = "스킬 자동 사용",
                 [HeroLogTextKey.BattleLog] = "전투 기록 보기",
                 [HeroLogTextKey.BuyWarrior] = "전사 영입 {0:N0}",

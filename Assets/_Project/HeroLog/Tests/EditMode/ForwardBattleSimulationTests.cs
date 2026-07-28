@@ -29,6 +29,22 @@ namespace HeroLog.Tests
         }
 
         [Test]
+        public void HasMonsterInAttackRange_BecomesTrueAtBattleLine()
+        {
+            ForwardBattleSimulation simulation =
+                CreateSimulation(attackIntervalSeconds: 10f);
+
+            Assert.That(simulation.HasMonsterInAttackRange, Is.False);
+
+            simulation.Advance(3.4f);
+
+            Assert.That(simulation.HasMonsterInAttackRange, Is.True);
+            Assert.That(
+                simulation.FirstMonster.NormalizedDistance,
+                Is.EqualTo(0.24f).Within(0.005f));
+        }
+
+        [Test]
         public void Advance_AfterDefeat_LeavesMonsterInDefeatedState()
         {
             ForwardBattleSimulation simulation = CreateSimulation();
@@ -174,12 +190,13 @@ namespace HeroLog.Tests
         }
 
         private static ForwardBattleSimulation CreateSimulation(
-            int heroDamage = 10)
+            int heroDamage = 10,
+            float attackIntervalSeconds = 0.5f)
         {
             return new ForwardBattleSimulation(
                 new BattleConfig(
                     heroDamage: heroDamage,
-                    attackIntervalSeconds: 0.5f,
+                    attackIntervalSeconds: attackIntervalSeconds,
                     baseMonsterHealth: 20,
                     monsterHealthPerStage: 5,
                     killsPerStage: 3));

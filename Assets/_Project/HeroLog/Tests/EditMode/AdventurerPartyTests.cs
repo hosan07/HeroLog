@@ -37,6 +37,10 @@ namespace HeroLog.Tests
             Assert.That(
                 party.GetSnapshot(AdventurerClass.Warrior).IsDeployed,
                 Is.True);
+            Assert.That(
+                party.GetSnapshot(AdventurerClass.Warrior)
+                    .FormationPosition,
+                Is.EqualTo(PartyFormationPosition.Front));
             Assert.That(party.TotalCombatPower, Is.EqualTo(2600));
             Assert.That(party.TotalAttackDamage, Is.EqualTo(20));
         }
@@ -104,6 +108,9 @@ namespace HeroLog.Tests
             Assert.That(archer.LevelUpCost, Is.EqualTo(40));
             Assert.That(archer.MaxHealth, Is.EqualTo(90));
             Assert.That(archer.CriticalChance, Is.EqualTo(0.08f));
+            Assert.That(
+                archer.FormationPosition,
+                Is.EqualTo(PartyFormationPosition.Back));
         }
 
         [Test]
