@@ -102,6 +102,23 @@ namespace HeroLog.UI
         DungeonSelection,
         DungeonRewardRule,
         StartExpedition,
+        DungeonLocked,
+        DungeonTicketRemaining,
+        DungeonTier,
+        DungeonSlotSelected,
+        DungeonEntryConfirm,
+        DungeonEntryConsume,
+        DungeonWave,
+        DungeonTimer,
+        DungeonBossWave,
+        DungeonClear,
+        DungeonReward,
+        DungeonPartyDefeated,
+        DungeonTimeout,
+        DungeonInterrupted,
+        DungeonTicketEmpty,
+        DungeonReturn,
+        DungeonRetry,
         OfflineTitle,
         OfflineDescription,
         OfflineGold,
@@ -247,6 +264,33 @@ namespace HeroLog.UI
                 [HeroLogTextKey.DungeonRewardRule] =
                     "선택 슬롯 · 레어 이상 · 스마트 드롭 적용",
                 [HeroLogTextKey.StartExpedition] = "원정 시작",
+                [HeroLogTextKey.DungeonLocked] =
+                    "스테이지 10을 클리어하면 열립니다.",
+                [HeroLogTextKey.DungeonTicketRemaining] =
+                    "오늘 남은 입장 {0} / 3",
+                [HeroLogTextKey.DungeonTier] = "유적 단계 {0}",
+                [HeroLogTextKey.DungeonSlotSelected] =
+                    "{0} 슬롯 선택됨",
+                [HeroLogTextKey.DungeonEntryConfirm] =
+                    "이 슬롯으로 입장할까요?",
+                [HeroLogTextKey.DungeonEntryConsume] =
+                    "입장권 1개를 사용합니다.",
+                [HeroLogTextKey.DungeonWave] = "웨이브 {0} / 3",
+                [HeroLogTextKey.DungeonTimer] =
+                    "남은 시간 {0:00}:{1:00}",
+                [HeroLogTextKey.DungeonBossWave] = "마지막 수호자",
+                [HeroLogTextKey.DungeonClear] = "유적 정복!",
+                [HeroLogTextKey.DungeonReward] =
+                    "선택한 {0} 장비 1개 확정",
+                [HeroLogTextKey.DungeonPartyDefeated] =
+                    "원정대가 전투불능이 되었어요",
+                [HeroLogTextKey.DungeonTimeout] = "시간이 다 됐어요",
+                [HeroLogTextKey.DungeonInterrupted] =
+                    "중단된 원정은 실패로 기록됐어요",
+                [HeroLogTextKey.DungeonTicketEmpty] =
+                    "오늘 사용할 수 있는 장비 던전 입장권이 없습니다.",
+                [HeroLogTextKey.DungeonReturn] = "던전 선택으로",
+                [HeroLogTextKey.DungeonRetry] = "다시 도전",
                 [HeroLogTextKey.OfflineTitle] =
                     "모험은 계속되고 있었어요",
                 [HeroLogTextKey.OfflineDescription] =

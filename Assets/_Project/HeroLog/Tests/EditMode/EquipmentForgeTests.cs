@@ -306,7 +306,10 @@ namespace HeroLog.Tests.EditMode
                 out string error);
 
             Assert.That(migrated, Is.True, error);
-            Assert.That(result.schemaVersion, Is.EqualTo(2));
+            Assert.That(
+                result.schemaVersion,
+                Is.EqualTo(
+                    HeroLogSaveMigrator.CurrentSchemaVersion));
             Assert.That(
                 result.progress.equipmentFlow.equipment
                     .ownedItems[0].enhancementLevel,

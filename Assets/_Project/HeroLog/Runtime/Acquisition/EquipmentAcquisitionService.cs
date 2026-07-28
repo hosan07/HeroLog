@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HeroLog.Combat;
 using HeroLog.Party;
 using UnityEngine;
 
@@ -199,6 +200,7 @@ namespace HeroLog.Acquisition
         private readonly AdventurerParty party;
         private readonly EquipmentFlowConfig config;
         private readonly IEquipmentRandom random;
+        private readonly EquipmentDungeonBattleConfig dungeonConfig;
         private readonly EquipmentItemSnapshot[] catalog;
         private readonly HashSet<string> firstClearStages =
             new HashSet<string>();
@@ -219,6 +221,7 @@ namespace HeroLog.Acquisition
                 throw new ArgumentNullException(nameof(config));
             this.random = random ??
                 throw new ArgumentNullException(nameof(random));
+            dungeonConfig = EquipmentDungeonBattleConfig.Load();
             catalog = party.GetEquipmentCatalog();
             AutoDismantleMaximum = EquipmentRarity.Common;
             SelectedDungeonSlot = EquipmentSlot.Weapon;
@@ -343,6 +346,75 @@ namespace HeroLog.Acquisition
         public EquipmentAcquisitionResult RunEquipmentDungeon(
             EquipmentSlot selectedSlot)
         {
+            return RunEquipmentDungeonInternal(
+                selectedSlot,
+                tier: 1,
+                useTierRewardTable: false);
+        }
+
+        public EquipmentAcquisitionResult RunEquipmentDungeon(
+            EquipmentSlot selectedSlot,
+            int tier)
+        {
+            return RunEquipmentDungeonInternal(
+                selectedSlot,
+                tier,
+                useTierRewardTable: true);
+        }
+
+        public bool TryClaimEquipmentDungeonReward(
+            EquipmentSlot selectedSlot,
+            int tier,
+            string transactionId,
+            out EquipmentAcquisitionResult result)
+        {
+            if (string.IsNullOrWhiteSpace(transactionId) ||
+                HasProcessedRewardTransaction(transactionId))
+            {
+                result = NoEligible(
+                    EquipmentAcquisitionSource.EquipmentDungeon);
+                return false;
+            }
+
+            result = RunEquipmentDungeon(selectedSlot, tier);
+            RecordRewardTransaction(transactionId);
+            return result.HasItem;
+        }
+
+        public static EquipmentRarity SelectDungeonRewardRarity(
+            EquipmentDungeonRewardTable table,
+            float roll)
+        {
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            float clamped = Mathf.Clamp01(roll);
+            if (clamped < table.rare)
+            {
+                return EquipmentRarity.Rare;
+            }
+
+            if (clamped < table.rare + table.epic)
+            {
+                return EquipmentRarity.Epic;
+            }
+
+            if (clamped <
+                table.rare + table.epic + table.legendary)
+            {
+                return EquipmentRarity.Legendary;
+            }
+
+            return EquipmentRarity.Mythic;
+        }
+
+        private EquipmentAcquisitionResult RunEquipmentDungeonInternal(
+            EquipmentSlot selectedSlot,
+            int tier,
+            bool useTierRewardTable)
+        {
             SelectedDungeonSlot = selectedSlot;
             EquipmentRarity minimumRarity = ParseRarity(
                 config.dungeonMinimumRarity,
@@ -377,8 +449,11 @@ namespace HeroLog.Acquisition
                 FilterItemsByClass(candidates, selectedClass);
             EquipmentItemSnapshot item =
                 classCandidates[random.NextIndex(classCandidates.Length)];
-            EquipmentRarity rewardRarity =
-                item.Rarity < minimumRarity
+            EquipmentRarity rewardRarity = useTierRewardTable
+                ? SelectDungeonRewardRarity(
+                    dungeonConfig.GetRewardTable(tier),
+                    random.Next01())
+                : item.Rarity < minimumRarity
                     ? minimumRarity
                     : item.Rarity;
             return Grant(

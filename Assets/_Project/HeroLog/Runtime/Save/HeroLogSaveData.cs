@@ -51,6 +51,9 @@ namespace HeroLog.Save
         public bool entryConsumed;
         public bool resultCommitted;
         public string pendingTransactionId = string.Empty;
+        public int pendingTier;
+        public string pendingStartedAtUtc = string.Empty;
+        public string lastResultCode = string.Empty;
     }
 
     [Serializable]

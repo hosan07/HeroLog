@@ -207,6 +207,18 @@ namespace HeroLog.Save
                 dungeon.dailyUseCount < 0 ||
                 dungeon.selectedSlot < 0 ||
                 dungeon.selectedSlot >= AdventurerEquipment.Slots.Count ||
+                dungeon.entryTickets > 3 ||
+                dungeon.pendingTier < 0 ||
+                dungeon.pendingTier > 10 ||
+                (dungeon.hasPendingRun &&
+                 (dungeon.pendingTier < 1 ||
+                  string.IsNullOrWhiteSpace(
+                      dungeon.pendingTransactionId) ||
+                  string.IsNullOrWhiteSpace(
+                      dungeon.pendingStartedAtUtc))) ||
+                (!string.IsNullOrWhiteSpace(dungeon.lastResultCode) &&
+                 !EquipmentDungeonRunPolicy.IsValidResultCode(
+                     dungeon.lastResultCode)) ||
                 (dungeon.resultCommitted && !dungeon.entryConsumed))
             {
                 error = "장비 던전 상태가 올바르지 않습니다.";

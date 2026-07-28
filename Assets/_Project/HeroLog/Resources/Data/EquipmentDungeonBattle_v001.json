@@ -1,0 +1,65 @@
+{
+  "version": "v001",
+  "source": "HERO_LOG_EQUIPMENT_DUNGEON_BATTLE_SPEC_v001",
+  "unlockHighestClearedStage": 10,
+  "dailyTicketMaximum": 3,
+  "durationSeconds": 60.0,
+  "waveTransitionSeconds": 0.8,
+  "partyAttackIntervalSeconds": 0.55,
+  "baseMonsterHealth": 33,
+  "monsterHealthPerStage": 9,
+  "baseMonsterAttackDamage": 8,
+  "monsterAttackDamagePerStage": 4,
+  "waves": [
+    {
+      "monsterId": "monster.slimeGreen",
+      "monsterName": "초록 슬라임",
+      "count": 5,
+      "healthMultiplier": 1.0,
+      "attackMultiplier": 0.75,
+      "attackIntervalSeconds": 1.15
+    },
+    {
+      "monsterId": "monster.acornBandit",
+      "monsterName": "도토리 도둑",
+      "count": 4,
+      "healthMultiplier": 1.25,
+      "attackMultiplier": 1.0,
+      "attackIntervalSeconds": 1.15
+    },
+    {
+      "monsterId": "monster.forestWardenGolem",
+      "monsterName": "숲지기 골렘",
+      "count": 1,
+      "healthMultiplier": 6.0,
+      "attackMultiplier": 1.25,
+      "attackIntervalSeconds": 1.5
+    }
+  ],
+  "rewardTables": [
+    {
+      "minimumTier": 1,
+      "maximumTier": 3,
+      "rare": 0.78,
+      "epic": 0.20,
+      "legendary": 0.02,
+      "mythic": 0.0
+    },
+    {
+      "minimumTier": 4,
+      "maximumTier": 6,
+      "rare": 0.60,
+      "epic": 0.32,
+      "legendary": 0.08,
+      "mythic": 0.0
+    },
+    {
+      "minimumTier": 7,
+      "maximumTier": 10,
+      "rare": 0.45,
+      "epic": 0.40,
+      "legendary": 0.14,
+      "mythic": 0.01
+    }
+  ]
+}

@@ -498,8 +498,7 @@ namespace HeroLog.Party
                     ForgeDust);
             }
 
-            EquipmentRarity effectiveRarity =
-                rarity < item.Rarity ? item.Rarity : rarity;
+            EquipmentRarity effectiveRarity = rarity;
             bool isAutoDismantled =
                 autoDismantleMaximum.HasValue &&
                 effectiveRarity <= autoDismantleMaximum.Value &&
@@ -1159,9 +1158,7 @@ namespace HeroLog.Party
                         typeof(EquipmentRarity),
                         parsedRarity))
                 {
-                    rarity = parsedRarity < item.Rarity
-                        ? item.Rarity
-                        : parsedRarity;
+                    rarity = parsedRarity;
                 }
 
                 EquipmentForgeRarityRule forgeRule =

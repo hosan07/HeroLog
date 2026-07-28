@@ -115,6 +115,10 @@ namespace HeroLog.Prototype
         private ForwardBattleSimulation simulation;
         private BossBattleSimulation bossBattle;
         private PartySurvivalSimulation partySurvival;
+        private EquipmentDungeonBattleConfig dungeonBattleConfig;
+        private EquipmentDungeonBattleSimulation dungeonBattle;
+        private EquipmentDungeonRunPolicy dungeonRunPolicy;
+        private PartySurvivalSimulation dungeonPartySurvival;
         private AdventurerParty party;
         private EquipmentAcquisitionService equipmentFlow;
         private HeroLogSaveStore saveStore;
@@ -155,6 +159,13 @@ namespace HeroLog.Prototype
         private TMP_Text battleDropLogText;
         private TMP_Text dungeonResultText;
         private TMP_Text dungeonRuleText;
+        private TMP_Text dungeonTicketText;
+        private TMP_Text dungeonTierText;
+        private TMP_Text dungeonBattleWaveText;
+        private TMP_Text dungeonBattleTimerText;
+        private TMP_Text dungeonBattleEnemyText;
+        private TMP_Text dungeonBattlePartyText;
+        private TMP_Text dungeonBattleResultText;
         private TMP_Text offlineDescriptionText;
         private TMP_Text offlineGoldText;
         private TMP_Text offlineExperienceText;
@@ -164,6 +175,8 @@ namespace HeroLog.Prototype
         private TMP_Text warriorHealthText;
         private TMP_Text bossTimerText;
         private Image monsterHealthFill;
+        private Image dungeonBattleEnemyFill;
+        private Image dungeonBattleMonsterImage;
         private Image archerHealthFill;
         private Image warriorHealthFill;
         private Image survivalEffectImage;
@@ -192,11 +205,15 @@ namespace HeroLog.Prototype
         private Button equipmentForgeEnhanceTabButton;
         private Button equipmentForgePromoteTabButton;
         private Button equipmentForgeActionButton;
+        private Button dungeonEnterButton;
+        private Button dungeonBattleReturnButton;
+        private Button dungeonBattleRetryButton;
         private RectTransform battlefieldRoot;
         private RectTransform growthPanel;
         private RectTransform equipmentPanel;
         private RectTransform equipmentForgeOverlay;
         private RectTransform dungeonPanel;
+        private RectTransform dungeonBattlePanel;
         private RectTransform offlinePanel;
         private RectTransform saveStatusPanel;
         private TMP_Text saveStatusTitleText;
@@ -248,6 +265,7 @@ namespace HeroLog.Prototype
         private bool isGrowthView;
         private bool isEquipmentView;
         private bool isDungeonView;
+        private bool recoveredInterruptedDungeonRun;
         private AdventurerClass selectedGrowthClass = AdventurerClass.Archer;
         private AdventurerClass selectedEquipmentClass =
             AdventurerClass.Archer;
@@ -322,6 +340,35 @@ namespace HeroLog.Prototype
                 activeSave.progress.highestClearedStage;
             dungeonState = activeSave.progress.dungeon ??
                 new DungeonSaveData();
+            dungeonBattleConfig =
+                EquipmentDungeonBattleConfig.Load();
+            dungeonRunPolicy =
+                new EquipmentDungeonRunPolicy(dungeonBattleConfig);
+            dungeonBattle =
+                new EquipmentDungeonBattleSimulation(
+                    dungeonBattleConfig);
+            if (dungeonState.selectedSlot >= 0 &&
+                dungeonState.selectedSlot <
+                AdventurerEquipment.Slots.Count)
+            {
+                equipmentFlow.SelectedDungeonSlot =
+                    AdventurerEquipment.Slots[
+                        dungeonState.selectedSlot];
+            }
+
+            recoveredInterruptedDungeonRun =
+                dungeonRunPolicy.ResolveInterrupted(
+                    dungeonState,
+                    out string interruptedRunId);
+            if (recoveredInterruptedDungeonRun &&
+                !string.IsNullOrWhiteSpace(interruptedRunId))
+            {
+                equipmentFlow.TryRecordRewardTransaction(
+                    interruptedRunId);
+                dungeonRunPolicy.RefreshDailyTickets(
+                    dungeonState,
+                    DateTimeOffset.UtcNow);
+            }
             selectedGrowthClass = ParseClass(
                 activeSave.progress.selectedGrowthClass,
                 AdventurerClass.Archer);
@@ -390,6 +437,11 @@ namespace HeroLog.Prototype
             {
                 ShowOfflineReward(offlineReward);
             }
+            if (recoveredInterruptedDungeonRun)
+            {
+                dungeonResultText.text =
+                    T(HeroLogTextKey.DungeonInterrupted);
+            }
 
             SaveEquipmentFlowState();
         }
@@ -398,6 +450,19 @@ namespace HeroLog.Prototype
         {
             if (simulation == null)
             {
+                return;
+            }
+
+            if (dungeonBattlePanel != null &&
+                dungeonBattlePanel.gameObject.activeSelf)
+            {
+                if (dungeonBattle.IsRunning)
+                {
+                    AdvanceEquipmentDungeonBattle(
+                        Time.deltaTime);
+                }
+
+                RefreshDungeonBattleInterface();
                 return;
             }
 
@@ -1352,6 +1417,7 @@ namespace HeroLog.Prototype
             BuildEquipmentPanel(safeArea);
             BuildEquipmentForgeOverlay(safeArea);
             BuildDungeonPanel(safeArea);
+            BuildDungeonBattlePanel(safeArea);
             BuildBottomNavigation(safeArea);
             BuildOfflinePanel(safeArea);
             BuildSaveStatusInterface(safeArea);
@@ -2044,13 +2110,13 @@ namespace HeroLog.Prototype
             return $"2-{Mathf.Max(1, simulation.Stage)}";
         }
 
-        private void SaveEquipmentFlowState()
+        private bool SaveEquipmentFlowState()
         {
             if (equipmentFlow == null ||
                 saveCoordinator == null ||
                 simulation == null)
             {
-                return;
+                return false;
             }
 
             equipmentFlow.LastSeenUnixSeconds =
@@ -2065,6 +2131,8 @@ namespace HeroLog.Prototype
                 PlayerPrefs.DeleteKey(LegacyEquipmentFlowSaveKey);
                 PlayerPrefs.Save();
             }
+
+            return result.Succeeded;
         }
 
         private void OnApplicationPause(bool isPaused)
@@ -3470,6 +3538,30 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Normal);
+            dungeonTicketText = CreateText(
+                "DungeonTicket",
+                dungeonPanel,
+                F(HeroLogTextKey.DungeonTicketRemaining, 3),
+                HeroLogUiTheme.LabelSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.72f),
+                new Vector2(0.58f, 0.78f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            dungeonTierText = CreateText(
+                "DungeonTier",
+                dungeonPanel,
+                F(HeroLogTextKey.DungeonTier, 1),
+                HeroLogUiTheme.LabelSize,
+                Coral,
+                TextAnchor.MiddleRight,
+                new Vector2(0.58f, 0.72f),
+                new Vector2(0.95f, 0.78f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
 
             for (int index = 0;
                  index < dungeonSlotButtons.Length;
@@ -3480,7 +3572,7 @@ namespace HeroLog.Prototype
                 int column = index % 3;
                 float minimumX = 0.05f + column * 0.31f;
                 float maximumX = minimumX + 0.28f;
-                float maximumY = 0.74f - row * 0.13f;
+                float maximumY = 0.70f - row * 0.12f;
                 float minimumY = maximumY - 0.11f;
                 EquipmentSlot slot =
                     AdventurerEquipment.Slots[index];
@@ -3530,7 +3622,7 @@ namespace HeroLog.Prototype
                 new Vector2(10f, 6f),
                 new Vector2(-10f, -6f),
                 FontStyle.Bold);
-            Button enterButton = CreateButton(
+            dungeonEnterButton = CreateButton(
                 "DungeonEnter",
                 dungeonPanel,
                 T(HeroLogTextKey.StartExpedition),
@@ -3540,10 +3632,175 @@ namespace HeroLog.Prototype
                 new Vector2(0.82f, 0.14f),
                 Vector2.zero,
                 Vector2.zero);
-            enterButton.onClick.AddListener(RunSelectedDungeon);
+            dungeonEnterButton.onClick.AddListener(RunSelectedDungeon);
 
             dungeonPanel.gameObject.SetActive(false);
             RefreshDungeonInterface();
+        }
+
+        private void BuildDungeonBattlePanel(RectTransform safeArea)
+        {
+            dungeonBattlePanel = CreateImage(
+                "EquipmentDungeonBattlePanel",
+                safeArea,
+                new Color32(245, 248, 226, 255),
+                new Vector2(0.04f, 0.15f),
+                new Vector2(0.96f, 0.82f),
+                Vector2.zero,
+                Vector2.zero);
+            dungeonBattlePanel.GetComponent<Image>().raycastTarget = true;
+
+            CreateText(
+                "DungeonBattleEyebrow",
+                dungeonBattlePanel,
+                T(HeroLogTextKey.DungeonTitle),
+                HeroLogUiTheme.TitleSize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.90f),
+                new Vector2(0.94f, 0.98f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            dungeonBattleWaveText = CreateText(
+                "DungeonBattleWave",
+                dungeonBattlePanel,
+                F(HeroLogTextKey.DungeonWave, 1),
+                HeroLogUiTheme.SubtitleSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.07f, 0.82f),
+                new Vector2(0.57f, 0.90f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            dungeonBattleTimerText = CreateText(
+                "DungeonBattleTimer",
+                dungeonBattlePanel,
+                F(HeroLogTextKey.DungeonTimer, 1, 0),
+                HeroLogUiTheme.SubtitleSize,
+                Coral,
+                TextAnchor.MiddleRight,
+                new Vector2(0.52f, 0.82f),
+                new Vector2(0.93f, 0.90f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            RectTransform enemyCard = CreateImage(
+                "DungeonEnemyCard",
+                dungeonBattlePanel,
+                new Color32(217, 239, 217, 255),
+                new Vector2(0.07f, 0.45f),
+                new Vector2(0.93f, 0.80f),
+                Vector2.zero,
+                Vector2.zero);
+            RectTransform monster = CreateImage(
+                "DungeonMonster",
+                enemyCard,
+                Color.white,
+                new Vector2(0.5f, 0.52f),
+                new Vector2(0.5f, 0.52f),
+                Vector2.zero,
+                Vector2.zero);
+            monster.sizeDelta = new Vector2(158f, 172f);
+            dungeonBattleMonsterImage = monster.GetComponent<Image>();
+            dungeonBattleMonsterImage.preserveAspect = true;
+            dungeonBattleMonsterImage.sprite = monsterSprite;
+            dungeonBattleEnemyText = CreateText(
+                "DungeonEnemy",
+                enemyCard,
+                "초록 슬라임 1 / 5",
+                HeroLogUiTheme.BodySize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.05f, 0.05f),
+                new Vector2(0.95f, 0.18f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            RectTransform enemyHealth = CreateImage(
+                "DungeonEnemyHealth",
+                enemyCard,
+                new Color32(35, 52, 76, 90),
+                new Vector2(0.10f, 0.20f),
+                new Vector2(0.90f, 0.27f),
+                Vector2.zero,
+                Vector2.zero);
+            RectTransform enemyFill = CreateImage(
+                "Fill",
+                enemyHealth,
+                Coral,
+                Vector2.zero,
+                Vector2.one,
+                new Vector2(3f, 3f),
+                new Vector2(-3f, -3f));
+            dungeonBattleEnemyFill =
+                enemyFill.GetComponent<Image>();
+            dungeonBattleEnemyFill.type = Image.Type.Filled;
+            dungeonBattleEnemyFill.fillMethod =
+                Image.FillMethod.Horizontal;
+
+            RectTransform partyCard = CreateImage(
+                "DungeonPartyCard",
+                dungeonBattlePanel,
+                Color.white,
+                new Vector2(0.07f, 0.27f),
+                new Vector2(0.93f, 0.43f),
+                Vector2.zero,
+                Vector2.zero);
+            dungeonBattlePartyText = CreateText(
+                "DungeonParty",
+                partyCard,
+                "원정대 준비 중",
+                HeroLogUiTheme.BodySize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                Vector2.zero,
+                Vector2.one,
+                new Vector2(10f, 6f),
+                new Vector2(-10f, -6f),
+                FontStyle.Bold);
+
+            dungeonBattleResultText = CreateText(
+                "DungeonBattleResult",
+                dungeonBattlePanel,
+                T(HeroLogTextKey.DungeonEntryConsume),
+                HeroLogUiTheme.SubtitleSize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.08f, 0.14f),
+                new Vector2(0.92f, 0.26f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            dungeonBattleReturnButton = CreateButton(
+                "DungeonBattleReturn",
+                dungeonBattlePanel,
+                T(HeroLogTextKey.DungeonReturn),
+                HeroLogUiTheme.SurfaceSubtle,
+                Navy,
+                new Vector2(0.08f, 0.04f),
+                new Vector2(0.48f, 0.13f),
+                Vector2.zero,
+                Vector2.zero);
+            dungeonBattleReturnButton.onClick.AddListener(
+                ReturnToDungeonSelection);
+            dungeonBattleRetryButton = CreateButton(
+                "DungeonBattleRetry",
+                dungeonBattlePanel,
+                T(HeroLogTextKey.DungeonRetry),
+                Gold,
+                Navy,
+                new Vector2(0.52f, 0.04f),
+                new Vector2(0.92f, 0.13f),
+                Vector2.zero,
+                Vector2.zero);
+            dungeonBattleRetryButton.onClick.AddListener(
+                RetryEquipmentDungeon);
+            dungeonBattleReturnButton.gameObject.SetActive(false);
+            dungeonBattleRetryButton.gameObject.SetActive(false);
+            dungeonBattlePanel.gameObject.SetActive(false);
         }
 
         private void ShowDungeonView()
@@ -3586,72 +3843,78 @@ namespace HeroLog.Prototype
         private void RunSelectedDungeon()
         {
             RefreshDailyDungeonState();
-            if (dungeonState.entryTickets <= 0)
-            {
-                dungeonResultText.text =
-                    "오늘 사용할 수 있는 장비 던전 입장권이 없습니다.";
-                return;
-            }
-
             string transactionId =
                 $"dungeon:{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}:" +
                 Guid.NewGuid().ToString("N");
-            dungeonState.hasPendingRun = true;
-            dungeonState.entryConsumed = true;
-            dungeonState.resultCommitted = false;
-            dungeonState.pendingTransactionId = transactionId;
-            dungeonState.entryTickets--;
-            dungeonState.dailyUseCount++;
-            EquipmentAcquisitionResult result =
-                equipmentFlow.RunEquipmentDungeon(
-                    equipmentFlow.SelectedDungeonSlot);
-            if (!result.HasItem)
+            EquipmentDungeonEntryResult entry =
+                dungeonRunPolicy.TryBegin(
+                    dungeonState,
+                    highestClearedStage,
+                    equipmentFlow.SelectedDungeonSlot,
+                    DateTimeOffset.UtcNow,
+                    transactionId);
+            if (!entry.Started)
             {
-                dungeonState.hasPendingRun = false;
-                dungeonState.resultCommitted = true;
-                equipmentFlow.TryRecordRewardTransaction(transactionId);
-                dungeonResultText.text =
-                    "현재 보유 직업에서 획득 가능한 장비가 없습니다.";
-                SaveEquipmentFlowState();
+                dungeonResultText.text = entry.Status switch
+                {
+                    EquipmentDungeonEntryStatus.Locked =>
+                        T(HeroLogTextKey.DungeonLocked),
+                    EquipmentDungeonEntryStatus.NoTickets =>
+                        T(HeroLogTextKey.DungeonTicketEmpty),
+                    EquipmentDungeonEntryStatus.PendingRun =>
+                        "이미 진행 중인 원정이 있습니다.",
+                    _ => "원정을 시작할 수 없습니다."
+                };
+                RefreshDungeonInterface();
                 return;
             }
 
-            string itemName = GetEquipmentDisplayName(result.Item);
-            dungeonResultText.text = result.WasDismantled
-                ? F(
-                    HeroLogTextKey.EquipmentAutoDismantled,
-                    itemName,
-                    result.GainedForgeDust)
-                : $"{HeroLogLocalization.RarityName(result.Item.Rarity)} " +
-                    $"{GetSlotDisplayName(result.Item.Slot)} · {itemName}";
-            battleDropLogText.text = dungeonResultText.text;
-            SynchronizePartySurvival();
-            dungeonState.hasPendingRun = false;
-            dungeonState.resultCommitted = true;
-            equipmentFlow.TryRecordRewardTransaction(transactionId);
-            SaveEquipmentFlowState();
-            RefreshEquipmentInterface();
+            if (!SaveEquipmentFlowState())
+            {
+                dungeonResultText.text =
+                    "입장권 저장에 실패해 원정을 시작하지 않았습니다.";
+                dungeonState.entryTickets++;
+                dungeonState.dailyUseCount =
+                    Mathf.Max(0, dungeonState.dailyUseCount - 1);
+                dungeonState.hasPendingRun = false;
+                dungeonState.entryConsumed = false;
+                dungeonState.resultCommitted = false;
+                dungeonState.pendingTransactionId = string.Empty;
+                dungeonState.pendingTier = 0;
+                dungeonState.pendingStartedAtUtc = string.Empty;
+                RefreshDungeonInterface();
+                return;
+            }
+
+            dungeonPartySurvival =
+                new PartySurvivalSimulation(
+                    PartySurvivalConfigData.Load(),
+                    GetDeployedAdventurerSnapshots());
+            dungeonBattle.Start(entry.Tier);
+            dungeonBattleResultText.text =
+                T(HeroLogTextKey.DungeonEntryConsume);
+            dungeonBattleReturnButton.gameObject.SetActive(false);
+            dungeonBattleRetryButton.gameObject.SetActive(false);
+            dungeonPanel.gameObject.SetActive(false);
+            dungeonBattlePanel.gameObject.SetActive(true);
+            dungeonBattlePanel.SetAsLastSibling();
+            RefreshNavigation();
+            RefreshDungeonBattleInterface();
         }
 
         private void RefreshDailyDungeonState()
         {
-            string todayUtc =
-                DateTime.UtcNow.ToString("yyyy-MM-dd");
-            if (string.Equals(
-                    dungeonState.dailyResetDateUtc,
-                    todayUtc,
-                    StringComparison.Ordinal))
+            if (dungeonRunPolicy == null || dungeonState == null)
             {
                 return;
             }
 
-            dungeonState.dailyResetDateUtc = todayUtc;
-            dungeonState.dailyUseCount = 0;
-            dungeonState.entryTickets = 3;
-            dungeonState.hasPendingRun = false;
-            dungeonState.entryConsumed = false;
-            dungeonState.resultCommitted = false;
-            dungeonState.pendingTransactionId = string.Empty;
+            if (dungeonRunPolicy.RefreshDailyTickets(
+                    dungeonState,
+                    DateTimeOffset.UtcNow))
+            {
+                SaveEquipmentFlowState();
+            }
         }
 
         private void RefreshDungeonInterface()
@@ -3661,6 +3924,12 @@ namespace HeroLog.Prototype
                 return;
             }
 
+            RefreshDailyDungeonState();
+            bool isUnlocked =
+                dungeonRunPolicy.IsUnlocked(
+                    highestClearedStage);
+            int tier = dungeonBattleConfig.CalculateTier(
+                highestClearedStage);
             for (int index = 0;
                  index < dungeonSlotButtons.Length;
                  index++)
@@ -3669,8 +3938,12 @@ namespace HeroLog.Prototype
                     AdventurerEquipment.Slots[index];
                 bool isSelected =
                     slot == equipmentFlow.SelectedDungeonSlot;
+                dungeonSlotButtons[index].interactable =
+                    isUnlocked && !dungeonState.hasPendingRun;
                 dungeonSlotButtons[index].targetGraphic.color =
-                    isSelected
+                    !isUnlocked
+                        ? HeroLogUiTheme.Disabled
+                        : isSelected
                         ? Gold
                         : HeroLogUiTheme.Surface;
                 dungeonSlotButtons[index]
@@ -3681,8 +3954,264 @@ namespace HeroLog.Prototype
             }
 
             dungeonRuleText.text =
-                $"{GetSlotDisplayName(equipmentFlow.SelectedDungeonSlot)} · " +
-                T(HeroLogTextKey.DungeonRewardRule);
+                isUnlocked
+                    ? $"{GetSlotDisplayName(equipmentFlow.SelectedDungeonSlot)} · " +
+                        T(HeroLogTextKey.DungeonRewardRule)
+                    : T(HeroLogTextKey.DungeonLocked);
+            dungeonTicketText.text = F(
+                HeroLogTextKey.DungeonTicketRemaining,
+                dungeonState.entryTickets);
+            dungeonTierText.text = F(
+                HeroLogTextKey.DungeonTier,
+                tier);
+            dungeonEnterButton.interactable =
+                isUnlocked &&
+                dungeonState.entryTickets > 0 &&
+                !dungeonState.hasPendingRun;
+            dungeonEnterButton.targetGraphic.color =
+                dungeonEnterButton.interactable
+                    ? Gold
+                    : HeroLogUiTheme.Disabled;
+        }
+
+        private void AdvanceEquipmentDungeonBattle(float deltaTime)
+        {
+            EquipmentDungeonBattleStepResult step =
+                dungeonBattle.Advance(
+                    deltaTime,
+                    GetAliveDungeonPartyDamage());
+            if (step.PartyAttackCount > 0)
+            {
+                dungeonBattleMonsterImage.rectTransform.localScale =
+                    new Vector3(0.96f, 0.96f, 1f);
+            }
+            else
+            {
+                dungeonBattleMonsterImage.rectTransform.localScale =
+                    Vector3.one;
+            }
+
+            PartySurvivalStepResult survival = default;
+            if (step.MonsterAttackCount > 0)
+            {
+                survival = dungeonPartySurvival.ApplyAttacks(
+                    step.MonsterAttackCount,
+                    step.MonsterAttackDamage);
+            }
+
+            if (survival.PartyDefeated)
+            {
+                dungeonBattle.ReportPartyDefeated();
+            }
+
+            if (dungeonBattle.Outcome ==
+                EquipmentDungeonBattleOutcome.Cleared)
+            {
+                CompleteEquipmentDungeon(
+                    EquipmentDungeonRunPolicy.ClearResult);
+            }
+            else if (dungeonBattle.Outcome ==
+                EquipmentDungeonBattleOutcome.PartyDefeated)
+            {
+                CompleteEquipmentDungeon(
+                    EquipmentDungeonRunPolicy.PartyDefeatedResult);
+            }
+            else if (dungeonBattle.Outcome ==
+                EquipmentDungeonBattleOutcome.TimedOut)
+            {
+                CompleteEquipmentDungeon(
+                    EquipmentDungeonRunPolicy.TimeoutResult);
+            }
+        }
+
+        private int GetAliveDungeonPartyDamage()
+        {
+            int damage = 0;
+            AdventurerClass[] deployed =
+                party.GetDeployedClasses();
+            for (int index = 0; index < deployed.Length; index++)
+            {
+                AdventurerClass adventurerClass = deployed[index];
+                if (dungeonPartySurvival.IsAlive(adventurerClass))
+                {
+                    damage += party.GetSnapshot(
+                        adventurerClass).AttackDamage;
+                }
+            }
+
+            return Mathf.Max(0, damage);
+        }
+
+        private void CompleteEquipmentDungeon(string resultCode)
+        {
+            string transactionId =
+                dungeonState.pendingTransactionId;
+            EquipmentAcquisitionResult reward = default;
+            bool rewardGranted = false;
+            if (resultCode == EquipmentDungeonRunPolicy.ClearResult)
+            {
+                rewardGranted =
+                    equipmentFlow.TryClaimEquipmentDungeonReward(
+                        equipmentFlow.SelectedDungeonSlot,
+                        dungeonState.pendingTier,
+                        transactionId,
+                        out reward);
+            }
+            else
+            {
+                equipmentFlow.TryRecordRewardTransaction(
+                    transactionId);
+            }
+
+            if (!dungeonRunPolicy.CommitResult(
+                    dungeonState,
+                    resultCode))
+            {
+                return;
+            }
+
+            dungeonRunPolicy.RefreshDailyTickets(
+                dungeonState,
+                DateTimeOffset.UtcNow);
+            if (resultCode == EquipmentDungeonRunPolicy.ClearResult)
+            {
+                if (rewardGranted)
+                {
+                    string itemName =
+                        GetEquipmentDisplayName(reward.Item);
+                    string rewardText = reward.WasDismantled
+                        ? F(
+                            HeroLogTextKey.EquipmentAutoDismantled,
+                            itemName,
+                            reward.GainedForgeDust)
+                        : $"{HeroLogLocalization.RarityName(reward.Item.Rarity)} " +
+                            $"{GetSlotDisplayName(reward.Item.Slot)} · " +
+                            itemName;
+                    dungeonBattleResultText.text =
+                        T(HeroLogTextKey.DungeonClear) +
+                        "\n" +
+                        rewardText;
+                    dungeonResultText.text = rewardText;
+                    battleDropLogText.text = rewardText;
+                }
+                else
+                {
+                    dungeonBattleResultText.text =
+                        T(HeroLogTextKey.DungeonClear) +
+                        "\n현재 보유 직업의 보상을 만들 수 없습니다.";
+                }
+            }
+            else
+            {
+                dungeonBattleResultText.text =
+                    resultCode ==
+                    EquipmentDungeonRunPolicy.PartyDefeatedResult
+                        ? T(HeroLogTextKey.DungeonPartyDefeated)
+                        : T(HeroLogTextKey.DungeonTimeout);
+                dungeonResultText.text =
+                    dungeonBattleResultText.text;
+            }
+
+            dungeonBattleReturnButton.gameObject.SetActive(true);
+            dungeonBattleRetryButton.gameObject.SetActive(true);
+            dungeonBattleRetryButton.interactable =
+                dungeonState.entryTickets > 0;
+            dungeonBattleRetryButton.targetGraphic.color =
+                dungeonBattleRetryButton.interactable
+                    ? Gold
+                    : HeroLogUiTheme.Disabled;
+            SaveEquipmentFlowState();
+            RefreshEquipmentInterface();
+        }
+
+        private void RefreshDungeonBattleInterface()
+        {
+            if (dungeonBattlePanel == null ||
+                dungeonBattle == null)
+            {
+                return;
+            }
+
+            int seconds = Mathf.CeilToInt(
+                dungeonBattle.TimeRemainingSeconds);
+            dungeonBattleTimerText.text = F(
+                HeroLogTextKey.DungeonTimer,
+                seconds / 60,
+                seconds % 60);
+            dungeonBattleTimerText.color =
+                seconds <= 10 ? Coral : Navy;
+            dungeonBattleWaveText.text =
+                dungeonBattle.WaveNumber == 3
+                    ? T(HeroLogTextKey.DungeonBossWave) +
+                        " · " +
+                        F(
+                            HeroLogTextKey.DungeonWave,
+                            dungeonBattle.WaveNumber)
+                    : F(
+                        HeroLogTextKey.DungeonWave,
+                        dungeonBattle.WaveNumber);
+
+            EquipmentDungeonWaveConfig wave =
+                dungeonBattle.CurrentWave;
+            dungeonBattleEnemyText.text =
+                $"{wave.monsterName} · 남은 적 " +
+                $"{dungeonBattle.EnemiesRemaining}/{wave.count}\n" +
+                $"HP {dungeonBattle.CurrentEnemyHealth:N0}/" +
+                $"{dungeonBattle.CurrentEnemyMaxHealth:N0}";
+            dungeonBattleEnemyFill.fillAmount =
+                dungeonBattle.CurrentEnemyMaxHealth <= 0
+                    ? 0f
+                    : (float)dungeonBattle.CurrentEnemyHealth /
+                        dungeonBattle.CurrentEnemyMaxHealth;
+            dungeonBattleMonsterImage.sprite =
+                dungeonBattle.WaveIndex switch
+                {
+                    0 => monsterSprite,
+                    1 => acornBanditSprite,
+                    _ => forestWardenGolemSprite
+                };
+            dungeonBattleMonsterImage.enabled =
+                dungeonBattleMonsterImage.sprite != null;
+
+            string partyHealth = string.Empty;
+            AdventurerClass[] deployed =
+                party.GetDeployedClasses();
+            for (int index = 0; index < deployed.Length; index++)
+            {
+                AdventurerBattleSnapshot member =
+                    dungeonPartySurvival.GetSnapshot(
+                        deployed[index]);
+                if (index > 0)
+                {
+                    partyHealth += "\n";
+                }
+
+                partyHealth +=
+                    $"{GetClassDisplayName(member.Class)} HP " +
+                    $"{member.CurrentHealth:N0}/{member.MaxHealth:N0}";
+                if (!member.IsAlive)
+                {
+                    partyHealth += " · 전투불능";
+                }
+            }
+
+            dungeonBattlePartyText.text = partyHealth;
+        }
+
+        private void ReturnToDungeonSelection()
+        {
+            dungeonBattlePanel.gameObject.SetActive(false);
+            dungeonPanel.gameObject.SetActive(true);
+            RefreshNavigation();
+            RefreshDungeonInterface();
+        }
+
+        private void RetryEquipmentDungeon()
+        {
+            dungeonBattlePanel.gameObject.SetActive(false);
+            dungeonPanel.gameObject.SetActive(true);
+            RefreshNavigation();
+            RunSelectedDungeon();
         }
 
         private void BuildOfflinePanel(RectTransform safeArea)
@@ -3867,9 +4396,77 @@ namespace HeroLog.Prototype
         public void ShowDungeonPreviewForCapture()
         {
             ShowDungeonView();
-            SelectDungeonSlot((int)EquipmentSlot.Boots);
+            highestClearedStage = Mathf.Max(
+                highestClearedStage,
+                10);
+            equipmentFlow.SelectedDungeonSlot =
+                EquipmentSlot.Boots;
+            dungeonState.selectedSlot =
+                (int)EquipmentSlot.Boots;
             dungeonResultText.text =
-                "레어 신발 · 구름 워커 획득";
+                "신발 슬롯 선택됨 · 레어 이상";
+            RefreshDungeonInterface();
+        }
+
+        public string ShowEquipmentDungeonBattlePreviewForCapture()
+        {
+            highestClearedStage = Mathf.Max(
+                highestClearedStage,
+                10);
+            isGrowthView = false;
+            isEquipmentView = false;
+            isDungeonView = true;
+            dungeonPartySurvival =
+                new PartySurvivalSimulation(
+                    PartySurvivalConfigData.Load(),
+                    GetDeployedAdventurerSnapshots());
+            dungeonBattle.Start(
+                dungeonBattleConfig.CalculateTier(
+                    highestClearedStage));
+            while (dungeonBattle.WaveIndex == 0 &&
+                dungeonBattle.IsRunning)
+            {
+                dungeonBattle.Advance(0.55f, int.MaxValue);
+            }
+            dungeonBattle.Advance(0.8f, 0);
+            while (dungeonBattle.WaveIndex == 1 &&
+                dungeonBattle.IsRunning)
+            {
+                dungeonBattle.Advance(0.55f, int.MaxValue);
+            }
+            dungeonBattle.Advance(0.8f, 0);
+            dungeonBattleResultText.text =
+                F(
+                    HeroLogTextKey.DungeonReward,
+                    GetSlotDisplayName(
+                        equipmentFlow.SelectedDungeonSlot));
+            dungeonBattleReturnButton.gameObject.SetActive(false);
+            dungeonBattleRetryButton.gameObject.SetActive(false);
+            battlefieldRoot.gameObject.SetActive(false);
+            growthPanel.gameObject.SetActive(false);
+            equipmentPanel.gameObject.SetActive(false);
+            dungeonPanel.gameObject.SetActive(false);
+            dungeonBattlePanel.gameObject.SetActive(true);
+            dungeonBattlePanel.SetAsLastSibling();
+            RefreshNavigation();
+            RefreshDungeonBattleInterface();
+            return
+                $"dungeon=tier{dungeonBattle.Tier}," +
+                $"wave={dungeonBattle.WaveNumber}/3," +
+                $"time={dungeonBattle.TimeRemainingSeconds:0.0}";
+        }
+
+        public string ShowEquipmentDungeonResultPreviewForCapture()
+        {
+            ShowEquipmentDungeonBattlePreviewForCapture();
+            dungeonBattleResultText.text =
+                T(HeroLogTextKey.DungeonClear) +
+                "\n레어 신발 · 구름 워커 획득";
+            dungeonBattleReturnButton.gameObject.SetActive(true);
+            dungeonBattleRetryButton.gameObject.SetActive(true);
+            dungeonBattleRetryButton.interactable = true;
+            dungeonBattleRetryButton.targetGraphic.color = Gold;
+            return "dungeon=result-clear,reward=rare-boots";
         }
 
         public void ShowOfflinePreviewForCapture()
@@ -4458,6 +5055,15 @@ namespace HeroLog.Prototype
                 return;
             }
 
+            bool navigationEnabled =
+                dungeonBattlePanel == null ||
+                !dungeonBattlePanel.gameObject.activeSelf;
+            growNavigationButton.interactable = navigationEnabled;
+            gearNavigationButton.interactable = navigationEnabled;
+            adventureNavigationButton.interactable =
+                navigationEnabled;
+            dungeonNavigationButton.interactable =
+                navigationEnabled;
             growNavigationText.color = isGrowthView ? Gold : Navy;
             gearNavigationText.color = isEquipmentView ? Gold : Navy;
             dungeonNavigationText.color = isDungeonView ? Gold : Navy;

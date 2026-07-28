@@ -296,6 +296,30 @@ namespace HeroLog.Combat
             attackElapsedSeconds -=
                 scheduledAttacks *
                 config.MonsterAttackIntervalSeconds;
+            return ApplyAttacks(scheduledAttacks, attackDamage);
+        }
+
+        public PartySurvivalStepResult ApplyAttacks(
+            int attackCount,
+            int attackDamage)
+        {
+            if (attackCount < 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(attackCount));
+            }
+
+            if (attackDamage <= 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(attackDamage));
+            }
+
+            if (attackCount == 0 || IsPartyDefeated)
+            {
+                return default;
+            }
+
             int performedAttacks = 0;
             int lastDamage = 0;
             AdventurerClass lastTarget = default;
@@ -303,7 +327,7 @@ namespace HeroLog.Combat
             bool hasTarget = false;
             bool adventurerDefeated = false;
 
-            for (int index = 0; index < scheduledAttacks; index++)
+            for (int index = 0; index < attackCount; index++)
             {
                 MemberState target = SelectTarget();
                 if (target == null)

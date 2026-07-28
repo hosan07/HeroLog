@@ -4,7 +4,7 @@ namespace HeroLog.Save
 {
     public sealed class HeroLogSaveMigrator
     {
-        public const int CurrentSchemaVersion = 2;
+        public const int CurrentSchemaVersion = 3;
 
         public bool TryMigrate(
             HeroLogSaveData data,
@@ -33,6 +33,9 @@ namespace HeroLog.Save
                         break;
                     case 1:
                         MigrateV1ToV2(migrated);
+                        break;
+                    case 2:
+                        MigrateV2ToV3(migrated);
                         break;
                     default:
                         error =
@@ -108,6 +111,19 @@ namespace HeroLog.Save
             }
 
             data.schemaVersion = 2;
+        }
+
+        private static void MigrateV2ToV3(HeroLogSaveData data)
+        {
+            data.progress ??= new HeroLogProgressData();
+            data.progress.dungeon ??= new DungeonSaveData();
+            DungeonSaveData dungeon = data.progress.dungeon;
+            dungeon.pendingTier = Math.Min(
+                10,
+                Math.Max(0, dungeon.pendingTier));
+            dungeon.pendingStartedAtUtc ??= string.Empty;
+            dungeon.lastResultCode ??= string.Empty;
+            data.schemaVersion = 3;
         }
     }
 }
