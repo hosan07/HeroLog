@@ -1,0 +1,505 @@
+fileFormatVersion: 2
+guid: 3b75bdde89a104b6baa2c33b1aa9dc36
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 1897171446182134340
+    second: gold-mine-clear-6f-v011_0
+  - first:
+      213: 6296819511075341286
+    second: gold-mine-clear-6f-v011_1
+  - first:
+      213: 8496030939129274767
+    second: gold-mine-clear-6f-v011_2
+  - first:
+      213: 7097896594237465732
+    second: gold-mine-clear-6f-v011_3
+  - first:
+      213: -369075904050974644
+    second: gold-mine-clear-6f-v011_4
+  - first:
+      213: -3788926789028634133
+    second: gold-mine-clear-6f-v011_5
+  - first:
+      213: 5147415284066976249
+    second: gold-mine-clear-6f-v011_6
+  - first:
+      213: -1388613530769523487
+    second: gold-mine-clear-6f-v011_7
+  - first:
+      213: 3402397914949328065
+    second: gold-mine-clear-6f-v011_8
+  - first:
+      213: 7756130192037459412
+    second: gold-mine-clear-6f-v011_9
+  - first:
+      213: 2638869711035401463
+    second: gold-mine-clear-6f-v011_10
+  - first:
+      213: -984218277836051048
+    second: gold-mine-clear-6f-v011_11
+  - first:
+      213: 1835852481881570448
+    second: gold-mine-clear-6f-v011_12
+  - first:
+      213: 2149767758278032775
+    second: gold-mine-clear-6f-v011_13
+  - first:
+      213: -1545665259431429519
+    second: gold-mine-clear-6f-v011_14
+  - first:
+      213: 3487317339350849735
+    second: gold-mine-clear-6f-v011_15
+  - first:
+      213: -2450260128505108799
+    second: gold-mine-clear-6f-v011_16
+  - first:
+      213: -6413876408005049464
+    second: gold-mine-clear-6f-v011_17
+  - first:
+      213: 7691331134244666058
+    second: gold-mine-clear-6f-v011_18
+  - first:
+      213: 4185372438931363313
+    second: gold-mine-clear-6f-v011_19
+  - first:
+      213: -3549667043868483933
+    second: gold-mine-clear-6f-v011_20
+  - first:
+      213: -8516663415768666284
+    second: gold-mine-clear-6f-v011_21
+  - first:
+      213: -1304292815443593456
+    second: gold-mine-clear-6f-v011_22
+  - first:
+      213: -5673038650900829342
+    second: gold-mine-clear-6f-v011_23
+  - first:
+      213: -6610140823671939456
+    second: gold-mine-clear-6f-v011_24
+  - first:
+      213: -157240240904533318
+    second: gold-mine-clear-6f-v011_25
+  - first:
+      213: 8593165407030693137
+    second: gold-mine-clear-6f-v011_26
+  - first:
+      213: 6582007977174459451
+    second: gold-mine-clear-6f-v011_27
+  - first:
+      213: -4008367285607982000
+    second: gold-mine-clear-6f-v011_28
+  - first:
+      213: 2451379265595104170
+    second: gold-mine-clear-6f-v011_29
+  - first:
+      213: -4883742637020715262
+    second: gold-mine-clear-6f-v011_30
+  - first:
+      213: 7961374605289023713
+    second: gold-mine-clear-6f-v011_31
+  - first:
+      213: 84462337706109675
+    second: gold-mine-clear-6f-v011_32
+  - first:
+      213: 1993417424743962240
+    second: gold-mine-clear-6f-v011_33
+  - first:
+      213: -5028039808904399648
+    second: gold-mine-clear-6f-v011_34
+  - first:
+      213: -6059032807651218137
+    second: gold-mine-clear-6f-v011_35
+  - first:
+      213: -9185129465893252426
+    second: gold-mine-clear-6f-v011_36
+  - first:
+      213: -224707940340473843
+    second: gold-mine-clear-6f-v011_37
+  - first:
+      213: -4504273175294600318
+    second: gold-mine-clear-6f-v011_38
+  - first:
+      213: 2777610021543618838
+    second: gold-mine-clear-6f-v011_39
+  - first:
+      213: -165306358635489140
+    second: gold-mine-clear-6f-v011_40
+  - first:
+      213: -5701082094925868558
+    second: gold-mine-clear-6f-v011_41
+  - first:
+      213: 8191240026075623067
+    second: gold-mine-clear-6f-v011_42
+  - first:
+      213: 478334204879085063
+    second: gold-mine-clear-6f-v011_43
+  - first:
+      213: 1940623978125182396
+    second: gold-mine-clear-6f-v011_44
+  - first:
+      213: 240900377581763695
+    second: gold-mine-clear-6f-v011_45
+  - first:
+      213: -7073642298593884305
+    second: gold-mine-clear-6f-v011_46
+  - first:
+      213: -8296816058991990978
+    second: gold-mine-clear-6f-v011_47
+  - first:
+      213: 7154526000486862830
+    second: gold-mine-clear-6f-v011_48
+  - first:
+      213: -1509629459616389704
+    second: gold-mine-clear-6f-v011_49
+  - first:
+      213: 1433436363899725306
+    second: gold-mine-clear-6f-v011_50
+  - first:
+      213: -8128494016077509388
+    second: gold-mine-clear-6f-v011_51
+  - first:
+      213: 5546532335857257997
+    second: gold-mine-clear-6f-v011_52
+  - first:
+      213: 7254922800486980475
+    second: gold-mine-clear-6f-v011_53
+  - first:
+      213: 1594461410789416210
+    second: gold-mine-clear-6f-v011_54
+  - first:
+      213: 2135490356208673424
+    second: gold-mine-clear-6f-v011_55
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: GoldMineClear_00
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c85fd78d26cb94f358ca6db04cb68bcf
+      internalID: 388170435
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoldMineClear_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e9bf23d3fd33d485992c79c7107e5741
+      internalID: 124151661
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoldMineClear_02
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1f18c2f8e164c4ca3b0d19134606808f
+      internalID: 2107519872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoldMineClear_03
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f1f56530f1c02497f975912b4bd78270
+      internalID: 2113594131
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoldMineClear_04
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d466bb4eaa1014705a7a884c47b7b124
+      internalID: -367331666
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoldMineClear_05
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7c9e2f5aeb845427dbffe3f5ad99438a
+      internalID: -693214218
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: de572d7a342764e7092c8a6bbb6544aa
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      GoldMineClear_00: 388170435
+      GoldMineClear_01: 124151661
+      GoldMineClear_02: 2107519872
+      GoldMineClear_03: 2113594131
+      GoldMineClear_04: -367331666
+      GoldMineClear_05: -693214218
+      gold-mine-clear-6f-v011_0: 1897171446182134340
+      gold-mine-clear-6f-v011_1: 6296819511075341286
+      gold-mine-clear-6f-v011_10: 2638869711035401463
+      gold-mine-clear-6f-v011_11: -984218277836051048
+      gold-mine-clear-6f-v011_12: 1835852481881570448
+      gold-mine-clear-6f-v011_13: 2149767758278032775
+      gold-mine-clear-6f-v011_14: -1545665259431429519
+      gold-mine-clear-6f-v011_15: 3487317339350849735
+      gold-mine-clear-6f-v011_16: -2450260128505108799
+      gold-mine-clear-6f-v011_17: -6413876408005049464
+      gold-mine-clear-6f-v011_18: 7691331134244666058
+      gold-mine-clear-6f-v011_19: 4185372438931363313
+      gold-mine-clear-6f-v011_2: 8496030939129274767
+      gold-mine-clear-6f-v011_20: -3549667043868483933
+      gold-mine-clear-6f-v011_21: -8516663415768666284
+      gold-mine-clear-6f-v011_22: -1304292815443593456
+      gold-mine-clear-6f-v011_23: -5673038650900829342
+      gold-mine-clear-6f-v011_24: -6610140823671939456
+      gold-mine-clear-6f-v011_25: -157240240904533318
+      gold-mine-clear-6f-v011_26: 8593165407030693137
+      gold-mine-clear-6f-v011_27: 6582007977174459451
+      gold-mine-clear-6f-v011_28: -4008367285607982000
+      gold-mine-clear-6f-v011_29: 2451379265595104170
+      gold-mine-clear-6f-v011_3: 7097896594237465732
+      gold-mine-clear-6f-v011_30: -4883742637020715262
+      gold-mine-clear-6f-v011_31: 7961374605289023713
+      gold-mine-clear-6f-v011_32: 84462337706109675
+      gold-mine-clear-6f-v011_33: 1993417424743962240
+      gold-mine-clear-6f-v011_34: -5028039808904399648
+      gold-mine-clear-6f-v011_35: -6059032807651218137
+      gold-mine-clear-6f-v011_36: -9185129465893252426
+      gold-mine-clear-6f-v011_37: -224707940340473843
+      gold-mine-clear-6f-v011_38: -4504273175294600318
+      gold-mine-clear-6f-v011_39: 2777610021543618838
+      gold-mine-clear-6f-v011_4: -369075904050974644
+      gold-mine-clear-6f-v011_40: -165306358635489140
+      gold-mine-clear-6f-v011_41: -5701082094925868558
+      gold-mine-clear-6f-v011_42: 8191240026075623067
+      gold-mine-clear-6f-v011_43: 478334204879085063
+      gold-mine-clear-6f-v011_44: 1940623978125182396
+      gold-mine-clear-6f-v011_45: 240900377581763695
+      gold-mine-clear-6f-v011_46: -7073642298593884305
+      gold-mine-clear-6f-v011_47: -8296816058991990978
+      gold-mine-clear-6f-v011_48: 7154526000486862830
+      gold-mine-clear-6f-v011_49: -1509629459616389704
+      gold-mine-clear-6f-v011_5: -3788926789028634133
+      gold-mine-clear-6f-v011_50: 1433436363899725306
+      gold-mine-clear-6f-v011_51: -8128494016077509388
+      gold-mine-clear-6f-v011_52: 5546532335857257997
+      gold-mine-clear-6f-v011_53: 7254922800486980475
+      gold-mine-clear-6f-v011_54: 1594461410789416210
+      gold-mine-clear-6f-v011_55: 2135490356208673424
+      gold-mine-clear-6f-v011_6: 5147415284066976249
+      gold-mine-clear-6f-v011_7: -1388613530769523487
+      gold-mine-clear-6f-v011_8: 3402397914949328065
+      gold-mine-clear-6f-v011_9: 7756130192037459412
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

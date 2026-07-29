@@ -4,9 +4,9 @@ namespace HeroLog.EditorTools
 {
     public static class HeroLogGoldMineUiCapture
     {
-        private const string CaptureFolder = "Unity_v023";
+        private const string CaptureFolder = "Unity_v024";
 
-        [MenuItem("HERO LOG/Capture/Gold Mine v001/1 Selection")]
+        [MenuItem("HERO LOG/Capture/Gold Mine v002/1 Selection")]
         public static void CaptureSelection()
         {
             HeroLogSkillUiCapture.CaptureControllerPreview(
@@ -17,7 +17,7 @@ namespace HeroLog.EditorTools
                         .ShowGoldMineSelectionPreviewForCapture());
         }
 
-        [MenuItem("HERO LOG/Capture/Gold Mine v001/2 Entry")]
+        [MenuItem("HERO LOG/Capture/Gold Mine v002/2 Entry")]
         public static void CaptureEntry()
         {
             HeroLogSkillUiCapture.CaptureControllerPreview(
@@ -27,7 +27,7 @@ namespace HeroLog.EditorTools
                     controller.ShowGoldMineEntryPreviewForCapture());
         }
 
-        [MenuItem("HERO LOG/Capture/Gold Mine v001/3 Battle")]
+        [MenuItem("HERO LOG/Capture/Gold Mine v002/3 Battle")]
         public static void CaptureBattle()
         {
             HeroLogSkillUiCapture.CaptureControllerPreview(
@@ -37,7 +37,7 @@ namespace HeroLog.EditorTools
                     controller.ShowGoldMineBattlePreviewForCapture());
         }
 
-        [MenuItem("HERO LOG/Capture/Gold Mine v001/4 Partial")]
+        [MenuItem("HERO LOG/Capture/Gold Mine v002/4 Partial")]
         public static void CapturePartial()
         {
             HeroLogSkillUiCapture.CaptureControllerPreview(
@@ -48,7 +48,7 @@ namespace HeroLog.EditorTools
                         .ShowGoldMinePartialResultPreviewForCapture());
         }
 
-        [MenuItem("HERO LOG/Capture/Gold Mine v001/5 Clear")]
+        [MenuItem("HERO LOG/Capture/Gold Mine v002/5 Clear")]
         public static void CaptureClear()
         {
             HeroLogSkillUiCapture.CaptureControllerPreview(

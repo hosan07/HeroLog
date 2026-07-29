@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f1dffbbc4f154784a07efecf1891ef8, type: 3}
+  m_Name: GoldMineArtCatalog_v011
+  m_EditorClassIdentifier: HeroLog.Runtime::HeroLog.UI.GoldMineArtCatalog
+  battleBackground: {fileID: 21300000, guid: 98c0c26483be348ef990c7c7711510a4, type: 3}
+  entryIcon: {fileID: 21300000, guid: 284cf58685fdf48338c6ba64068759e7, type: 3}
+  rewardIcon: {fileID: 21300000, guid: a077bc56661ea4b3098fbb83cb0a8a00, type: 3}
+  goldSlimeMove:
+  - {fileID: 757408811, guid: ba9f9094d033e43f7bd735173d2694e7, type: 3}
+  - {fileID: -1203633462, guid: ba9f9094d033e43f7bd735173d2694e7, type: 3}
+  - {fileID: 1394580135, guid: ba9f9094d033e43f7bd735173d2694e7, type: 3}
+  - {fileID: -1335737057, guid: ba9f9094d033e43f7bd735173d2694e7, type: 3}
+  - {fileID: 839596691, guid: ba9f9094d033e43f7bd735173d2694e7, type: 3}
+  - {fileID: -648300841, guid: ba9f9094d033e43f7bd735173d2694e7, type: 3}
+  goldSlimeAttack:
+  - {fileID: -1671318556, guid: b543604d30ee94937b9d2d7f54c70c59, type: 3}
+  - {fileID: -1726722315, guid: b543604d30ee94937b9d2d7f54c70c59, type: 3}
+  - {fileID: -3387348, guid: b543604d30ee94937b9d2d7f54c70c59, type: 3}
+  - {fileID: -1753719878, guid: b543604d30ee94937b9d2d7f54c70c59, type: 3}
+  - {fileID: -1954957718, guid: b543604d30ee94937b9d2d7f54c70c59, type: 3}
+  - {fileID: 2118152595, guid: b543604d30ee94937b9d2d7f54c70c59, type: 3}
+  goldSlimeHit:
+  - {fileID: -1126426841, guid: b237fed7748974b57aff02bf2ce662c3, type: 3}
+  - {fileID: -1751604350, guid: b237fed7748974b57aff02bf2ce662c3, type: 3}
+  - {fileID: 1309850128, guid: b237fed7748974b57aff02bf2ce662c3, type: 3}
+  - {fileID: -1440866503, guid: b237fed7748974b57aff02bf2ce662c3, type: 3}
+  goldSlimeDeath:
+  - {fileID: -452021618, guid: d42a8cb0ae2de43d7954effa6ad6f1cd, type: 3}
+  - {fileID: 1244489242, guid: d42a8cb0ae2de43d7954effa6ad6f1cd, type: 3}
+  - {fileID: -1054463724, guid: d42a8cb0ae2de43d7954effa6ad6f1cd, type: 3}
+  - {fileID: -1512101867, guid: d42a8cb0ae2de43d7954effa6ad6f1cd, type: 3}
+  - {fileID: -581409783, guid: d42a8cb0ae2de43d7954effa6ad6f1cd, type: 3}
+  - {fileID: -648864086, guid: d42a8cb0ae2de43d7954effa6ad6f1cd, type: 3}
+  gildedGolemIdle:
+  - {fileID: -531447262, guid: ee172cdfe32fb4d629d29045177650ab, type: 3}
+  - {fileID: -1902101470, guid: ee172cdfe32fb4d629d29045177650ab, type: 3}
+  - {fileID: 218189180, guid: ee172cdfe32fb4d629d29045177650ab, type: 3}
+  - {fileID: -208225280, guid: ee172cdfe32fb4d629d29045177650ab, type: 3}
+  - {fileID: 493143843, guid: ee172cdfe32fb4d629d29045177650ab, type: 3}
+  - {fileID: -1945493579, guid: ee172cdfe32fb4d629d29045177650ab, type: 3}
+  gildedGolemMove:
+  - {fileID: 663539503, guid: 0a9e11a2549bd446499d15800d3b2236, type: 3}
+  - {fileID: 1908105029, guid: 0a9e11a2549bd446499d15800d3b2236, type: 3}
+  - {fileID: 7116032, guid: 0a9e11a2549bd446499d15800d3b2236, type: 3}
+  - {fileID: -1300654201, guid: 0a9e11a2549bd446499d15800d3b2236, type: 3}
+  - {fileID: -85377743, guid: 0a9e11a2549bd446499d15800d3b2236, type: 3}
+  - {fileID: -2113348818, guid: 0a9e11a2549bd446499d15800d3b2236, type: 3}
+  gildedGolemAttack:
+  - {fileID: 979627894, guid: 42bd315398d9c401db5857be04b55564, type: 3}
+  - {fileID: 1985157098, guid: 42bd315398d9c401db5857be04b55564, type: 3}
+  - {fileID: 1300032650, guid: 42bd315398d9c401db5857be04b55564, type: 3}
+  - {fileID: 285313326, guid: 42bd315398d9c401db5857be04b55564, type: 3}
+  - {fileID: -2031592173, guid: 42bd315398d9c401db5857be04b55564, type: 3}
+  - {fileID: 980704454, guid: 42bd315398d9c401db5857be04b55564, type: 3}
+  gildedGolemHit:
+  - {fileID: -1392867054, guid: 48ed62bd636314d889381ba9079b0033, type: 3}
+  - {fileID: 337652297, guid: 48ed62bd636314d889381ba9079b0033, type: 3}
+  - {fileID: 1528537750, guid: 48ed62bd636314d889381ba9079b0033, type: 3}
+  - {fileID: 1277522771, guid: 48ed62bd636314d889381ba9079b0033, type: 3}
+  - {fileID: -500189955, guid: 48ed62bd636314d889381ba9079b0033, type: 3}
+  - {fileID: 2076749843, guid: 48ed62bd636314d889381ba9079b0033, type: 3}
+  gildedGolemDeath:
+  - {fileID: -250906685, guid: 1232184bddfaf405b8e0bd6669df6502, type: 3}
+  - {fileID: -1161312327, guid: 1232184bddfaf405b8e0bd6669df6502, type: 3}
+  - {fileID: -77102417, guid: 1232184bddfaf405b8e0bd6669df6502, type: 3}
+  - {fileID: 1924453740, guid: 1232184bddfaf405b8e0bd6669df6502, type: 3}
+  - {fileID: 363960370, guid: 1232184bddfaf405b8e0bd6669df6502, type: 3}
+  - {fileID: -1494243605, guid: 1232184bddfaf405b8e0bd6669df6502, type: 3}
+  - {fileID: -655850465, guid: 1232184bddfaf405b8e0bd6669df6502, type: 3}
+  - {fileID: -151117074, guid: 1232184bddfaf405b8e0bd6669df6502, type: 3}
+  checkpointFrames:
+  - {fileID: 1705694950, guid: 249c861f307714d6bbf860a5dbcf8642, type: 3}
+  - {fileID: 855055984, guid: 249c861f307714d6bbf860a5dbcf8642, type: 3}
+  - {fileID: -1340675286, guid: 249c861f307714d6bbf860a5dbcf8642, type: 3}
+  - {fileID: -1294709635, guid: 249c861f307714d6bbf860a5dbcf8642, type: 3}
+  clearFrames:
+  - {fileID: 388170435, guid: 3b75bdde89a104b6baa2c33b1aa9dc36, type: 3}
+  - {fileID: 124151661, guid: 3b75bdde89a104b6baa2c33b1aa9dc36, type: 3}
+  - {fileID: 2107519872, guid: 3b75bdde89a104b6baa2c33b1aa9dc36, type: 3}
+  - {fileID: 2113594131, guid: 3b75bdde89a104b6baa2c33b1aa9dc36, type: 3}
+  - {fileID: -367331666, guid: 3b75bdde89a104b6baa2c33b1aa9dc36, type: 3}
+  - {fileID: -693214218, guid: 3b75bdde89a104b6baa2c33b1aa9dc36, type: 3}

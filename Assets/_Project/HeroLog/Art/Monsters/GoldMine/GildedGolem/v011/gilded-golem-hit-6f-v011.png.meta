@@ -1,0 +1,341 @@
+fileFormatVersion: 2
+guid: 48ed62bd636314d889381ba9079b0033
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4858590525323858184
+    second: gilded-golem-hit-6f-v011_0
+  - first:
+      213: 4954164747832521729
+    second: gilded-golem-hit-6f-v011_1
+  - first:
+      213: -1547065451272635345
+    second: gilded-golem-hit-6f-v011_2
+  - first:
+      213: 3229195588873456037
+    second: gilded-golem-hit-6f-v011_3
+  - first:
+      213: -4572718790467113142
+    second: gilded-golem-hit-6f-v011_4
+  - first:
+      213: -4703293344639030318
+    second: gilded-golem-hit-6f-v011_5
+  - first:
+      213: 2742107081932152556
+    second: gilded-golem-hit-6f-v011_6
+  - first:
+      213: 4508209648072281327
+    second: gilded-golem-hit-6f-v011_7
+  - first:
+      213: -1679849105491746075
+    second: gilded-golem-hit-6f-v011_8
+  - first:
+      213: 8442680597242447284
+    second: gilded-golem-hit-6f-v011_9
+  - first:
+      213: -6267500966811047070
+    second: gilded-golem-hit-6f-v011_10
+  - first:
+      213: 5507507809541239378
+    second: gilded-golem-hit-6f-v011_11
+  - first:
+      213: 5836109972277358902
+    second: gilded-golem-hit-6f-v011_12
+  - first:
+      213: 4558328278313223881
+    second: gilded-golem-hit-6f-v011_13
+  - first:
+      213: 7836989115876698219
+    second: gilded-golem-hit-6f-v011_14
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: GildedGolemHit_00
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 264
+        height: 198
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c80fbd2e60c6845b79d3281839c1746d
+      internalID: -1392867054
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GildedGolemHit_01
+      rect:
+        serializedVersion: 2
+        x: 264
+        y: 0
+        width: 264
+        height: 198
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e19d9ab5c42174df9ad60a7b621dcf2b
+      internalID: 337652297
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GildedGolemHit_02
+      rect:
+        serializedVersion: 2
+        x: 528
+        y: 0
+        width: 264
+        height: 198
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6f2952621388a4c1abfe31f93f085fb4
+      internalID: 1528537750
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GildedGolemHit_03
+      rect:
+        serializedVersion: 2
+        x: 792
+        y: 0
+        width: 264
+        height: 198
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b6e9a154275ed4fe4a8a42e5ae05c1c9
+      internalID: 1277522771
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GildedGolemHit_04
+      rect:
+        serializedVersion: 2
+        x: 1056
+        y: 0
+        width: 264
+        height: 198
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 03f81942cfb0c4ea2bd68c14b2b73088
+      internalID: -500189955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GildedGolemHit_05
+      rect:
+        serializedVersion: 2
+        x: 1320
+        y: 0
+        width: 264
+        height: 198
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f5d951595992f4407ac4a96660e45393
+      internalID: 2076749843
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 193fc46bb91f64b169d8d637e6419404
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      GildedGolemHit_00: -1392867054
+      GildedGolemHit_01: 337652297
+      GildedGolemHit_02: 1528537750
+      GildedGolemHit_03: 1277522771
+      GildedGolemHit_04: -500189955
+      GildedGolemHit_05: 2076749843
+      gilded-golem-hit-6f-v011_0: 4858590525323858184
+      gilded-golem-hit-6f-v011_1: 4954164747832521729
+      gilded-golem-hit-6f-v011_10: -6267500966811047070
+      gilded-golem-hit-6f-v011_11: 5507507809541239378
+      gilded-golem-hit-6f-v011_12: 5836109972277358902
+      gilded-golem-hit-6f-v011_13: 4558328278313223881
+      gilded-golem-hit-6f-v011_14: 7836989115876698219
+      gilded-golem-hit-6f-v011_2: -1547065451272635345
+      gilded-golem-hit-6f-v011_3: 3229195588873456037
+      gilded-golem-hit-6f-v011_4: -4572718790467113142
+      gilded-golem-hit-6f-v011_5: -4703293344639030318
+      gilded-golem-hit-6f-v011_6: 2742107081932152556
+      gilded-golem-hit-6f-v011_7: 4508209648072281327
+      gilded-golem-hit-6f-v011_8: -1679849105491746075
+      gilded-golem-hit-6f-v011_9: 8442680597242447284
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

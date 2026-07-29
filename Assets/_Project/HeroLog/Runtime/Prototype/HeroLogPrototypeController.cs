@@ -133,6 +133,7 @@ namespace HeroLog.Prototype
         private PetCollectionService petCollection;
         private PetSpriteCatalog petSpriteCatalog;
         private EquipmentDungeonArtCatalog dungeonArtCatalog;
+        private GoldMineArtCatalog goldMineArtCatalog;
         private MissionArtCatalog missionArtCatalog;
         private MageArtCatalog mageArtCatalog;
         private RogueArtCatalog rogueArtCatalog;
@@ -224,7 +225,9 @@ namespace HeroLog.Prototype
         private TMP_Text dungeonTierText;
         private TMP_Text dungeonTitleText;
         private TMP_Text dungeonSelectionText;
+        private TMP_Text goldMinePreviewText;
         private TMP_Text dungeonBattleWaveText;
+        private TMP_Text dungeonBattleEyebrowText;
         private TMP_Text dungeonBattleTimerText;
         private TMP_Text dungeonBattleEnemyText;
         private TMP_Text dungeonBattlePartyText;
@@ -242,7 +245,10 @@ namespace HeroLog.Prototype
         private Image monsterHealthFill;
         private Image dungeonBattleEnemyFill;
         private Image dungeonBattleMonsterImage;
+        private Image dungeonBattleBackgroundImage;
         private Image dungeonTicketIcon;
+        private Image dungeonResultIcon;
+        private Image goldMinePreviewIcon;
         private Image dungeonClearVfxImage;
         private Image archerHealthFill;
         private Image warriorHealthFill;
@@ -284,6 +290,7 @@ namespace HeroLog.Prototype
         private RectTransform equipmentPanel;
         private RectTransform equipmentForgeOverlay;
         private RectTransform dungeonPanel;
+        private RectTransform goldMinePreviewCard;
         private RectTransform dungeonBattlePanel;
         private RectTransform dungeonBattleResultCard;
         private RectTransform offlinePanel;
@@ -440,6 +447,8 @@ namespace HeroLog.Prototype
         private bool isGrowthSkillSubtab;
         private float dungeonClearVfxElapsed;
         private bool isDungeonClearVfxPlaying;
+        private Sprite[] activeDungeonVfxFrames =
+            Array.Empty<Sprite>();
         private AdventurerClass selectedSkillInfoClass;
         private SkillBattleContext selectedSkillInfoContext;
         private readonly GameObject[] adventurerGrowthObjects =
@@ -531,6 +540,7 @@ namespace HeroLog.Prototype
             petConfig = PetGachaGrowthConfig.Load();
             petSpriteCatalog = PetSpriteCatalog.Load();
             dungeonArtCatalog = EquipmentDungeonArtCatalog.Load();
+            goldMineArtCatalog = GoldMineArtCatalog.Load();
             missionArtCatalog = MissionArtCatalog.Load();
             mageArtCatalog = MageArtCatalog.Load();
             rogueArtCatalog = RogueArtCatalog.Load();
@@ -6539,6 +6549,51 @@ namespace HeroLog.Prototype
                     () => SelectDungeonSlot(capturedIndex));
             }
 
+            goldMinePreviewCard = CreateImage(
+                "GoldMinePreviewCard",
+                dungeonPanel,
+                new Color32(46, 50, 44, 245),
+                new Vector2(0.05f, 0.36f),
+                new Vector2(0.95f, 0.64f),
+                Vector2.zero,
+                Vector2.zero);
+            Image minePreviewBackground =
+                goldMinePreviewCard.GetComponent<Image>();
+            minePreviewBackground.sprite =
+                goldMineArtCatalog.BattleBackground;
+            minePreviewBackground.preserveAspect = false;
+            StyleRoundedPanel(
+                goldMinePreviewCard,
+                new Color32(46, 50, 44, 245),
+                SkillUiTokens.Outline,
+                addShadow: true);
+            RectTransform mineIcon = CreateImage(
+                "GoldMineCart",
+                goldMinePreviewCard,
+                Color.white,
+                new Vector2(0.62f, 0.08f),
+                new Vector2(0.98f, 0.92f),
+                Vector2.zero,
+                Vector2.zero);
+            goldMinePreviewIcon = mineIcon.GetComponent<Image>();
+            goldMinePreviewIcon.sprite =
+                goldMineArtCatalog.EntryIcon;
+            goldMinePreviewIcon.preserveAspect = true;
+            goldMinePreviewIcon.raycastTarget = false;
+            goldMinePreviewText = CreateText(
+                "GoldMinePreviewText",
+                goldMinePreviewCard,
+                "GOLD MINE\n황금빛 채굴 원정\n총 12,000 골드",
+                HeroLogUiTheme.SubtitleSize,
+                Color.white,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.10f),
+                new Vector2(0.64f, 0.90f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            goldMinePreviewCard.gameObject.SetActive(false);
+
             dungeonRuleText = CreateText(
                 "DungeonRewardRule",
                 dungeonPanel,
@@ -6564,6 +6619,18 @@ namespace HeroLog.Prototype
                 Color.white,
                 new Color32(175, 186, 194, 150),
                 addShadow: false);
+            RectTransform resultIcon = CreateImage(
+                "DungeonResultIcon",
+                resultCard,
+                Color.white,
+                new Vector2(0.04f, 0.12f),
+                new Vector2(0.24f, 0.88f),
+                Vector2.zero,
+                Vector2.zero);
+            dungeonResultIcon = resultIcon.GetComponent<Image>();
+            dungeonResultIcon.preserveAspect = true;
+            dungeonResultIcon.raycastTarget = false;
+            dungeonResultIcon.gameObject.SetActive(false);
             dungeonResultText = CreateText(
                 "DungeonResult",
                 resultCard,
@@ -6571,7 +6638,7 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.BodySize,
                 Navy,
                 TextAnchor.MiddleCenter,
-                Vector2.zero,
+                new Vector2(0.25f, 0f),
                 Vector2.one,
                 new Vector2(10f, 6f),
                 new Vector2(-10f, -6f),
@@ -6605,6 +6672,7 @@ namespace HeroLog.Prototype
                 Vector2.zero);
             Image dungeonBackground =
                 dungeonBattlePanel.GetComponent<Image>();
+            dungeonBattleBackgroundImage = dungeonBackground;
             dungeonBackground.sprite =
                 dungeonArtCatalog.BattleBackground;
             dungeonBackground.preserveAspect = false;
@@ -6632,7 +6700,7 @@ namespace HeroLog.Prototype
                 new Color32(255, 253, 246, 235),
                 SkillUiTokens.Outline,
                 addShadow: true);
-            CreateText(
+            dungeonBattleEyebrowText = CreateText(
                 "DungeonBattleEyebrow",
                 headerCard,
                 T(HeroLogTextKey.DungeonTitle),
@@ -7347,6 +7415,10 @@ namespace HeroLog.Prototype
                     GetDeployedAdventurerSnapshots());
             dungeonBattle.Start(entry.Tier);
             isGoldMineBattleActive = false;
+            dungeonBattleBackgroundImage.sprite =
+                dungeonArtCatalog.BattleBackground;
+            dungeonBattleEyebrowText.text =
+                T(HeroLogTextKey.DungeonTitle);
             skillLoadouts.ResetRuntime();
             HideDungeonClearVfx();
             dungeonSkillSection?.gameObject.SetActive(true);
@@ -7400,6 +7472,9 @@ namespace HeroLog.Prototype
             goldMineBattle.Start(entry.Tier);
             skillLoadouts.ResetRuntime();
             isGoldMineBattleActive = true;
+            dungeonBattleBackgroundImage.sprite =
+                goldMineArtCatalog.BattleBackground;
+            dungeonBattleEyebrowText.text = "골드 광산 · DAILY DUNGEON";
             pendingGoldMineResultCode = string.Empty;
             goldMineSettlementRetryRemaining = 0f;
             HideDungeonClearVfx();
@@ -7497,6 +7572,8 @@ namespace HeroLog.Prototype
                 dungeonBattleResultText.text =
                     $"채굴 구역 {completedWave}/3 확보 · " +
                     $"확보한 골드 {goldMineState.pendingCheckpointGold:N0}";
+                PlayGoldMineRewardVfx(
+                    GoldMineRewardVfx.Checkpoint);
             }
             else
             {
@@ -7552,7 +7629,8 @@ namespace HeroLog.Prototype
                 resultCode == GoldMineRunPolicy.ClearResult;
             if (cleared)
             {
-                PlayDungeonClearVfx();
+                PlayGoldMineRewardVfx(GoldMineRewardVfx.Clear);
+                HoldGoldMineMonsterDeathFrame();
                 dungeonBattleResultText.text =
                     "광맥 확보 완료\n" +
                     $"골드 {settlement.AwardedGold:N0}을 획득했어요.";
@@ -7660,8 +7738,17 @@ namespace HeroLog.Prototype
                             : GetSlotDisplayName(slot);
             }
 
-            dungeonTicketIcon.gameObject.SetActive(
-                !isGoldMineSelected);
+            dungeonTicketIcon.gameObject.SetActive(true);
+            dungeonTicketIcon.sprite = isGoldMineSelected
+                ? goldMineArtCatalog.EntryIcon
+                : dungeonArtCatalog.TicketIcon;
+            dungeonResultIcon.sprite = isGoldMineSelected
+                ? goldMineArtCatalog.RewardIcon
+                : null;
+            dungeonResultIcon.gameObject.SetActive(
+                isGoldMineSelected);
+            goldMinePreviewCard.gameObject.SetActive(
+                isGoldMineSelected);
             dungeonTitleText.text = isGoldMineSelected
                 ? "골드 광산"
                 : T(HeroLogTextKey.DungeonTitle);
@@ -7670,6 +7757,10 @@ namespace HeroLog.Prototype
                 : T(HeroLogTextKey.DungeonSelection);
             if (isGoldMineSelected)
             {
+                goldMinePreviewText.text =
+                    $"GOLD MINE · TIER {goldMineTier}\n" +
+                    "황금빛 채굴 원정\n" +
+                    $"총 {goldMineBattleConfig.GetRewardGold(goldMineTier):N0} 골드";
                 dungeonRuleText.text = isGoldMineUnlocked
                     ? $"완료 구역 보상 25% · 30% · 45%  |  " +
                         $"총 {goldMineBattleConfig.GetRewardGold(goldMineTier):N0} 골드"
@@ -7912,8 +8003,10 @@ namespace HeroLog.Prototype
 
             dungeonClearVfxElapsed = 0f;
             isDungeonClearVfxPlaying = true;
+            activeDungeonVfxFrames =
+                dungeonArtCatalog.ClearFrames;
             dungeonClearVfxImage.sprite =
-                dungeonArtCatalog.ClearFrames[0];
+                activeDungeonVfxFrames[0];
             dungeonClearVfxImage.gameObject.SetActive(true);
             dungeonClearVfxImage.transform.SetAsLastSibling();
             dungeonBattleReturnButton.transform.SetAsLastSibling();
@@ -7924,6 +8017,7 @@ namespace HeroLog.Prototype
         {
             isDungeonClearVfxPlaying = false;
             dungeonClearVfxElapsed = 0f;
+            activeDungeonVfxFrames = Array.Empty<Sprite>();
             if (dungeonClearVfxImage != null)
             {
                 dungeonClearVfxImage.gameObject.SetActive(false);
@@ -7933,21 +8027,60 @@ namespace HeroLog.Prototype
         private void AdvanceDungeonClearVfx(float deltaTime)
         {
             if (!isDungeonClearVfxPlaying ||
-                dungeonClearVfxImage == null)
+                dungeonClearVfxImage == null ||
+                activeDungeonVfxFrames.Length == 0)
             {
                 return;
             }
 
             dungeonClearVfxElapsed += Mathf.Max(0f, deltaTime);
             int frameIndex = Mathf.Min(
-                EquipmentDungeonArtCatalog.ClearFrameCount - 1,
+                activeDungeonVfxFrames.Length - 1,
                 Mathf.FloorToInt(dungeonClearVfxElapsed * 12f));
             dungeonClearVfxImage.sprite =
-                dungeonArtCatalog.ClearFrames[frameIndex];
+                activeDungeonVfxFrames[frameIndex];
             if (frameIndex ==
-                EquipmentDungeonArtCatalog.ClearFrameCount - 1)
+                activeDungeonVfxFrames.Length - 1)
             {
                 isDungeonClearVfxPlaying = false;
+            }
+        }
+
+        private void PlayGoldMineRewardVfx(
+            GoldMineRewardVfx feedback)
+        {
+            Sprite[] frames = feedback switch
+            {
+                GoldMineRewardVfx.Checkpoint =>
+                    goldMineArtCatalog.CheckpointFrames,
+                GoldMineRewardVfx.Clear =>
+                    goldMineArtCatalog.ClearFrames,
+                _ => Array.Empty<Sprite>()
+            };
+            if (frames.Length == 0 || dungeonClearVfxImage == null)
+            {
+                return;
+            }
+
+            activeDungeonVfxFrames = frames;
+            dungeonClearVfxElapsed = 0f;
+            isDungeonClearVfxPlaying = true;
+            dungeonClearVfxImage.sprite = frames[0];
+            dungeonClearVfxImage.gameObject.SetActive(true);
+            dungeonClearVfxImage.transform.SetAsLastSibling();
+            dungeonBattleReturnButton.transform.SetAsLastSibling();
+            dungeonBattleRetryButton.transform.SetAsLastSibling();
+        }
+
+        private void HoldGoldMineMonsterDeathFrame()
+        {
+            Sprite[] deathFrames =
+                goldMineArtCatalog.GildedGolemDeath;
+            if (dungeonBattleMonsterImage != null &&
+                deathFrames.Length > 0)
+            {
+                dungeonBattleMonsterImage.sprite =
+                    deathFrames[deathFrames.Length - 1];
             }
         }
 
@@ -8031,13 +8164,34 @@ namespace HeroLog.Prototype
                     ? 0f
                     : (float)currentHealth /
                         maximumHealth;
-            dungeonBattleMonsterImage.sprite =
-                waveIndex switch
-                {
-                    0 => monsterSprite,
-                    1 => acornBanditSprite,
-                    _ => forestWardenGolemSprite
-                };
+            if (isGoldMineBattleActive && waveIndex == 0)
+            {
+                dungeonBattleMonsterImage.sprite =
+                    goldMineArtCatalog.GetFrame(
+                        goldMineArtCatalog.GoldSlimeMove,
+                        Time.time,
+                        GoldMineArtCatalog.GoldSlimeMoveFps,
+                        loop: true);
+            }
+            else if (isGoldMineBattleActive && waveIndex >= 2)
+            {
+                dungeonBattleMonsterImage.sprite =
+                    goldMineArtCatalog.GetFrame(
+                        goldMineArtCatalog.GildedGolemMove,
+                        Time.time,
+                        GoldMineArtCatalog.GildedGolemMoveFps,
+                        loop: true);
+            }
+            else
+            {
+                dungeonBattleMonsterImage.sprite =
+                    waveIndex switch
+                    {
+                        0 => monsterSprite,
+                        1 => acornBanditSprite,
+                        _ => forestWardenGolemSprite
+                    };
+            }
             dungeonBattleMonsterImage.enabled =
                 dungeonBattleMonsterImage.sprite != null;
 
@@ -8419,6 +8573,9 @@ namespace HeroLog.Prototype
             goldMineState.pendingCheckpointGold =
                 goldMineBattleConfig.GetCheckpointGold(3, 1);
             isGoldMineBattleActive = true;
+            dungeonBattleBackgroundImage.sprite =
+                goldMineArtCatalog.BattleBackground;
+            dungeonBattleEyebrowText.text = "골드 광산 · DAILY DUNGEON";
             dungeonBattleResultText.text =
                 "채굴 구역 1/3 확보 · 확보한 골드 3,000";
             HideDungeonClearVfx();
@@ -8467,9 +8624,10 @@ namespace HeroLog.Prototype
             dungeonSkillSection?.gameObject.SetActive(false);
             SetDungeonResultCardExpanded(true);
             dungeonClearVfxImage.sprite =
-                dungeonArtCatalog.ClearFrames[
-                    EquipmentDungeonArtCatalog.ClearFrameCount - 1];
+                goldMineArtCatalog.ClearFrames[
+                    GoldMineArtCatalog.ClearFrameCount - 1];
             dungeonClearVfxImage.gameObject.SetActive(true);
+            HoldGoldMineMonsterDeathFrame();
             dungeonClearVfxImage.transform.SetAsLastSibling();
             dungeonBattleReturnButton.transform.SetAsLastSibling();
             dungeonBattleRetryButton.transform.SetAsLastSibling();

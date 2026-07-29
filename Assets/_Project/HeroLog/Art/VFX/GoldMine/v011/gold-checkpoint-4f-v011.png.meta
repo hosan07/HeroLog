@@ -1,0 +1,383 @@
+fileFormatVersion: 2
+guid: 249c861f307714d6bbf860a5dbcf8642
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -3867087702267051073
+    second: gold-checkpoint-4f-v011_0
+  - first:
+      213: 4211163892515448653
+    second: gold-checkpoint-4f-v011_1
+  - first:
+      213: 607870163709640764
+    second: gold-checkpoint-4f-v011_2
+  - first:
+      213: 6147691906535705853
+    second: gold-checkpoint-4f-v011_3
+  - first:
+      213: -4958401556313909861
+    second: gold-checkpoint-4f-v011_4
+  - first:
+      213: 2574924889266045207
+    second: gold-checkpoint-4f-v011_5
+  - first:
+      213: -2480943346940544016
+    second: gold-checkpoint-4f-v011_6
+  - first:
+      213: -6392308253348536533
+    second: gold-checkpoint-4f-v011_7
+  - first:
+      213: 3194412282980618709
+    second: gold-checkpoint-4f-v011_8
+  - first:
+      213: 4344230839556282303
+    second: gold-checkpoint-4f-v011_9
+  - first:
+      213: -3993960107507575598
+    second: gold-checkpoint-4f-v011_10
+  - first:
+      213: 1763753300523768024
+    second: gold-checkpoint-4f-v011_11
+  - first:
+      213: -6018600821448014022
+    second: gold-checkpoint-4f-v011_12
+  - first:
+      213: 1774648908955559146
+    second: gold-checkpoint-4f-v011_13
+  - first:
+      213: -5436101292792446563
+    second: gold-checkpoint-4f-v011_14
+  - first:
+      213: 6266382397188517654
+    second: gold-checkpoint-4f-v011_15
+  - first:
+      213: 8328782838812786434
+    second: gold-checkpoint-4f-v011_16
+  - first:
+      213: 2108139326856557375
+    second: gold-checkpoint-4f-v011_17
+  - first:
+      213: -8680040894800312684
+    second: gold-checkpoint-4f-v011_18
+  - first:
+      213: -2261475113970815859
+    second: gold-checkpoint-4f-v011_19
+  - first:
+      213: -6851999286715454420
+    second: gold-checkpoint-4f-v011_20
+  - first:
+      213: -951246193682916726
+    second: gold-checkpoint-4f-v011_21
+  - first:
+      213: -8841056889503435382
+    second: gold-checkpoint-4f-v011_22
+  - first:
+      213: 6892168522406905275
+    second: gold-checkpoint-4f-v011_23
+  - first:
+      213: -3619653540215500776
+    second: gold-checkpoint-4f-v011_24
+  - first:
+      213: -8325160454306097468
+    second: gold-checkpoint-4f-v011_25
+  - first:
+      213: 5999946175620205616
+    second: gold-checkpoint-4f-v011_26
+  - first:
+      213: 365837278506888950
+    second: gold-checkpoint-4f-v011_27
+  - first:
+      213: 3865643522465344997
+    second: gold-checkpoint-4f-v011_28
+  - first:
+      213: 58633587523811152
+    second: gold-checkpoint-4f-v011_29
+  - first:
+      213: 5885897786683863763
+    second: gold-checkpoint-4f-v011_30
+  - first:
+      213: -779104957878873676
+    second: gold-checkpoint-4f-v011_31
+  - first:
+      213: 8471247881700972498
+    second: gold-checkpoint-4f-v011_32
+  - first:
+      213: -4720909027665320016
+    second: gold-checkpoint-4f-v011_33
+  - first:
+      213: 130271001872219776
+    second: gold-checkpoint-4f-v011_34
+  - first:
+      213: 909474181081793806
+    second: gold-checkpoint-4f-v011_35
+  - first:
+      213: -2302615924269333525
+    second: gold-checkpoint-4f-v011_36
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: GoldCheckpoint_00
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 42ca1c9c574b647948a10c4b3732b1ba
+      internalID: 1705694950
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoldCheckpoint_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e3d164f28f0c84f1db459bc4f4422707
+      internalID: 855055984
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoldCheckpoint_02
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 991d34f7804b64f398436359a4b156db
+      internalID: -1340675286
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoldCheckpoint_03
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1aba8f1890aaa4fae8c7cf83f6aac264
+      internalID: -1294709635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: ef533b45d0023451ba43386e452f1a37
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      GoldCheckpoint_00: 1705694950
+      GoldCheckpoint_01: 855055984
+      GoldCheckpoint_02: -1340675286
+      GoldCheckpoint_03: -1294709635
+      gold-checkpoint-4f-v011_0: -3867087702267051073
+      gold-checkpoint-4f-v011_1: 4211163892515448653
+      gold-checkpoint-4f-v011_10: -3993960107507575598
+      gold-checkpoint-4f-v011_11: 1763753300523768024
+      gold-checkpoint-4f-v011_12: -6018600821448014022
+      gold-checkpoint-4f-v011_13: 1774648908955559146
+      gold-checkpoint-4f-v011_14: -5436101292792446563
+      gold-checkpoint-4f-v011_15: 6266382397188517654
+      gold-checkpoint-4f-v011_16: 8328782838812786434
+      gold-checkpoint-4f-v011_17: 2108139326856557375
+      gold-checkpoint-4f-v011_18: -8680040894800312684
+      gold-checkpoint-4f-v011_19: -2261475113970815859
+      gold-checkpoint-4f-v011_2: 607870163709640764
+      gold-checkpoint-4f-v011_20: -6851999286715454420
+      gold-checkpoint-4f-v011_21: -951246193682916726
+      gold-checkpoint-4f-v011_22: -8841056889503435382
+      gold-checkpoint-4f-v011_23: 6892168522406905275
+      gold-checkpoint-4f-v011_24: -3619653540215500776
+      gold-checkpoint-4f-v011_25: -8325160454306097468
+      gold-checkpoint-4f-v011_26: 5999946175620205616
+      gold-checkpoint-4f-v011_27: 365837278506888950
+      gold-checkpoint-4f-v011_28: 3865643522465344997
+      gold-checkpoint-4f-v011_29: 58633587523811152
+      gold-checkpoint-4f-v011_3: 6147691906535705853
+      gold-checkpoint-4f-v011_30: 5885897786683863763
+      gold-checkpoint-4f-v011_31: -779104957878873676
+      gold-checkpoint-4f-v011_32: 8471247881700972498
+      gold-checkpoint-4f-v011_33: -4720909027665320016
+      gold-checkpoint-4f-v011_34: 130271001872219776
+      gold-checkpoint-4f-v011_35: 909474181081793806
+      gold-checkpoint-4f-v011_36: -2302615924269333525
+      gold-checkpoint-4f-v011_4: -4958401556313909861
+      gold-checkpoint-4f-v011_5: 2574924889266045207
+      gold-checkpoint-4f-v011_6: -2480943346940544016
+      gold-checkpoint-4f-v011_7: -6392308253348536533
+      gold-checkpoint-4f-v011_8: 3194412282980618709
+      gold-checkpoint-4f-v011_9: 4344230839556282303
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

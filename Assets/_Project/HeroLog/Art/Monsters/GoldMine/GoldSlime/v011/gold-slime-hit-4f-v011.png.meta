@@ -1,0 +1,299 @@
+fileFormatVersion: 2
+guid: b237fed7748974b57aff02bf2ce662c3
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 250302650497950381
+    second: gold-slime-hit-4f-v011_0
+  - first:
+      213: 8934706151970381297
+    second: gold-slime-hit-4f-v011_1
+  - first:
+      213: -6354768475053057147
+    second: gold-slime-hit-4f-v011_2
+  - first:
+      213: 7687246615918819223
+    second: gold-slime-hit-4f-v011_3
+  - first:
+      213: -9015796082936357634
+    second: gold-slime-hit-4f-v011_4
+  - first:
+      213: 2282095535814157448
+    second: gold-slime-hit-4f-v011_5
+  - first:
+      213: 4380405168872071492
+    second: gold-slime-hit-4f-v011_6
+  - first:
+      213: 7576513074500201023
+    second: gold-slime-hit-4f-v011_7
+  - first:
+      213: -2333753883447660675
+    second: gold-slime-hit-4f-v011_8
+  - first:
+      213: 5098041135333572235
+    second: gold-slime-hit-4f-v011_9
+  - first:
+      213: -5245734426069336061
+    second: gold-slime-hit-4f-v011_10
+  - first:
+      213: -3383268430282751743
+    second: gold-slime-hit-4f-v011_11
+  - first:
+      213: 1512335211860001242
+    second: gold-slime-hit-4f-v011_12
+  - first:
+      213: -6685529252221628598
+    second: gold-slime-hit-4f-v011_13
+  - first:
+      213: 9129794837621670956
+    second: gold-slime-hit-4f-v011_14
+  - first:
+      213: -7852573198917992280
+    second: gold-slime-hit-4f-v011_15
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: GoldSlimeHit_00
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 585eadd4840c242c6a752b5a09c6ce60
+      internalID: -1126426841
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoldSlimeHit_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e4886b960214348d2a07bd70ecb86d9d
+      internalID: -1751604350
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoldSlimeHit_02
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be0fb3d7917eb48da98d8d4440e5c3d7
+      internalID: 1309850128
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoldSlimeHit_03
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.08}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0a5969e706112431fa02f5d1a9e6fa01
+      internalID: -1440866503
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 83de12aa0e33a4a6ea5fc0f969816e4f
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      GoldSlimeHit_00: -1126426841
+      GoldSlimeHit_01: -1751604350
+      GoldSlimeHit_02: 1309850128
+      GoldSlimeHit_03: -1440866503
+      gold-slime-hit-4f-v011_0: 250302650497950381
+      gold-slime-hit-4f-v011_1: 8934706151970381297
+      gold-slime-hit-4f-v011_10: -5245734426069336061
+      gold-slime-hit-4f-v011_11: -3383268430282751743
+      gold-slime-hit-4f-v011_12: 1512335211860001242
+      gold-slime-hit-4f-v011_13: -6685529252221628598
+      gold-slime-hit-4f-v011_14: 9129794837621670956
+      gold-slime-hit-4f-v011_15: -7852573198917992280
+      gold-slime-hit-4f-v011_2: -6354768475053057147
+      gold-slime-hit-4f-v011_3: 7687246615918819223
+      gold-slime-hit-4f-v011_4: -9015796082936357634
+      gold-slime-hit-4f-v011_5: 2282095535814157448
+      gold-slime-hit-4f-v011_6: 4380405168872071492
+      gold-slime-hit-4f-v011_7: 7576513074500201023
+      gold-slime-hit-4f-v011_8: -2333753883447660675
+      gold-slime-hit-4f-v011_9: 5098041135333572235
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
