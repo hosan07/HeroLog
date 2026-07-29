@@ -304,9 +304,26 @@ namespace HeroLog.Prototype
         private readonly Button[] dungeonSkillButtons = new Button[4];
         private readonly TMP_Text[] dungeonSkillTexts = new TMP_Text[4];
         private readonly Button[] growthSkillButtons = new Button[3];
+        private readonly SkillCardView[] battleSkillCardViews =
+            new SkillCardView[4];
+        private readonly SkillCardView[] dungeonSkillCardViews =
+            new SkillCardView[4];
+        private readonly GrowthSkillCardView[] growthSkillCardViews =
+            new GrowthSkillCardView[3];
+        private RectTransform battleSkillSection;
         private RectTransform skillInfoOverlay;
-        private TMP_Text skillInfoTitleText;
-        private TMP_Text skillInfoDescriptionText;
+        private RectTransform skillInfoCard;
+        private Image skillInfoIcon;
+        private TMP_Text skillInfoPartyText;
+        private TMP_Text skillInfoHeroText;
+        private TMP_Text skillInfoLabelText;
+        private TMP_Text skillInfoRoleText;
+        private TMP_Text skillInfoNameText;
+        private TMP_Text skillInfoEffectText;
+        private TMP_Text skillInfoTargetText;
+        private TMP_Text skillInfoCooldownText;
+        private TMP_Text skillInfoStateText;
+        private TMP_Text skillInfoBlockedText;
         private Button skillManageButton;
         private TMP_Text skillManageButtonText;
         private RectTransform growthSkillRoot;
@@ -315,6 +332,13 @@ namespace HeroLog.Prototype
         private TMP_Text growthSkillEquippedText;
         private TMP_Text growthSkillCompareText;
         private TMP_Text growthSkillStatusText;
+        private Image growthEquippedSkillIcon;
+        private TMP_Text growthEquippedSkillRoleText;
+        private TMP_Text growthEquippedSkillNameText;
+        private TMP_Text growthEquippedSkillEffectText;
+        private RectTransform growthSkillComparePanel;
+        private Button growthSkillEquipButton;
+        private string selectedGrowthSkillId = string.Empty;
         private bool isGrowthSkillSubtab;
         private AdventurerClass selectedSkillInfoClass;
         private SkillBattleContext selectedSkillInfoContext;
@@ -1530,6 +1554,10 @@ namespace HeroLog.Prototype
                 return;
             }
 
+            SkillCardView[] views =
+                ReferenceEquals(buttons, battleSkillButtons)
+                    ? battleSkillCardViews
+                    : dungeonSkillCardViews;
             SkillBarSlotSnapshot[] slots = skillLoadouts.GetSkillBar(
                 party,
                 hero => survival != null && survival.IsAlive(hero));
@@ -1539,47 +1567,93 @@ namespace HeroLog.Prototype
             {
                 SkillBarSlotSnapshot slot = slots[index];
                 Button button = buttons[index];
-                TMP_Text label = labels[index];
-                if (button == null || label == null)
+                SkillCardView view = views[index];
+                if (button == null || view == null)
                 {
                     continue;
                 }
 
-                string className =
-                    GetClassDisplayName(slot.AdventurerClass);
-                if (!slot.IsJoined || slot.Skill == null)
-                {
-                    label.text = $"잠금\n{className}\n합류 전";
-                    button.targetGraphic.color =
-                        new Color32(226, 229, 222, 255);
-                    continue;
-                }
+                ApplySkillCardVisual(view, slot);
+            }
+        }
 
-                label.text = slot.State switch
-                {
-                    SkillSlotVisualState.Ready =>
-                        $"{slot.Skill.koreanName}\nLv.{slot.SkillLevel}",
-                    SkillSlotVisualState.Cooldown =>
-                        $"{slot.Skill.koreanName}\n" +
-                        $"{Mathf.CeilToInt(slot.CooldownRemaining)}",
-                    SkillSlotVisualState.Incapacitated =>
-                        $"{slot.Skill.koreanName}\n전투불능",
-                    _ => $"{slot.Skill.koreanName}\n잠김"
-                };
-                button.targetGraphic.color = slot.State switch
-                {
-                    SkillSlotVisualState.Ready =>
-                        new Color32(174, 233, 186, 255),
-                    SkillSlotVisualState.Cooldown =>
-                        new Color32(72, 86, 96, 235),
-                    SkillSlotVisualState.Incapacitated =>
-                        HeroLogUiTheme.Disabled,
-                    _ => HeroLogUiTheme.SurfaceSubtle
-                };
-                label.color =
-                    slot.State == SkillSlotVisualState.Cooldown
-                        ? Color.white
-                        : Navy;
+        private void ApplySkillCardVisual(
+            SkillCardView view,
+            SkillBarSlotSnapshot slot)
+        {
+            string className =
+                GetClassDisplayName(slot.AdventurerClass);
+            view.PartyNumberText.text =
+                slot.PartySlot.ToString();
+            view.CooldownMask.gameObject.SetActive(false);
+            view.CooldownText.gameObject.SetActive(false);
+            view.IncapacitatedText.transform.parent.gameObject.SetActive(
+                false);
+            view.Icon.color = Navy;
+            view.NameText.color = Navy;
+            view.StateText.color = HeroLogUiTheme.Secondary;
+            view.CardImage.color = SkillUiTokens.Card;
+            view.IconTile.color = SkillUiTokens.IconTile;
+            if (!slot.IsJoined || slot.Skill == null)
+            {
+                view.Icon.sprite =
+                    SkillUiVisualFactory.GetFallbackIcon("locked");
+                view.Icon.color = SkillUiTokens.Locked;
+                view.NameText.text = className;
+                view.StateText.text = "합류 전";
+                view.CardImage.color = SkillUiTokens.CardMuted;
+                view.IconTile.color =
+                    new Color32(217, 216, 211, 255);
+                view.Border.effectColor =
+                    new Color32(176, 179, 176, 255);
+                return;
+            }
+
+            view.Icon.sprite =
+                SkillUiVisualFactory.LoadSkillIcon(
+                    slot.Skill.iconResourceId);
+            view.NameText.text = slot.Skill.koreanName;
+            view.StateText.text = className;
+            view.Border.effectColor = slot.State switch
+            {
+                SkillSlotVisualState.Ready => SkillUiTokens.Ready,
+                SkillSlotVisualState.Cooldown =>
+                    SkillUiTokens.Outline,
+                SkillSlotVisualState.Incapacitated =>
+                    SkillUiTokens.Locked,
+                _ => SkillUiTokens.Locked
+            };
+
+            if (slot.State == SkillSlotVisualState.Cooldown)
+            {
+                view.CardImage.color =
+                    new Color32(66, 96, 91, 255);
+                view.IconTile.color =
+                    new Color32(73, 108, 101, 255);
+                view.Icon.color = new Color32(220, 225, 219, 255);
+                view.NameText.color = Color.white;
+                view.StateText.color =
+                    new Color32(225, 233, 228, 255);
+                view.CooldownMask.gameObject.SetActive(true);
+                view.CooldownMask.fillAmount = Mathf.Clamp01(
+                    slot.CooldownRemaining /
+                    Mathf.Max(0.01f, slot.Skill.cooldownSeconds));
+                view.CooldownText.gameObject.SetActive(true);
+                view.CooldownText.text =
+                    slot.CooldownRemaining.ToString("0.0");
+            }
+
+            if (slot.State ==
+                SkillSlotVisualState.Incapacitated)
+            {
+                view.CardImage.color = SkillUiTokens.CardMuted;
+                view.IconTile.color =
+                    new Color32(205, 206, 202, 255);
+                view.Icon.color = SkillUiTokens.Locked;
+                view.StateText.text = "전투불능";
+                view.IncapacitatedText.transform.parent.gameObject
+                    .SetActive(true);
+                view.IncapacitatedText.text = "전투불능";
             }
         }
 
@@ -1955,7 +2029,7 @@ namespace HeroLog.Prototype
                 "Battlefield",
                 safeArea,
                 new Color32(245, 251, 224, 92),
-                new Vector2(0.04f, 0.15f),
+                new Vector2(0.04f, 0.285f),
                 new Vector2(0.96f, 0.82f),
                 Vector2.zero,
                 Vector2.zero);
@@ -3061,6 +3135,7 @@ namespace HeroLog.Prototype
             }
 
             battlefieldRoot.gameObject.SetActive(false);
+            battleSkillSection?.gameObject.SetActive(false);
             growthPanel.gameObject.SetActive(false);
             dungeonPanel.gameObject.SetActive(false);
             equipmentPanel.gameObject.SetActive(true);
@@ -3990,8 +4065,8 @@ namespace HeroLog.Prototype
                 "DungeonPartyCard",
                 dungeonBattlePanel,
                 Color.white,
-                new Vector2(0.07f, 0.27f),
-                new Vector2(0.93f, 0.43f),
+                new Vector2(0.07f, 0.35f),
+                new Vector2(0.93f, 0.44f),
                 Vector2.zero,
                 Vector2.zero);
             dungeonBattlePartyText = CreateText(
@@ -4014,8 +4089,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.SubtitleSize,
                 Navy,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.08f, 0.14f),
-                new Vector2(0.92f, 0.26f),
+                new Vector2(0.08f, 0.30f),
+                new Vector2(0.92f, 0.35f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -4050,53 +4125,102 @@ namespace HeroLog.Prototype
 
         private void BuildSkillInterfaces(RectTransform safeArea)
         {
+            battleSkillSection = CreateImage(
+                "BattleSkillSection",
+                safeArea,
+                SkillUiTokens.Card,
+                new Vector2(0.04f, 0.145f),
+                new Vector2(0.96f, 0.278f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                battleSkillSection,
+                SkillUiTokens.Card,
+                new Color32(38, 54, 67, 35),
+                addShadow: true);
+            CreateText(
+                "BattleSkillHeader",
+                battleSkillSection,
+                "모험가 전투 스킬",
+                HeroLogUiTheme.LabelSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.035f, 0.73f),
+                new Vector2(0.64f, 0.98f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            CreateText(
+                "BattleSkillAuto",
+                battleSkillSection,
+                "자동 발동",
+                HeroLogUiTheme.MicroSize,
+                SkillUiTokens.Ready,
+                TextAnchor.MiddleRight,
+                new Vector2(0.65f, 0.73f),
+                new Vector2(0.965f, 0.98f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
             for (int index = 0; index < battleSkillButtons.Length; index++)
             {
                 int slotIndex = index;
-                float left = 0.02f + index * 0.245f;
-                battleSkillButtons[index] = CreateButton(
+                float left = 0.018f + index * 0.247f;
+                SkillCardView card = CreateSkillCardView(
                     $"BattleSkill{index + 1}",
-                    battlefieldRoot,
-                    "합류 전",
-                    HeroLogUiTheme.SurfaceSubtle,
-                    Navy,
-                    new Vector2(left, 0.58f),
-                    new Vector2(left + 0.225f, 0.68f),
-                    Vector2.zero,
-                    Vector2.zero);
-                battleSkillTexts[index] = battleSkillButtons[index]
-                    .GetComponentInChildren<TMP_Text>();
-                battleSkillButtons[index].onClick.AddListener(
+                    battleSkillSection,
+                    new Vector2(left, 0.04f),
+                    new Vector2(left + 0.229f, 0.72f),
+                    compact: false);
+                battleSkillCardViews[index] = card;
+                battleSkillButtons[index] = card.Button;
+                battleSkillTexts[index] = card.NameText;
+                card.Button.onClick.AddListener(
                     () => OpenSkillInfo(
                         slotIndex,
                         SkillBattleContext.MainWave));
             }
 
             RectTransform dungeonSkillBar = CreateImage(
-                "DungeonSkillBar",
+                "DungeonSkillSection",
                 dungeonBattlePanel,
-                new Color(0f, 0f, 0f, 0f),
-                new Vector2(0.08f, 0.28f),
-                new Vector2(0.92f, 0.36f),
+                SkillUiTokens.Card,
+                new Vector2(0.07f, 0.145f),
+                new Vector2(0.93f, 0.30f),
                 Vector2.zero,
                 Vector2.zero);
+            StyleRoundedPanel(
+                dungeonSkillBar,
+                SkillUiTokens.Card,
+                new Color32(38, 54, 67, 35),
+                addShadow: false);
+            CreateText(
+                "DungeonSkillHeader",
+                dungeonSkillBar,
+                "모험가 전투 스킬",
+                HeroLogUiTheme.MicroSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.03f, 0.77f),
+                new Vector2(0.7f, 0.98f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
             for (int index = 0; index < dungeonSkillButtons.Length; index++)
             {
                 int slotIndex = index;
-                float left = index * 0.25f;
-                dungeonSkillButtons[index] = CreateButton(
+                float left = 0.012f + index * 0.248f;
+                SkillCardView card = CreateSkillCardView(
                     $"DungeonSkill{index + 1}",
                     dungeonSkillBar,
-                    "합류 전",
-                    HeroLogUiTheme.SurfaceSubtle,
-                    Navy,
-                    new Vector2(left + 0.01f, 0f),
-                    new Vector2(left + 0.24f, 1f),
-                    Vector2.zero,
-                    Vector2.zero);
-                dungeonSkillTexts[index] = dungeonSkillButtons[index]
-                    .GetComponentInChildren<TMP_Text>();
-                dungeonSkillButtons[index].onClick.AddListener(
+                    new Vector2(left, 0.04f),
+                    new Vector2(left + 0.232f, 0.75f),
+                    compact: true);
+                dungeonSkillCardViews[index] = card;
+                dungeonSkillButtons[index] = card.Button;
+                dungeonSkillTexts[index] = card.NameText;
+                card.Button.onClick.AddListener(
                     () => OpenSkillInfo(
                         slotIndex,
                         SkillBattleContext.EquipmentDungeon));
@@ -4105,68 +4229,192 @@ namespace HeroLog.Prototype
             skillInfoOverlay = CreateImage(
                 "SkillInfoOverlay",
                 safeArea,
-                new Color32(18, 35, 48, 238),
-                new Vector2(0.04f, 0.15f),
-                new Vector2(0.96f, 0.82f),
+                new Color32(18, 35, 48, 188),
+                Vector2.zero,
+                Vector2.one,
                 Vector2.zero,
                 Vector2.zero);
             skillInfoOverlay.GetComponent<Image>().raycastTarget = true;
-            RectTransform card = CreateImage(
+            skillInfoCard = CreateImage(
                 "SkillInfoCard",
                 skillInfoOverlay,
                 Cream,
-                new Vector2(0.07f, 0.19f),
-                new Vector2(0.93f, 0.81f),
+                new Vector2(0.04f, 0.055f),
+                new Vector2(0.96f, 0.63f),
                 Vector2.zero,
                 Vector2.zero);
-            skillInfoTitleText = CreateText(
-                "SkillInfoTitle",
-                card,
-                "파티 1번\n모험가 · 직업\n장착 전투 스킬",
-                HeroLogUiTheme.TitleSize,
-                Navy,
-                TextAnchor.UpperLeft,
-                new Vector2(0.07f, 0.64f),
-                new Vector2(0.93f, 0.92f),
+            StyleRoundedPanel(
+                skillInfoCard,
+                Cream,
+                SkillUiTokens.Outline,
+                addShadow: true);
+
+            skillInfoPartyText = CreateText(
+                "SkillInfoParty",
+                skillInfoCard,
+                "파티 1번",
+                HeroLogUiTheme.MicroSize,
+                Gold,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.055f, 0.87f),
+                new Vector2(0.42f, 0.97f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
-            skillInfoDescriptionText = CreateText(
-                "SkillInfoDescription",
-                card,
-                string.Empty,
-                HeroLogUiTheme.BodySize,
+            skillInfoHeroText = CreateText(
+                "SkillInfoHero",
+                skillInfoCard,
+                "불씨 · 전사",
+                HeroLogUiTheme.SubtitleSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.055f, 0.76f),
+                new Vector2(0.78f, 0.88f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            skillInfoLabelText = CreateText(
+                "SkillInfoLabel",
+                skillInfoCard,
+                "장착 전투 스킬",
+                HeroLogUiTheme.MicroSize,
                 HeroLogUiTheme.Secondary,
-                TextAnchor.UpperLeft,
-                new Vector2(0.07f, 0.27f),
-                new Vector2(0.93f, 0.63f),
+                TextAnchor.MiddleRight,
+                new Vector2(0.58f, 0.87f),
+                new Vector2(0.945f, 0.97f),
                 Vector2.zero,
                 Vector2.zero,
-                FontStyle.Normal);
+                FontStyle.Bold);
+            RectTransform iconTile = CreateImage(
+                "SkillInfoIconTile",
+                skillInfoCard,
+                SkillUiTokens.IconTile,
+                new Vector2(0.055f, 0.58f),
+                new Vector2(0.23f, 0.76f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                iconTile,
+                SkillUiTokens.IconTile,
+                SkillUiTokens.Outline,
+                addShadow: false);
+            RectTransform icon = CreateImage(
+                "SkillInfoIcon",
+                iconTile,
+                Color.white,
+                new Vector2(0.12f, 0.12f),
+                new Vector2(0.88f, 0.88f),
+                Vector2.zero,
+                Vector2.zero);
+            skillInfoIcon = icon.GetComponent<Image>();
+            skillInfoIcon.preserveAspect = true;
+            skillInfoRoleText = CreateText(
+                "SkillInfoRole",
+                skillInfoCard,
+                "일반 전투",
+                HeroLogUiTheme.MicroSize,
+                SkillUiTokens.Ready,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.27f, 0.67f),
+                new Vector2(0.93f, 0.76f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            skillInfoNameText = CreateText(
+                "SkillInfoName",
+                skillInfoCard,
+                "회전 베기 Lv.3",
+                HeroLogUiTheme.TitleSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.27f, 0.57f),
+                new Vector2(0.93f, 0.69f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            RectTransform effectBox = CreateImage(
+                "SkillEffectBox",
+                skillInfoCard,
+                new Color32(239, 234, 214, 255),
+                new Vector2(0.055f, 0.43f),
+                new Vector2(0.945f, 0.55f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                effectBox,
+                new Color32(239, 234, 214, 255),
+                new Color32(0, 0, 0, 0),
+                addShadow: false);
+            skillInfoEffectText = CreateText(
+                "SkillInfoEffect",
+                effectBox,
+                string.Empty,
+                HeroLogUiTheme.LabelSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                Vector2.zero,
+                Vector2.one,
+                new Vector2(10f, 3f),
+                new Vector2(-10f, -3f),
+                FontStyle.Bold);
+            skillInfoTargetText = CreateInfoRow(
+                "SkillInfoTarget",
+                skillInfoCard,
+                "대상/조건",
+                new Vector2(0.055f, 0.34f),
+                new Vector2(0.945f, 0.42f));
+            skillInfoCooldownText = CreateInfoRow(
+                "SkillInfoCooldown",
+                skillInfoCard,
+                "재사용 대기시간",
+                new Vector2(0.055f, 0.26f),
+                new Vector2(0.945f, 0.34f));
+            skillInfoStateText = CreateInfoRow(
+                "SkillInfoState",
+                skillInfoCard,
+                "현재 상태",
+                new Vector2(0.055f, 0.18f),
+                new Vector2(0.945f, 0.26f));
+            skillInfoBlockedText = CreateText(
+                "SkillInfoBlocked",
+                skillInfoCard,
+                string.Empty,
+                HeroLogUiTheme.MicroSize,
+                Coral,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.055f, 0.12f),
+                new Vector2(0.945f, 0.18f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
             skillManageButton = CreateButton(
                 "SkillManage",
-                card,
+                skillInfoCard,
                 "스킬 관리",
                 Gold,
                 Navy,
-                new Vector2(0.07f, 0.09f),
-                new Vector2(0.62f, 0.23f),
+                new Vector2(0.52f, 0.02f),
+                new Vector2(0.945f, 0.115f),
                 Vector2.zero,
                 Vector2.zero);
+            StyleRoundedButton(skillManageButton, Gold);
             skillManageButtonText =
                 skillManageButton.GetComponentInChildren<TMP_Text>();
             skillManageButton.onClick.AddListener(
                 OpenSelectedSkillManagement);
             Button close = CreateButton(
                 "SkillInfoClose",
-                card,
+                skillInfoCard,
                 "닫기",
                 HeroLogUiTheme.SurfaceSubtle,
                 Navy,
-                new Vector2(0.66f, 0.09f),
-                new Vector2(0.93f, 0.23f),
+                new Vector2(0.055f, 0.02f),
+                new Vector2(0.48f, 0.115f),
                 Vector2.zero,
                 Vector2.zero);
+            StyleRoundedButton(
+                close,
+                HeroLogUiTheme.SurfaceSubtle);
             close.onClick.AddListener(
                 () => skillInfoOverlay.gameObject.SetActive(false));
             skillInfoOverlay.gameObject.SetActive(false);
@@ -4197,14 +4445,26 @@ namespace HeroLog.Prototype
                     : context;
             string className =
                 GetClassDisplayName(slot.AdventurerClass);
+            string heroName =
+                GetHeroDisplayName(slot.AdventurerClass);
+            skillInfoPartyText.text =
+                $"파티 {slot.PartySlot}번";
+            skillInfoHeroText.text =
+                $"{heroName} · {className}";
+            skillInfoLabelText.text = "장착 전투 스킬";
+            skillInfoBlockedText.text = string.Empty;
             if (!slot.IsJoined || slot.Skill == null)
             {
-                skillInfoTitleText.text =
-                    $"파티 {slot.PartySlot}번\n" +
-                    $"{className} · 미합류\n장착 전투 스킬";
-                skillInfoDescriptionText.text =
-                    "잠금 아이콘  ·  합류 전\n" +
+                skillInfoIcon.sprite =
+                    SkillUiVisualFactory.GetFallbackIcon("locked");
+                skillInfoIcon.color = SkillUiTokens.Locked;
+                skillInfoRoleText.text = "합류 전";
+                skillInfoNameText.text = $"{className} 미합류";
+                skillInfoEffectText.text =
                     "모험가가 합류하면 대표 전투 스킬을 장착할 수 있습니다.";
+                skillInfoTargetText.text = "대상/조건                      합류 필요";
+                skillInfoCooldownText.text = "재사용 대기시간               -";
+                skillInfoStateText.text = "현재 상태                      모험가 미합류";
                 skillManageButton.interactable = false;
                 skillManageButton.targetGraphic.color =
                     HeroLogUiTheme.Disabled;
@@ -4220,15 +4480,27 @@ namespace HeroLog.Prototype
                     SkillSlotVisualState.Incapacitated => "전투불능",
                     _ => "잠김"
                 };
-                skillInfoTitleText.text =
-                    $"파티 {slot.PartySlot}번\n" +
-                    $"{className} · {className}\n장착 전투 스킬";
-                skillInfoDescriptionText.text =
-                    $"{slot.Skill.koreanName} · Lv.{slot.SkillLevel}\n" +
-                    $"{slot.Skill.effectDescription}\n" +
-                    $"대상/조건: {slot.Skill.targetDescription}\n" +
-                    $"쿨타임: {slot.Skill.cooldownSeconds:0.#}초\n" +
-                    $"현재 상태: {state}";
+                skillInfoIcon.sprite =
+                    SkillUiVisualFactory.LoadSkillIcon(
+                        slot.Skill.iconResourceId);
+                skillInfoIcon.color = slot.State ==
+                    SkillSlotVisualState.Incapacitated
+                        ? SkillUiTokens.Locked
+                        : Navy;
+                skillInfoRoleText.text = slot.Skill.role;
+                skillInfoNameText.text =
+                    $"{slot.Skill.koreanName} " +
+                    $"<size=11>Lv.{slot.SkillLevel}</size>";
+                skillInfoEffectText.text =
+                    slot.Skill.effectDescription;
+                skillInfoTargetText.text =
+                    $"대상/조건                      " +
+                    $"{slot.Skill.targetDescription}";
+                skillInfoCooldownText.text =
+                    $"재사용 대기시간               " +
+                    $"{slot.Skill.cooldownSeconds:0.#}초";
+                skillInfoStateText.text =
+                    $"현재 상태                      {state}";
                 bool canManage =
                     selectedSkillInfoContext ==
                     SkillBattleContext.MainWave;
@@ -4240,8 +4512,8 @@ namespace HeroLog.Prototype
                     : "현재 전투가 끝난 후 변경";
                 if (!canManage)
                 {
-                    skillInfoDescriptionText.text +=
-                        "\n" + T(HeroLogTextKey.SkillChangeBlocked);
+                    skillInfoBlockedText.text =
+                        T(HeroLogTextKey.SkillChangeBlocked);
                 }
             }
 
@@ -4277,6 +4549,7 @@ namespace HeroLog.Prototype
             isEquipmentView = false;
             isDungeonView = true;
             battlefieldRoot.gameObject.SetActive(false);
+            battleSkillSection?.gameObject.SetActive(false);
             growthPanel.gameObject.SetActive(false);
             equipmentPanel.gameObject.SetActive(false);
             dungeonPanel.gameObject.SetActive(true);
@@ -4361,6 +4634,7 @@ namespace HeroLog.Prototype
             dungeonBattleRetryButton.gameObject.SetActive(false);
             dungeonPanel.gameObject.SetActive(false);
             dungeonBattlePanel.gameObject.SetActive(true);
+            battleSkillSection?.gameObject.SetActive(false);
             dungeonBattlePanel.SetAsLastSibling();
             RefreshNavigation();
             RefreshDungeonBattleInterface();
@@ -4932,6 +5206,7 @@ namespace HeroLog.Prototype
             dungeonBattleReturnButton.gameObject.SetActive(false);
             dungeonBattleRetryButton.gameObject.SetActive(false);
             battlefieldRoot.gameObject.SetActive(false);
+            battleSkillSection?.gameObject.SetActive(false);
             growthPanel.gameObject.SetActive(false);
             equipmentPanel.gameObject.SetActive(false);
             dungeonPanel.gameObject.SetActive(false);
@@ -5051,6 +5326,10 @@ namespace HeroLog.Prototype
             {
                 saveStatusPanel.gameObject.SetActive(false);
             }
+            if (offlinePanel != null)
+            {
+                offlinePanel.gameObject.SetActive(false);
+            }
             ShowAdventureView();
             skillLoadouts.ResetRuntime();
             RefreshSkillBar(
@@ -5061,9 +5340,71 @@ namespace HeroLog.Prototype
                 $"skillBar=main, deployed={party.GetDeployedClasses().Length}";
         }
 
+        public string ShowSkillVisualStatesPreviewForCapture()
+        {
+            ShowSkillBarPreviewForCapture();
+            AdventurerSkillSnapshot[] warriorSkills =
+                skillLoadouts.GetSkills(
+                    AdventurerClass.Warrior,
+                    party);
+            AdventurerSkillSnapshot[] archerSkills =
+                skillLoadouts.GetSkills(
+                    AdventurerClass.Archer,
+                    party);
+            if (warriorSkills.Length == 0 ||
+                archerSkills.Length == 0)
+            {
+                return "skillVisualStates=missing-config";
+            }
+
+            ApplySkillCardVisual(
+                battleSkillCardViews[0],
+                new SkillBarSlotSnapshot(
+                    1,
+                    AdventurerClass.Warrior,
+                    true,
+                    warriorSkills[0].Definition,
+                    warriorSkills[0].Level,
+                    SkillSlotVisualState.Ready,
+                    0f));
+            ApplySkillCardVisual(
+                battleSkillCardViews[1],
+                new SkillBarSlotSnapshot(
+                    2,
+                    AdventurerClass.Archer,
+                    true,
+                    archerSkills[0].Definition,
+                    archerSkills[0].Level,
+                    SkillSlotVisualState.Cooldown,
+                    2.4f));
+            ApplySkillCardVisual(
+                battleSkillCardViews[2],
+                new SkillBarSlotSnapshot(
+                    3,
+                    AdventurerClass.Warrior,
+                    true,
+                    warriorSkills[0].Definition,
+                    warriorSkills[0].Level,
+                    SkillSlotVisualState.Incapacitated,
+                    0f));
+            ApplySkillCardVisual(
+                battleSkillCardViews[3],
+                new SkillBarSlotSnapshot(
+                    4,
+                    AdventurerClass.Mage,
+                    false,
+                    null,
+                    1,
+                    SkillSlotVisualState.Locked,
+                    0f));
+            return "skillVisualStates=ready,cooldown-2.4," +
+                "incapacitated,locked";
+        }
+
         public string ShowSkillInfoPreviewForCapture()
         {
             ShowSkillBarPreviewForCapture();
+            EnsureWarriorSkillCaptureState();
             OpenSkillInfo(
                 0,
                 simulation.Stage == bossBattle.StageNumber
@@ -5084,11 +5425,43 @@ namespace HeroLog.Prototype
             }
             ShowGrowthView();
             SelectGrowthTab(false);
+            EnsureWarriorSkillCaptureState();
+            selectedGrowthClass = AdventurerClass.Warrior;
+            RefreshGrowthInterface();
             isGrowthSkillSubtab = true;
             SelectGrowthSkillSubtab(true);
+            SelectGrowthSkill(1);
             return
                 $"skillGrowth={selectedGrowthClass}," +
                 $"skills={skillLoadouts.GetSkills(selectedGrowthClass, party).Length}";
+        }
+
+        private void EnsureWarriorSkillCaptureState()
+        {
+            AdventurerPartySaveData data = party.CapturePartyState();
+            for (int index = 0;
+                 index < data.adventurers.Length;
+                 index++)
+            {
+                AdventurerProgressSaveRecord record =
+                    data.adventurers[index];
+                if (record.adventurerClass !=
+                    AdventurerClass.Warrior.ToString())
+                {
+                    continue;
+                }
+
+                record.isUnlocked = true;
+                record.isDeployed = true;
+                record.level = Mathf.Max(10, record.level);
+            }
+
+            party.RestorePartyState(data);
+            skillLoadouts.Restore(
+                skillLoadouts.Capture(),
+                party);
+            SynchronizePartySurvival();
+            RefreshInterface();
         }
 
         private void PrepareEquipmentForgePreview(
@@ -5341,6 +5714,14 @@ namespace HeroLog.Prototype
                 () => SelectGrowthClass(AdventurerClass.Archer));
             warriorGrowthButton.onClick.AddListener(
                 () => SelectGrowthClass(AdventurerClass.Warrior));
+            StyleRoundedButton(archerGrowthButton, Gold);
+            StyleRoundedButton(warriorGrowthButton, Mint);
+            StyleRoundedButton(
+                mageGrowthButton,
+                HeroLogUiTheme.SurfaceSubtle);
+            StyleRoundedButton(
+                rogueGrowthButton,
+                HeroLogUiTheme.SurfaceSubtle);
 
             growthStatsTabButton = CreateButton(
                 "GrowthStatsSubtab",
@@ -5366,6 +5747,10 @@ namespace HeroLog.Prototype
                 () => SelectGrowthSkillSubtab(false));
             growthSkillsTabButton.onClick.AddListener(
                 () => SelectGrowthSkillSubtab(true));
+            StyleRoundedButton(growthStatsTabButton, Gold);
+            StyleRoundedButton(
+                growthSkillsTabButton,
+                HeroLogUiTheme.SurfaceSubtle);
 
             RectTransform heroCard = CreateImage(
                 "GrowthHeroCard",
@@ -5375,6 +5760,11 @@ namespace HeroLog.Prototype
                 new Vector2(0.96f, 0.57f),
                 Vector2.zero,
                 Vector2.zero);
+            StyleRoundedPanel(
+                heroCard,
+                HeroLogUiTheme.Surface,
+                new Color32(37, 52, 67, 50),
+                addShadow: false);
 
             RectTransform portrait = CreateImage(
                 "GrowthPortrait",
@@ -5517,60 +5907,205 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 Vector2.zero);
             growthSkillEquippedText = CreateText(
-                "EquippedSkill",
+                "EquippedSkillHeader",
                 growthSkillRoot,
-                "장착 스킬",
-                HeroLogUiTheme.SubtitleSize,
+                "현재 장착 중인 대표 스킬",
+                HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0f, 0.82f),
+                new Vector2(0f, 0.92f),
                 new Vector2(1f, 1f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
 
+            RectTransform equippedCard = CreateImage(
+                "GrowthEquippedSkillCard",
+                growthSkillRoot,
+                SkillUiTokens.Card,
+                new Vector2(0f, 0.71f),
+                new Vector2(1f, 0.92f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                equippedCard,
+                SkillUiTokens.Card,
+                SkillUiTokens.Outline,
+                addShadow: true);
+            RectTransform equippedIconTile = CreateImage(
+                "EquippedIconTile",
+                equippedCard,
+                SkillUiTokens.IconTile,
+                new Vector2(0.025f, 0.13f),
+                new Vector2(0.205f, 0.87f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                equippedIconTile,
+                SkillUiTokens.IconTile,
+                new Color32(37, 52, 67, 80),
+                addShadow: false);
+            RectTransform equippedIcon = CreateImage(
+                "EquippedIcon",
+                equippedIconTile,
+                Color.white,
+                new Vector2(0.12f, 0.12f),
+                new Vector2(0.88f, 0.88f),
+                Vector2.zero,
+                Vector2.zero);
+            growthEquippedSkillIcon =
+                equippedIcon.GetComponent<Image>();
+            growthEquippedSkillIcon.preserveAspect = true;
+            growthEquippedSkillRoleText = CreateText(
+                "EquippedRole",
+                equippedCard,
+                "일반 전투",
+                HeroLogUiTheme.MicroSize,
+                SkillUiTokens.Ready,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.24f, 0.66f),
+                new Vector2(0.77f, 0.90f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            TMP_Text equippedBadge = CreateText(
+                "EquippedBadge",
+                equippedCard,
+                "장착 중",
+                HeroLogUiTheme.MicroSize,
+                SkillUiTokens.Ready,
+                TextAnchor.MiddleRight,
+                new Vector2(0.76f, 0.66f),
+                new Vector2(0.96f, 0.90f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            growthEquippedSkillNameText = CreateText(
+                "EquippedName",
+                equippedCard,
+                "대표 스킬 없음",
+                HeroLogUiTheme.SubtitleSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.24f, 0.34f),
+                new Vector2(0.96f, 0.70f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            growthEquippedSkillEffectText = CreateText(
+                "EquippedEffect",
+                equippedCard,
+                string.Empty,
+                HeroLogUiTheme.MicroSize,
+                HeroLogUiTheme.Secondary,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.24f, 0.08f),
+                new Vector2(0.96f, 0.38f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Normal);
+            growthEquippedSkillEffectText.enableAutoSizing = true;
+            growthEquippedSkillEffectText.fontSizeMin = 7;
+            growthEquippedSkillEffectText.fontSizeMax =
+                HeroLogUiTheme.MicroSize;
+            equippedBadge.raycastTarget = false;
+
+            CreateText(
+                "OwnedSkillHeader",
+                growthSkillRoot,
+                "보유 스킬",
+                HeroLogUiTheme.LabelSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0f, 0.64f),
+                new Vector2(0.72f, 0.71f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            CreateText(
+                "OwnedSkillHint",
+                growthSkillRoot,
+                "대표 스킬 1개를 선택",
+                HeroLogUiTheme.MicroSize,
+                HeroLogUiTheme.Secondary,
+                TextAnchor.MiddleRight,
+                new Vector2(0.60f, 0.64f),
+                new Vector2(1f, 0.71f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Normal);
+
             for (int index = 0; index < growthSkillButtons.Length; index++)
             {
                 int skillIndex = index;
-                float top = 0.80f - index * 0.20f;
-                growthSkillButtons[index] = CreateButton(
+                float top = 0.64f - index * 0.16f;
+                GrowthSkillCardView card = CreateGrowthSkillCard(
                     $"GrowthSkill{index + 1}",
                     growthSkillRoot,
-                    "스킬",
-                    HeroLogUiTheme.Surface,
-                    Navy,
-                    new Vector2(0f, top - 0.17f),
+                    new Vector2(0f, top - 0.145f),
                     new Vector2(1f, top),
-                    Vector2.zero,
-                    Vector2.zero);
+                    index);
+                growthSkillCardViews[index] = card;
+                growthSkillButtons[index] = card.Button;
                 growthSkillButtons[index].onClick.AddListener(
                     () => SelectGrowthSkill(skillIndex));
             }
 
+            growthSkillComparePanel = CreateImage(
+                "SkillComparePanel",
+                growthSkillRoot,
+                new Color32(239, 234, 214, 255),
+                new Vector2(0f, 0f),
+                new Vector2(1f, 0.15f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                growthSkillComparePanel,
+                new Color32(239, 234, 214, 255),
+                Gold,
+                addShadow: false);
             growthSkillCompareText = CreateText(
                 "SkillCompare",
-                growthSkillRoot,
+                growthSkillComparePanel,
                 string.Empty,
                 HeroLogUiTheme.LabelSize,
-                HeroLogUiTheme.Secondary,
+                Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0f, 0.04f),
-                new Vector2(0.72f, 0.20f),
+                new Vector2(0.035f, 0f),
+                new Vector2(0.69f, 1f),
                 Vector2.zero,
                 Vector2.zero,
-                FontStyle.Normal);
+                FontStyle.Bold);
+            growthSkillCompareText.enableAutoSizing = true;
+            growthSkillCompareText.fontSizeMin = 7;
+            growthSkillCompareText.fontSizeMax =
+                HeroLogUiTheme.LabelSize;
+            growthSkillEquipButton = CreateButton(
+                "EquipSelectedGrowthSkill",
+                growthSkillComparePanel,
+                "전투 스킬로 장착",
+                Gold,
+                Navy,
+                new Vector2(0.70f, 0.12f),
+                new Vector2(0.975f, 0.88f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedButton(growthSkillEquipButton, Gold);
+            growthSkillEquipButton.onClick.AddListener(
+                TryEquipSelectedGrowthSkill);
             growthSkillStatusText = CreateText(
                 "SkillStatus",
                 growthSkillRoot,
                 "장착할 스킬을 선택하세요.",
                 HeroLogUiTheme.MicroSize,
                 Navy,
-                TextAnchor.MiddleRight,
-                new Vector2(0.72f, 0.04f),
-                new Vector2(1f, 0.20f),
+                TextAnchor.MiddleCenter,
+                new Vector2(0f, 0f),
+                new Vector2(1f, 0.15f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
+            growthSkillComparePanel.gameObject.SetActive(false);
             growthSkillRoot.gameObject.SetActive(false);
         }
 
@@ -5597,6 +6132,7 @@ namespace HeroLog.Prototype
                 skillTab ? HeroLogUiTheme.SurfaceSubtle : Gold;
             growthSkillsTabButton.targetGraphic.color =
                 skillTab ? Gold : HeroLogUiTheme.SurfaceSubtle;
+            selectedGrowthSkillId = string.Empty;
             if (skillTab)
             {
                 RefreshGrowthSkillPanel();
@@ -5615,6 +6151,9 @@ namespace HeroLog.Prototype
             AdventurerSkillSnapshot selected = skills[skillIndex];
             if (!selected.IsUnlocked)
             {
+                selectedGrowthSkillId = string.Empty;
+                growthSkillComparePanel.gameObject.SetActive(false);
+                growthSkillStatusText.gameObject.SetActive(true);
                 growthSkillStatusText.text =
                     $"Lv.{selected.Definition.unlockHeroLevel}에 해금됩니다.";
                 return;
@@ -5622,29 +6161,48 @@ namespace HeroLog.Prototype
 
             if (selected.IsEquipped)
             {
+                selectedGrowthSkillId = string.Empty;
+                growthSkillComparePanel.gameObject.SetActive(false);
+                growthSkillStatusText.gameObject.SetActive(true);
                 growthSkillCompareText.text = string.Empty;
                 growthSkillStatusText.text = "현재 장착 중인 스킬입니다.";
+                RefreshGrowthSkillPanel();
                 return;
             }
 
             AdventurerSkillDefinition equipped =
                 skillLoadouts.GetEquippedSkill(selectedGrowthClass);
+            selectedGrowthSkillId = selected.Definition.skillId;
             growthSkillCompareText.text =
-                $"{equipped?.koreanName ?? "없음"} → " +
-                $"{selected.Definition.koreanName}\n" +
-                $"쿨타임 {equipped?.cooldownSeconds ?? 0:0.#}초 → " +
+                $"현재  {equipped?.koreanName ?? "없음"}  →  " +
+                $"선택  {selected.Definition.koreanName}\n" +
+                $"쿨타임  {equipped?.cooldownSeconds ?? 0:0.#}초  →  " +
                 $"{selected.Definition.cooldownSeconds:0.#}초";
+            growthSkillComparePanel.gameObject.SetActive(true);
+            growthSkillStatusText.gameObject.SetActive(false);
+            RefreshGrowthSkillPanel();
+        }
+
+        private void TryEquipSelectedGrowthSkill()
+        {
+            if (string.IsNullOrWhiteSpace(selectedGrowthSkillId))
+            {
+                return;
+            }
+
             SkillBattleContext context =
                 simulation.Stage == bossBattle.StageNumber
                     ? SkillBattleContext.Boss
                     : SkillBattleContext.MainWave;
             SkillEquipResult result = skillLoadouts.TryEquip(
                 selectedGrowthClass,
-                selected.Definition.skillId,
+                selectedGrowthSkillId,
                 context,
                 party);
             if (!result.Succeeded)
             {
+                growthSkillComparePanel.gameObject.SetActive(false);
+                growthSkillStatusText.gameObject.SetActive(true);
                 growthSkillStatusText.text =
                     result.Status == SkillEquipStatus.ContextBlocked
                         ? T(HeroLogTextKey.SkillChangeBlocked)
@@ -5652,9 +6210,14 @@ namespace HeroLog.Prototype
                 return;
             }
 
+            AdventurerSkillDefinition equipped =
+                skillLoadouts.GetEquippedSkill(selectedGrowthClass);
             growthSkillStatusText.text =
-                $"{selected.Definition.koreanName} 장착 완료";
+                $"{equipped?.koreanName ?? "스킬"} 장착 완료";
             SaveEquipmentFlowState();
+            selectedGrowthSkillId = string.Empty;
+            growthSkillComparePanel.gameObject.SetActive(false);
+            growthSkillStatusText.gameObject.SetActive(true);
             RefreshGrowthSkillPanel();
             growthSkillCompareText.text = string.Empty;
         }
@@ -5672,12 +6235,28 @@ namespace HeroLog.Prototype
             AdventurerSkillDefinition equipped =
                 skillLoadouts.GetEquippedSkill(selectedGrowthClass);
             growthSkillEquippedText.text =
-                $"장착 스킬 · {equipped?.koreanName ?? "없음"}";
+                $"{GetClassDisplayName(selectedGrowthClass)} · " +
+                "현재 장착 중인 대표 스킬";
+            growthEquippedSkillIcon.sprite =
+                SkillUiVisualFactory.LoadSkillIcon(
+                    equipped?.iconResourceId);
+            growthEquippedSkillIcon.color =
+                equipped == null ? SkillUiTokens.Locked : Navy;
+            growthEquippedSkillRoleText.text =
+                equipped?.role ?? "대표 스킬 없음";
+            growthEquippedSkillNameText.text = equipped == null
+                ? "장착된 스킬이 없습니다."
+                : $"{equipped.koreanName}  " +
+                  $"<size=9>Lv.{equipped.level}</size>";
+            growthEquippedSkillEffectText.text =
+                equipped?.effectDescription ?? string.Empty;
             for (int index = 0;
                  index < growthSkillButtons.Length;
                  index++)
             {
                 Button button = growthSkillButtons[index];
+                GrowthSkillCardView view =
+                    growthSkillCardViews[index];
                 if (index >= skills.Length)
                 {
                     button.gameObject.SetActive(false);
@@ -5686,23 +6265,35 @@ namespace HeroLog.Prototype
 
                 button.gameObject.SetActive(true);
                 AdventurerSkillSnapshot skill = skills[index];
-                TMP_Text label =
-                    button.GetComponentInChildren<TMP_Text>();
-                label.text =
-                    $"{skill.Definition.koreanName} · Lv.{skill.Level}\n" +
-                    $"{skill.Definition.role} · " +
-                    $"{skill.Definition.cooldownSeconds:0.#}초" +
-                    (skill.IsEquipped
-                        ? " · 장착 중"
-                        : skill.IsUnlocked
-                            ? " · 장착"
-                            : $" · Lv.{skill.Definition.unlockHeroLevel} 잠김");
-                button.interactable = skill.IsUnlocked;
-                button.targetGraphic.color = skill.IsEquipped
-                    ? Mint
+                view.Icon.sprite =
+                    SkillUiVisualFactory.LoadSkillIcon(
+                        skill.Definition.iconResourceId);
+                view.Icon.color =
+                    skill.IsUnlocked ? Navy : SkillUiTokens.Locked;
+                view.RoleText.text = skill.Definition.role;
+                view.NameText.text =
+                    $"{skill.Definition.koreanName} · Lv.{skill.Level}";
+                view.EffectText.text =
+                    skill.Definition.effectDescription;
+                view.StatusText.text = skill.IsEquipped
+                    ? "장착 중"
                     : skill.IsUnlocked
-                        ? HeroLogUiTheme.Surface
-                        : HeroLogUiTheme.Disabled;
+                        ? selectedGrowthSkillId ==
+                          skill.Definition.skillId
+                            ? "선택"
+                            : "장착"
+                        : $"Lv.{skill.Definition.unlockHeroLevel} 잠김";
+                view.CardImage.color = skill.IsUnlocked
+                    ? SkillUiTokens.Card
+                    : SkillUiTokens.CardMuted;
+                view.Border.effectColor = skill.IsEquipped
+                    ? SkillUiTokens.Ready
+                    : selectedGrowthSkillId ==
+                      skill.Definition.skillId
+                        ? Gold
+                        : skill.IsUnlocked
+                            ? new Color32(37, 52, 67, 70)
+                            : new Color32(160, 163, 160, 110);
             }
         }
 
@@ -6343,6 +6934,7 @@ namespace HeroLog.Prototype
             }
 
             battlefieldRoot.gameObject.SetActive(false);
+            battleSkillSection?.gameObject.SetActive(false);
             equipmentPanel.gameObject.SetActive(false);
             dungeonPanel.gameObject.SetActive(false);
             growthPanel.gameObject.SetActive(true);
@@ -6367,6 +6959,7 @@ namespace HeroLog.Prototype
             equipmentPanel.gameObject.SetActive(false);
             dungeonPanel.gameObject.SetActive(false);
             battlefieldRoot.gameObject.SetActive(true);
+            battleSkillSection?.gameObject.SetActive(true);
             RefreshInterface();
         }
 
@@ -6378,6 +6971,11 @@ namespace HeroLog.Prototype
             }
 
             selectedGrowthClass = adventurerClass;
+            selectedGrowthSkillId = string.Empty;
+            if (growthSkillComparePanel != null)
+            {
+                growthSkillComparePanel.gameObject.SetActive(false);
+            }
             growthStatusText.text =
                 F(
                     HeroLogTextKey.GrowthAppliedToSelected,
@@ -6496,6 +7094,16 @@ namespace HeroLog.Prototype
                 : isSelected
                     ? Gold
                     : HeroLogUiTheme.Surface;
+            Outline outline = button.GetComponent<Outline>();
+            if (outline != null)
+            {
+                outline.effectColor = isSelected
+                    ? SkillUiTokens.Outline
+                    : new Color32(37, 52, 67, 45);
+                outline.effectDistance = isSelected
+                    ? new Vector2(2f, -2f)
+                    : new Vector2(1f, -1f);
+            }
 
             TMP_Text label = button.GetComponentInChildren<TMP_Text>();
             label.text = snapshot.IsUnlocked
@@ -6558,6 +7166,19 @@ namespace HeroLog.Prototype
             AdventurerClass adventurerClass)
         {
             return HeroLogLocalization.ClassNickname(adventurerClass);
+        }
+
+        private static string GetHeroDisplayName(
+            AdventurerClass adventurerClass)
+        {
+            return adventurerClass switch
+            {
+                AdventurerClass.Warrior => "불씨",
+                AdventurerClass.Archer => "바람",
+                AdventurerClass.Mage => "별빛",
+                AdventurerClass.Rogue => "그림자",
+                _ => GetClassDisplayName(adventurerClass)
+            };
         }
 
         private static string GetSlotDisplayName(EquipmentSlot slot)
@@ -6967,6 +7588,385 @@ namespace HeroLog.Prototype
             return button;
         }
 
+        private void StyleRoundedPanel(
+            RectTransform root,
+            Color fill,
+            Color outlineColor,
+            bool addShadow)
+        {
+            Image image = root.GetComponent<Image>();
+            image.sprite = SkillUiVisualFactory.RoundedRectangle;
+            image.type = Image.Type.Sliced;
+            image.color = fill;
+
+            if (addShadow)
+            {
+                Shadow shadow = root.GetComponent<Shadow>() ??
+                    root.gameObject.AddComponent<Shadow>();
+                shadow.effectColor = SkillUiTokens.Shadow;
+                shadow.effectDistance = new Vector2(0f, -3f);
+                shadow.useGraphicAlpha = true;
+            }
+
+            if (outlineColor.a > 0f)
+            {
+                Outline outline = root.GetComponent<Outline>() ??
+                    root.gameObject.AddComponent<Outline>();
+                outline.effectColor = outlineColor;
+                outline.effectDistance = new Vector2(
+                    SkillUiTokens.BorderWidth,
+                    -SkillUiTokens.BorderWidth);
+                outline.useGraphicAlpha = true;
+            }
+        }
+
+        private void StyleRoundedButton(
+            Button button,
+            Color backgroundColor)
+        {
+            Image image = button.targetGraphic as Image;
+            if (image == null)
+            {
+                return;
+            }
+
+            image.sprite = SkillUiVisualFactory.RoundedRectangle;
+            image.type = Image.Type.Sliced;
+            image.color = backgroundColor;
+            Outline outline = button.GetComponent<Outline>() ??
+                button.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color32(37, 52, 67, 90);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+            outline.useGraphicAlpha = true;
+        }
+
+        private SkillCardView CreateSkillCardView(
+            string name,
+            Transform parent,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            bool compact)
+        {
+            RectTransform root = CreateImage(
+                name,
+                parent,
+                SkillUiTokens.Card,
+                anchorMin,
+                anchorMax,
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                root,
+                SkillUiTokens.Card,
+                SkillUiTokens.Outline,
+                addShadow: !compact);
+            Image cardImage = root.GetComponent<Image>();
+            cardImage.raycastTarget = true;
+            Button button = root.gameObject.AddComponent<Button>();
+            button.targetGraphic = cardImage;
+
+            RectTransform partyBadge = CreateImage(
+                "PartyNumberBadge",
+                root,
+                Navy,
+                new Vector2(0.03f, 0.70f),
+                new Vector2(0.30f, 0.98f),
+                Vector2.zero,
+                Vector2.zero);
+            Image partyBadgeImage = partyBadge.GetComponent<Image>();
+            partyBadgeImage.sprite = SkillUiVisualFactory.Circle;
+            partyBadgeImage.preserveAspect = true;
+            TMP_Text partyNumberText = CreateText(
+                "PartyNumber",
+                partyBadge,
+                "1",
+                compact ? 8 : 9,
+                Color.white,
+                TextAnchor.MiddleCenter,
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            RectTransform iconTileRoot = CreateImage(
+                "IconTile",
+                root,
+                SkillUiTokens.IconTile,
+                new Vector2(0.17f, compact ? 0.37f : 0.35f),
+                new Vector2(0.83f, 0.91f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                iconTileRoot,
+                SkillUiTokens.IconTile,
+                new Color32(37, 52, 67, 75),
+                addShadow: false);
+            Image iconTile = iconTileRoot.GetComponent<Image>();
+
+            RectTransform iconRoot = CreateImage(
+                "SkillIcon",
+                iconTileRoot,
+                Color.white,
+                new Vector2(0.13f, 0.13f),
+                new Vector2(0.87f, 0.87f),
+                Vector2.zero,
+                Vector2.zero);
+            Image icon = iconRoot.GetComponent<Image>();
+            icon.sprite =
+                SkillUiVisualFactory.GetFallbackIcon("locked");
+            icon.preserveAspect = true;
+
+            RectTransform cooldownMaskRoot = CreateImage(
+                "CooldownRadial",
+                iconTileRoot,
+                SkillUiTokens.Cooldown,
+                new Vector2(0.08f, 0.08f),
+                new Vector2(0.92f, 0.92f),
+                Vector2.zero,
+                Vector2.zero);
+            Image cooldownMask =
+                cooldownMaskRoot.GetComponent<Image>();
+            cooldownMask.sprite = SkillUiVisualFactory.Circle;
+            cooldownMask.type = Image.Type.Filled;
+            cooldownMask.fillMethod = Image.FillMethod.Radial360;
+            cooldownMask.fillOrigin = 2;
+            cooldownMask.fillClockwise = false;
+            cooldownMask.fillAmount = 0.3f;
+            cooldownMask.preserveAspect = true;
+
+            TMP_Text cooldownText = CreateText(
+                "CooldownSeconds",
+                iconTileRoot,
+                "2.4",
+                compact ? 13 : 15,
+                Color.white,
+                TextAnchor.MiddleCenter,
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            RectTransform incapableBackground = CreateImage(
+                "IncapacitatedShade",
+                iconTileRoot,
+                new Color32(34, 43, 50, 150),
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero);
+            TMP_Text incapacitatedText = CreateText(
+                "Incapacitated",
+                incapableBackground,
+                "전투불능",
+                compact ? 7 : 8,
+                Color.white,
+                TextAnchor.MiddleCenter,
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            TMP_Text nameText = CreateText(
+                "SkillName",
+                root,
+                "스킬명",
+                compact ? 7 : 8,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.02f, 0.16f),
+                new Vector2(0.98f, 0.34f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            nameText.enableAutoSizing = true;
+            nameText.fontSizeMin = 6;
+            nameText.fontSizeMax = compact ? 8 : 9;
+            TMP_Text stateText = CreateText(
+                "SkillState",
+                root,
+                "직업",
+                compact ? 6 : 7,
+                HeroLogUiTheme.Secondary,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.02f, 0.015f),
+                new Vector2(0.98f, 0.17f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            cooldownMaskRoot.gameObject.SetActive(false);
+            cooldownText.gameObject.SetActive(false);
+            incapableBackground.gameObject.SetActive(false);
+            return new SkillCardView(
+                button,
+                cardImage,
+                root.GetComponent<Outline>(),
+                iconTile,
+                icon,
+                partyNumberText,
+                nameText,
+                stateText,
+                cooldownMask,
+                cooldownText,
+                incapacitatedText);
+        }
+
+        private GrowthSkillCardView CreateGrowthSkillCard(
+            string name,
+            Transform parent,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            int index)
+        {
+            RectTransform root = CreateImage(
+                name,
+                parent,
+                SkillUiTokens.Card,
+                anchorMin,
+                anchorMax,
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                root,
+                SkillUiTokens.Card,
+                new Color32(37, 52, 67, 70),
+                addShadow: false);
+            Image cardImage = root.GetComponent<Image>();
+            cardImage.raycastTarget = true;
+            Button button = root.gameObject.AddComponent<Button>();
+            button.targetGraphic = cardImage;
+
+            RectTransform iconTile = CreateImage(
+                "IconTile",
+                root,
+                SkillUiTokens.IconTile,
+                new Vector2(0.025f, 0.13f),
+                new Vector2(0.175f, 0.87f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                iconTile,
+                SkillUiTokens.IconTile,
+                new Color32(37, 52, 67, 75),
+                addShadow: false);
+            RectTransform iconRoot = CreateImage(
+                "Icon",
+                iconTile,
+                Color.white,
+                new Vector2(0.13f, 0.13f),
+                new Vector2(0.87f, 0.87f),
+                Vector2.zero,
+                Vector2.zero);
+            Image icon = iconRoot.GetComponent<Image>();
+            icon.preserveAspect = true;
+            icon.sprite =
+                SkillUiVisualFactory.GetFallbackIcon("locked");
+
+            TMP_Text roleText = CreateText(
+                "Role",
+                root,
+                "역할",
+                HeroLogUiTheme.MicroSize,
+                SkillUiTokens.Ready,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.205f, 0.65f),
+                new Vector2(0.73f, 0.93f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            TMP_Text statusText = CreateText(
+                "Status",
+                root,
+                index == 0 ? "장착 중" : "장착",
+                HeroLogUiTheme.MicroSize,
+                index == 0 ? SkillUiTokens.Ready : Navy,
+                TextAnchor.MiddleRight,
+                new Vector2(0.72f, 0.65f),
+                new Vector2(0.965f, 0.93f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            TMP_Text nameText = CreateText(
+                "Name",
+                root,
+                "스킬 이름 · Lv.1",
+                HeroLogUiTheme.LabelSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.205f, 0.35f),
+                new Vector2(0.965f, 0.68f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            TMP_Text effectText = CreateText(
+                "Effect",
+                root,
+                "한 줄 효과 설명",
+                HeroLogUiTheme.MicroSize,
+                HeroLogUiTheme.Secondary,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.205f, 0.08f),
+                new Vector2(0.965f, 0.39f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Normal);
+            effectText.enableAutoSizing = true;
+            effectText.fontSizeMin = 7;
+            effectText.fontSizeMax = HeroLogUiTheme.MicroSize;
+            return new GrowthSkillCardView(
+                button,
+                cardImage,
+                root.GetComponent<Outline>(),
+                icon,
+                roleText,
+                nameText,
+                effectText,
+                statusText);
+        }
+
+        private TMP_Text CreateInfoRow(
+            string name,
+            Transform parent,
+            string label,
+            Vector2 anchorMin,
+            Vector2 anchorMax)
+        {
+            RectTransform row = CreateImage(
+                name + "Row",
+                parent,
+                new Color32(255, 255, 255, 0),
+                anchorMin,
+                anchorMax,
+                Vector2.zero,
+                Vector2.zero);
+            CreateImage(
+                "Divider",
+                row,
+                new Color32(37, 52, 67, 35),
+                new Vector2(0f, 0f),
+                new Vector2(1f, 0f),
+                Vector2.zero,
+                new Vector2(0f, 1f));
+            TMP_Text text = CreateText(
+                name,
+                row,
+                label,
+                HeroLogUiTheme.MicroSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                Vector2.zero,
+                Vector2.one,
+                new Vector2(4f, 0f),
+                new Vector2(-4f, 0f),
+                FontStyle.Bold);
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 8;
+            text.fontSizeMax = HeroLogUiTheme.MicroSize;
+            return text;
+        }
+
         private static TextAlignmentOptions ToTmpAlignment(
             TextAnchor alignment)
         {
@@ -7007,6 +8007,79 @@ namespace HeroLog.Prototype
             GameObject eventSystemObject = new GameObject("EventSystem");
             eventSystemObject.AddComponent<EventSystem>();
             eventSystemObject.AddComponent<InputSystemUIInputModule>();
+        }
+
+        private sealed class SkillCardView
+        {
+            public SkillCardView(
+                Button button,
+                Image cardImage,
+                Outline border,
+                Image iconTile,
+                Image icon,
+                TMP_Text partyNumberText,
+                TMP_Text nameText,
+                TMP_Text stateText,
+                Image cooldownMask,
+                TMP_Text cooldownText,
+                TMP_Text incapacitatedText)
+            {
+                Button = button;
+                CardImage = cardImage;
+                Border = border;
+                IconTile = iconTile;
+                Icon = icon;
+                PartyNumberText = partyNumberText;
+                NameText = nameText;
+                StateText = stateText;
+                CooldownMask = cooldownMask;
+                CooldownText = cooldownText;
+                IncapacitatedText = incapacitatedText;
+            }
+
+            public Button Button { get; }
+            public Image CardImage { get; }
+            public Outline Border { get; }
+            public Image IconTile { get; }
+            public Image Icon { get; }
+            public TMP_Text PartyNumberText { get; }
+            public TMP_Text NameText { get; }
+            public TMP_Text StateText { get; }
+            public Image CooldownMask { get; }
+            public TMP_Text CooldownText { get; }
+            public TMP_Text IncapacitatedText { get; }
+        }
+
+        private sealed class GrowthSkillCardView
+        {
+            public GrowthSkillCardView(
+                Button button,
+                Image cardImage,
+                Outline border,
+                Image icon,
+                TMP_Text roleText,
+                TMP_Text nameText,
+                TMP_Text effectText,
+                TMP_Text statusText)
+            {
+                Button = button;
+                CardImage = cardImage;
+                Border = border;
+                Icon = icon;
+                RoleText = roleText;
+                NameText = nameText;
+                EffectText = effectText;
+                StatusText = statusText;
+            }
+
+            public Button Button { get; }
+            public Image CardImage { get; }
+            public Outline Border { get; }
+            public Image Icon { get; }
+            public TMP_Text RoleText { get; }
+            public TMP_Text NameText { get; }
+            public TMP_Text EffectText { get; }
+            public TMP_Text StatusText { get; }
         }
 
         private sealed class MonsterVisual
