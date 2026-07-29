@@ -152,6 +152,8 @@ namespace HeroLog.Prototype
         private TMP_Text progressText;
         private TMP_Text monsterHealthText;
         private TMP_Text goldText;
+        private TMP_Text diamondText;
+        private TMP_Text partyNameText;
         private TMP_Text partyPowerText;
         private TMP_Text statusText;
         private TMP_Text targetMarker;
@@ -160,6 +162,7 @@ namespace HeroLog.Prototype
         private TMP_Text gearNavigationText;
         private TMP_Text adventureNavigationText;
         private TMP_Text dungeonNavigationText;
+        private TMP_Text shopNavigationText;
         private TMP_Text growthClassText;
         private TMP_Text growthRosterText;
         private TMP_Text growthLevelText;
@@ -272,6 +275,8 @@ namespace HeroLog.Prototype
         private Button gearNavigationButton;
         private Button adventureNavigationButton;
         private Button dungeonNavigationButton;
+        private Button shopNavigationButton;
+        private RectTransform adventureNavigationIcon;
         private Button archerGrowthButton;
         private Button warriorGrowthButton;
         private Button mageGrowthButton;
@@ -2380,16 +2385,16 @@ namespace HeroLog.Prototype
             bool isBossPresentation =
                 simulation.Stage == bossBattle.StageNumber &&
                 (bossBattle.IsActive || isBossVictoryTransition);
-            stageText.text = isEquipmentView
-                ? T(HeroLogTextKey.EquipmentEyebrow)
-                : isDungeonView
-                    ? T(HeroLogTextKey.DungeonEyebrow)
-                : isGrowthView
-                    ? T(HeroLogTextKey.GrowthEyebrow)
-                    : F(
-                        HeroLogTextKey.PartyManaging,
-                        party.UnlockedCount,
-                        GetClassDisplayName(AdventurerClass.Archer));
+            TopResourceBarSnapshot topBar =
+                new TopResourceBarSnapshot(
+                    party.GetDeployedClasses().Length,
+                    petCollection != null &&
+                    petCollection.GetEquippedPet().HasValue,
+                    party.TotalCombatPower,
+                    gold,
+                    diamonds);
+            stageText.text = topBar.PartyMeta;
+            partyNameText.text = "바람결 원정대";
             if (locationText != null)
             {
                 locationText.text = isWindDesertStage
@@ -2426,10 +2431,9 @@ namespace HeroLog.Prototype
                 bossTimerText.color =
                     displaySeconds <= 5 ? Coral : Navy;
             }
-            goldText.text = F(HeroLogTextKey.Gold, gold);
-            partyPowerText.text = F(
-                HeroLogTextKey.PartyPower,
-                party.TotalCombatPower);
+            goldText.text = topBar.GoldText;
+            diamondText.text = topBar.DiamondText;
+            partyPowerText.text = topBar.PartyPowerText;
             RefreshPartyHealthInterface();
 
             AdventurerSnapshot warrior =
@@ -3282,16 +3286,12 @@ namespace HeroLog.Prototype
             RectTransform card = CreateImage(
                 "MissionCard",
                 missionOverlay,
-                Cream,
+                HeroLogUiTokens.Paper,
                 new Vector2(0.055f, 0.055f),
                 new Vector2(0.945f, 0.94f),
                 Vector2.zero,
                 Vector2.zero);
-            StyleRoundedPanel(
-                card,
-                Cream,
-                Navy,
-                addShadow: true);
+            StylePaperCard(card, important: true);
 
             CreateText(
                 "MissionEyebrow",
@@ -3362,10 +3362,12 @@ namespace HeroLog.Prototype
                 new Vector2(0.94f, 0.8f),
                 new Vector2(3f, 0f),
                 Vector2.zero);
-            StyleRoundedButton(missionDailyTabButton, Cream);
-            StyleRoundedButton(
+            StyleSegmentedTab(
+                missionDailyTabButton,
+                selected: true);
+            StyleSegmentedTab(
                 missionAchievementTabButton,
-                HeroLogUiTheme.SurfaceSubtle);
+                selected: false);
             missionDailyTabButton.onClick.AddListener(
                 () => SelectMissionTab(false));
             missionAchievementTabButton.onClick.AddListener(
@@ -3613,7 +3615,7 @@ namespace HeroLog.Prototype
                 new Vector2(0.98f, 0.11f),
                 Vector2.zero,
                 Vector2.zero);
-            StyleRoundedButton(missionClaimAllButton, Gold);
+            StylePrimaryButton(missionClaimAllButton);
             missionClaimAllButton.onClick.AddListener(
                 TryClaimAllDailyMissions);
             missionStatusText = CreateText(
@@ -4087,14 +4089,12 @@ namespace HeroLog.Prototype
                 !isMissionAchievementTab);
             missionAchievementRoot.gameObject.SetActive(
                 isMissionAchievementTab);
-            missionDailyTabButton.targetGraphic.color =
-                isMissionAchievementTab
-                    ? HeroLogUiTheme.SurfaceSubtle
-                    : Cream;
-            missionAchievementTabButton.targetGraphic.color =
-                isMissionAchievementTab
-                    ? Cream
-                    : HeroLogUiTheme.SurfaceSubtle;
+            StyleSegmentedTab(
+                missionDailyTabButton,
+                selected: !isMissionAchievementTab);
+            StyleSegmentedTab(
+                missionAchievementTabButton,
+                selected: isMissionAchievementTab);
 
             if (!unlocked)
             {
@@ -4580,65 +4580,132 @@ namespace HeroLog.Prototype
         private void BuildHeader(RectTransform safeArea)
         {
             RectTransform header = CreateImage(
-                "Header",
+                "TopResourceBar",
                 safeArea,
-                Cream,
+                HeroLogUiTokens.Paper,
                 new Vector2(0f, 1f),
                 Vector2.one,
                 new Vector2(0f, -AppSafeAreaScaffold.TopBarHeight),
                 Vector2.zero);
-
-            CreateText(
-                "Title",
+            CreateImage(
+                "BottomLine",
                 header,
-                T(HeroLogTextKey.AppTitle),
-                HeroLogUiTheme.TitleSize,
-                Navy,
-                TextAnchor.MiddleLeft,
+                HeroLogUiTokens.Line,
+                Vector2.zero,
+                new Vector2(1f, 0f),
+                Vector2.zero,
+                new Vector2(0f, 1f));
+
+            RectTransform badge = CreateImage(
+                "BrandBadge",
+                header,
+                HeroLogUiTokens.Action,
                 new Vector2(0f, 0.5f),
-                new Vector2(0.6f, 1f),
-                new Vector2(20f, 0f),
-                new Vector2(-8f, 0f),
-                FontStyle.Bold);
-
-            goldText = CreateText(
-                "Gold",
-                header,
-                F(HeroLogTextKey.Gold, 0),
+                new Vector2(0f, 0.5f),
+                new Vector2(HeroLogUiTokens.ContentHorizontalPadding, 0f),
+                new Vector2(HeroLogUiTokens.ContentHorizontalPadding, 0f));
+            badge.sizeDelta = Vector2.one * HeroLogUiTokens.BrandBadgeSize;
+            badge.pivot = new Vector2(0f, 0.5f);
+            StyleRoundedPanel(
+                badge,
+                HeroLogUiTokens.Action,
+                HeroLogUiTokens.Ink,
+                addShadow: false);
+            TMP_Text brandText = CreateText(
+                "BrandMark",
+                badge,
+                "H",
                 HeroLogUiTheme.SubtitleSize,
-                Navy,
-                TextAnchor.MiddleRight,
-                new Vector2(0.55f, 0.5f),
+                HeroLogUiTokens.Ink,
+                TextAnchor.MiddleCenter,
+                Vector2.zero,
                 Vector2.one,
                 Vector2.zero,
-                new Vector2(-18f, 0f),
+                Vector2.zero,
                 FontStyle.Bold);
+            HeroLogTypography.Apply(
+                brandText,
+                HeroLogTypography.Subtitle,
+                korean: false);
+
+            partyNameText = CreateText(
+                "PartyName",
+                header,
+                "바람결 원정대",
+                HeroLogUiTheme.LabelSize,
+                HeroLogUiTokens.Ink,
+                TextAnchor.MiddleLeft,
+                new Vector2(0f, 0.50f),
+                new Vector2(0.37f, 0.90f),
+                new Vector2(58f, 0f),
+                Vector2.zero,
+                FontStyle.Bold);
+            HeroLogTypography.Apply(
+                partyNameText,
+                HeroLogTypography.Label);
 
             stageText = CreateText(
-                "Stage",
+                "PartyMeta",
                 header,
-                F(HeroLogTextKey.Stage, 1),
-                HeroLogUiTheme.SubtitleSize,
-                Navy,
+                "파티 1명 · 대표 펫 0",
+                HeroLogUiTheme.MicroSize,
+                HeroLogUiTokens.Secondary,
                 TextAnchor.MiddleLeft,
+                new Vector2(0f, 0.10f),
+                new Vector2(0.37f, 0.53f),
+                new Vector2(58f, 0f),
                 Vector2.zero,
-                new Vector2(0.5f, 0.45f),
-                new Vector2(18f, 0f),
-                Vector2.zero,
-                FontStyle.Bold);
+                FontStyle.Normal);
+            HeroLogTypography.Apply(
+                stageText,
+                HeroLogTypography.Caption);
 
             partyPowerText = CreateText(
                 "PartyPower",
                 header,
-                F(HeroLogTextKey.PartyPower, 1100),
-                HeroLogUiTheme.BodySize,
-                Navy,
-                TextAnchor.MiddleRight,
-                new Vector2(0.44f, 0f),
-                new Vector2(1f, 0.45f),
-                Vector2.zero,
-                new Vector2(-18f, 0f),
+                "파티 전투력\n0",
+                HeroLogUiTheme.MicroSize,
+                HeroLogUiTokens.Ink,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.37f, 0.08f),
+                new Vector2(0.61f, 0.92f),
+                new Vector2(2f, 0f),
+                new Vector2(-2f, 0f),
                 FontStyle.Bold);
+            HeroLogTypography.Apply(
+                partyPowerText,
+                HeroLogTypography.Caption);
+
+            Button goldButton = CreateButton(
+                "GoldResource",
+                header,
+                "● 0",
+                HeroLogUiTokens.Cream,
+                HeroLogUiTokens.Ink,
+                new Vector2(0.62f, 0.50f),
+                new Vector2(0.985f, 0.92f),
+                new Vector2(2f, 0f),
+                new Vector2(-HeroLogUiTokens.ContentHorizontalPadding, 0f));
+            StyleSecondaryButton(goldButton);
+            goldText = goldButton.GetComponentInChildren<TMP_Text>();
+            HeroLogTypography.Apply(goldText, HeroLogTypography.Label);
+
+            Button diamondButton = CreateButton(
+                "DiamondResource",
+                header,
+                "◆ 0",
+                HeroLogUiTokens.Cream,
+                HeroLogUiTokens.Ink,
+                new Vector2(0.62f, 0.08f),
+                new Vector2(0.985f, 0.50f),
+                new Vector2(2f, 0f),
+                new Vector2(-HeroLogUiTokens.ContentHorizontalPadding, 0f));
+            StyleSecondaryButton(diamondButton);
+            diamondText =
+                diamondButton.GetComponentInChildren<TMP_Text>();
+            HeroLogTypography.Apply(
+                diamondText,
+                HeroLogTypography.Label);
         }
 
         private void BuildBattlefield(RectTransform safeArea)
@@ -6864,16 +6931,12 @@ namespace HeroLog.Prototype
             dungeonPanel = CreateImage(
                 "EquipmentDungeonPanel",
                 safeArea,
-                new Color32(245, 248, 226, 245),
+                HeroLogUiTokens.Paper,
                 new Vector2(0.04f, 0.15f),
                 new Vector2(0.96f, 0.82f),
                 Vector2.zero,
                 Vector2.zero);
-            StyleRoundedPanel(
-                dungeonPanel,
-                new Color32(245, 248, 226, 245),
-                SkillUiTokens.Outline,
-                addShadow: true);
+            StylePaperCard(dungeonPanel, important: true);
 
             CreateText(
                 "DungeonEyebrow",
@@ -6934,7 +6997,9 @@ namespace HeroLog.Prototype
                 Vector2.zero);
             equipmentDungeonModeButton.onClick.AddListener(
                 () => SelectDungeonMode(false));
-            StyleRoundedButton(equipmentDungeonModeButton, Gold);
+            StyleSegmentedTab(
+                equipmentDungeonModeButton,
+                selected: true);
             goldMineModeButton = CreateButton(
                 "GoldMineMode",
                 dungeonPanel,
@@ -6947,9 +7012,9 @@ namespace HeroLog.Prototype
                 Vector2.zero);
             goldMineModeButton.onClick.AddListener(
                 () => SelectDungeonMode(true));
-            StyleRoundedButton(
+            StyleSegmentedTab(
                 goldMineModeButton,
-                HeroLogUiTheme.Surface);
+                selected: false);
             dungeonTicketText = CreateText(
                 "DungeonTicket",
                 dungeonPanel,
@@ -7139,7 +7204,7 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 Vector2.zero);
             dungeonEnterButton.onClick.AddListener(RunSelectedDungeon);
-            StyleRoundedButton(dungeonEnterButton, Gold);
+            StylePrimaryButton(dungeonEnterButton);
 
             dungeonPanel.gameObject.SetActive(false);
             RefreshDungeonInterface();
@@ -8474,14 +8539,12 @@ namespace HeroLog.Prototype
             int goldMineTier =
                 goldMineBattleConfig.CalculateTier(
                     highestClearedStage);
-            equipmentDungeonModeButton.targetGraphic.color =
-                isGoldMineSelected
-                    ? HeroLogUiTheme.Surface
-                    : Gold;
-            goldMineModeButton.targetGraphic.color =
-                isGoldMineSelected
-                    ? Gold
-                    : HeroLogUiTheme.Surface;
+            StyleSegmentedTab(
+                equipmentDungeonModeButton,
+                selected: !isGoldMineSelected);
+            StyleSegmentedTab(
+                goldMineModeButton,
+                selected: isGoldMineSelected);
             for (int index = 0;
                  index < dungeonSlotButtons.Length;
                  index++)
@@ -9359,6 +9422,83 @@ namespace HeroLog.Prototype
             battleDropFrame.enabled = battleDropFrame.sprite != null;
         }
 
+        public string ShowMainShellPreviewForCapture()
+        {
+            HideTransientPanelsForCapture();
+            SetRogueCaptureState(
+                isUnlocked: true,
+                level: 15);
+            highestClearedStage = 41;
+            simulation.RestoreStage(41);
+            gold = 53172;
+            diamonds = 320;
+            ShowBattleDropPreviewForCapture();
+            RefreshInterface();
+            return "screen=01,tab=adventure,party=4,shell=c1";
+        }
+
+        public string ShowPetGrowthShellPreviewForCapture()
+        {
+            SetRogueCaptureState(
+                isUnlocked: true,
+                level: 15);
+            gold = 53172;
+            diamonds = 320;
+            string state = ShowPetGrowthPreviewForCapture();
+            RefreshInterface();
+            return $"screen=11,{state},shell=c1";
+        }
+
+        public string ShowEquipmentDungeonShellPreviewForCapture()
+        {
+            SetRogueCaptureState(
+                isUnlocked: true,
+                level: 15);
+            gold = 53172;
+            diamonds = 320;
+            ShowDungeonPreviewForCapture();
+            SelectDungeonMode(false);
+            RefreshInterface();
+            return "screen=16,mode=equipment,tab=dungeon,shell=c1";
+        }
+
+        public string ShowMissionShellPreviewForCapture()
+        {
+            SetRogueCaptureState(
+                isUnlocked: true,
+                level: 15);
+            gold = 53172;
+            diamonds = 320;
+            ShowAdventureView();
+            string state = ShowMissionDailyPreviewForCapture();
+            RefreshInterface();
+            return $"screen=20,{state},tab=adventure,shell=c1";
+        }
+
+        public string ShowMageGrowthShellPreviewForCapture()
+        {
+            SetRogueCaptureState(
+                isUnlocked: true,
+                level: 15);
+            gold = 53172;
+            diamonds = 320;
+            string state = ShowMageGrowthPreviewForCapture();
+            RefreshInterface();
+            return $"screen=24,{state},tab=growth,shell=c1";
+        }
+
+        public string ShowGoldMineShellPreviewForCapture()
+        {
+            SetRogueCaptureState(
+                isUnlocked: true,
+                level: 15);
+            gold = 53172;
+            diamonds = 320;
+            string state = ShowGoldMineSelectionPreviewForCapture();
+            RefreshInterface();
+            return $"screen=33,{state},tab=dungeon,shell=c1";
+        }
+
         public void ShowDungeonPreviewForCapture()
         {
             HideTransientPanelsForCapture();
@@ -9589,9 +9729,13 @@ namespace HeroLog.Prototype
 
         private void HideTransientPanelsForCapture()
         {
+            isBossVictoryTransition = false;
+            bossBattle.Reset();
+            ClearCombatResult();
             saveStatusPanel?.gameObject.SetActive(false);
             offlinePanel?.gameObject.SetActive(false);
             petGachaResultOverlay?.gameObject.SetActive(false);
+            missionOverlay?.gameObject.SetActive(false);
             skillInfoOverlay?.gameObject.SetActive(false);
             mageRecruitmentOverlay?.gameObject.SetActive(false);
             combatResultOverlayRoot?.gameObject.SetActive(false);
@@ -10458,7 +10602,7 @@ namespace HeroLog.Prototype
             growthPanel = CreateImage(
                 "GrowthPanel",
                 safeArea,
-                HeroLogUiTheme.Canvas,
+                HeroLogUiTokens.Cream,
                 new Vector2(0.04f, 0.15f),
                 new Vector2(0.96f, 0.82f),
                 Vector2.zero,
@@ -10531,6 +10675,12 @@ namespace HeroLog.Prototype
                 () => SelectGrowthTab(false));
             petGrowthTabButton.onClick.AddListener(
                 () => SelectGrowthTab(true));
+            StyleSegmentedTab(
+                adventurerGrowthTabButton,
+                selected: true);
+            StyleSegmentedTab(
+                petGrowthTabButton,
+                selected: false);
 
             archerGrowthButton = CreateButton(
                 "ArcherGrowthSelect",
@@ -10622,10 +10772,12 @@ namespace HeroLog.Prototype
                 () => SelectGrowthSkillSubtab(false));
             growthSkillsTabButton.onClick.AddListener(
                 () => SelectGrowthSkillSubtab(true));
-            StyleRoundedButton(growthStatsTabButton, Gold);
-            StyleRoundedButton(
+            StyleSegmentedTab(
+                growthStatsTabButton,
+                selected: true);
+            StyleSegmentedTab(
                 growthSkillsTabButton,
-                HeroLogUiTheme.SurfaceSubtle);
+                selected: false);
 
             RectTransform heroCard = CreateImage(
                 "GrowthHeroCard",
@@ -10635,11 +10787,7 @@ namespace HeroLog.Prototype
                 new Vector2(0.96f, 0.57f),
                 Vector2.zero,
                 Vector2.zero);
-            StyleRoundedPanel(
-                heroCard,
-                HeroLogUiTheme.Surface,
-                new Color32(37, 52, 67, 50),
-                addShadow: false);
+            StylePaperCard(heroCard, important: false);
 
             RectTransform portrait = CreateImage(
                 "GrowthPortrait",
@@ -10743,6 +10891,7 @@ namespace HeroLog.Prototype
             growthLevelUpText = growthLevelUpButton
                 .GetComponentInChildren<TMP_Text>();
             growthLevelUpButton.onClick.AddListener(TryLevelUpSelected);
+            StylePrimaryButton(growthLevelUpButton);
 
             adventurerGrowthObjects[0] =
                 archerGrowthButton.gameObject;
@@ -11003,10 +11152,12 @@ namespace HeroLog.Prototype
             }
 
             growthSkillRoot.gameObject.SetActive(skillTab);
-            growthStatsTabButton.targetGraphic.color =
-                skillTab ? HeroLogUiTheme.SurfaceSubtle : Gold;
-            growthSkillsTabButton.targetGraphic.color =
-                skillTab ? Gold : HeroLogUiTheme.SurfaceSubtle;
+            StyleSegmentedTab(
+                growthStatsTabButton,
+                selected: !skillTab);
+            StyleSegmentedTab(
+                growthSkillsTabButton,
+                selected: skillTab);
             selectedGrowthSkillId = string.Empty;
             if (skillTab)
             {
@@ -11456,10 +11607,8 @@ namespace HeroLog.Prototype
                 new Vector2(1f, 0.225f),
                 Vector2.zero,
                 Vector2.zero);
-            StyleRoundedButton(
-                petEquipButton,
-                HeroLogUiTheme.SurfaceSubtle);
-            StyleRoundedButton(petLevelUpButton, Gold);
+            StyleSecondaryButton(petEquipButton);
+            StylePrimaryButton(petLevelUpButton);
             petEquipButton.onClick.AddListener(ToggleSelectedPetEquip);
             petLevelUpButton.onClick.AddListener(
                 TryLevelUpSelectedPet);
@@ -11729,10 +11878,12 @@ namespace HeroLog.Prototype
             {
                 growthSkillRoot.gameObject.SetActive(false);
             }
-            adventurerGrowthTabButton.targetGraphic.color =
-                petTab ? HeroLogUiTheme.SurfaceSubtle : Gold;
-            petGrowthTabButton.targetGraphic.color =
-                petTab ? Gold : HeroLogUiTheme.SurfaceSubtle;
+            StyleSegmentedTab(
+                adventurerGrowthTabButton,
+                selected: !petTab);
+            StyleSegmentedTab(
+                petGrowthTabButton,
+                selected: petTab);
             if (petTab)
             {
                 RefreshPetInterface();
@@ -12574,7 +12725,8 @@ namespace HeroLog.Prototype
             if (growNavigationText == null ||
                 gearNavigationText == null ||
                 adventureNavigationText == null ||
-                dungeonNavigationText == null)
+                dungeonNavigationText == null ||
+                shopNavigationText == null)
             {
                 return;
             }
@@ -12588,26 +12740,58 @@ namespace HeroLog.Prototype
                 navigationEnabled;
             dungeonNavigationButton.interactable =
                 navigationEnabled;
-            growNavigationText.color = isGrowthView ? Gold : Navy;
-            gearNavigationText.color = isEquipmentView ? Gold : Navy;
-            dungeonNavigationText.color = isDungeonView ? Gold : Navy;
-            adventureNavigationText.color =
-                !isGrowthView && !isEquipmentView && !isDungeonView
-                    ? Gold
-                    : Navy;
-            growNavigationButton.targetGraphic.color = isGrowthView
-                ? new Color32(246, 190, 65, 34)
+            shopNavigationButton.interactable = false;
+
+            HeroLogNavigationTab activeTab = isGrowthView
+                ? HeroLogNavigationTab.Growth
+                : isEquipmentView
+                    ? HeroLogNavigationTab.Equipment
+                    : isDungeonView
+                        ? HeroLogNavigationTab.Dungeon
+                        : HeroLogNavigationTab.Adventure;
+            HeroLogNavigationState navigation =
+                new HeroLogNavigationState(activeTab);
+            ApplyNavigationState(
+                growNavigationButton,
+                growNavigationText,
+                navigation.IsActive(HeroLogNavigationTab.Growth));
+            ApplyNavigationState(
+                gearNavigationButton,
+                gearNavigationText,
+                navigation.IsActive(HeroLogNavigationTab.Equipment));
+            ApplyNavigationState(
+                adventureNavigationButton,
+                adventureNavigationText,
+                navigation.IsActive(HeroLogNavigationTab.Adventure));
+            ApplyNavigationState(
+                dungeonNavigationButton,
+                dungeonNavigationText,
+                navigation.IsActive(HeroLogNavigationTab.Dungeon));
+            ApplyNavigationState(
+                shopNavigationButton,
+                shopNavigationText,
+                active: false);
+
+            if (adventureNavigationIcon != null)
+            {
+                adventureNavigationIcon.GetComponent<Image>().color =
+                    navigation.IsActive(HeroLogNavigationTab.Adventure)
+                        ? HeroLogUiTokens.Action
+                        : HeroLogUiTokens.Cream;
+            }
+        }
+
+        private static void ApplyNavigationState(
+            Button button,
+            TMP_Text label,
+            bool active)
+        {
+            button.targetGraphic.color = active
+                ? new Color32(255, 199, 72, 32)
                 : new Color32(255, 255, 255, 0);
-            gearNavigationButton.targetGraphic.color = isEquipmentView
-                ? new Color32(246, 190, 65, 34)
-                : new Color32(255, 255, 255, 0);
-            dungeonNavigationButton.targetGraphic.color = isDungeonView
-                ? new Color32(246, 190, 65, 34)
-                : new Color32(255, 255, 255, 0);
-            adventureNavigationButton.targetGraphic.color =
-                !isGrowthView && !isEquipmentView && !isDungeonView
-                    ? new Color32(246, 190, 65, 34)
-                    : new Color32(255, 255, 255, 0);
+            label.color = active
+                ? HeroLogUiTokens.Ink
+                : HeroLogUiTokens.Secondary;
         }
 
         private static string GetClassDisplayName(
@@ -12863,13 +13047,21 @@ namespace HeroLog.Prototype
             RectTransform navigation = CreateImage(
                 "BottomNavigation",
                 safeArea,
-                Cream,
+                HeroLogUiTokens.Paper,
                 Vector2.zero,
                 new Vector2(1f, 0f),
                 Vector2.zero,
                 new Vector2(
                     0f,
                     AppSafeAreaScaffold.BottomNavigationHeight));
+            CreateImage(
+                "TopLine",
+                navigation,
+                HeroLogUiTokens.Line,
+                new Vector2(0f, 1f),
+                Vector2.one,
+                new Vector2(0f, -1f),
+                Vector2.zero);
 
             HeroLogTextKey[] labelKeys =
             {
@@ -12905,7 +13097,14 @@ namespace HeroLog.Prototype
                     navigationButton.GetComponentInChildren<TMP_Text>();
                 navigationText.enableAutoSizing = true;
                 navigationText.fontSizeMin = HeroLogUiTheme.MicroSize;
-                navigationText.fontSizeMax = index == 2 ? 12 : 11;
+                navigationText.fontSizeMax = 11;
+                navigationText.rectTransform.anchorMin =
+                    new Vector2(0f, 0.03f);
+                navigationText.rectTransform.anchorMax =
+                    new Vector2(1f, 0.48f);
+                HeroLogTypography.Apply(
+                    navigationText,
+                    HeroLogTypography.Label);
 
                 if (labelKeys[index] == HeroLogTextKey.Growth)
                 {
@@ -12926,6 +13125,51 @@ namespace HeroLog.Prototype
                     adventureNavigationText = navigationText;
                     adventureNavigationButton.onClick.AddListener(
                         ShowAdventureView);
+                    adventureNavigationIcon = CreateImage(
+                        "AdventureIcon",
+                        navigationButton.transform,
+                        HeroLogUiTokens.Action,
+                        new Vector2(0.5f, 1f),
+                        new Vector2(0.5f, 1f),
+                        Vector2.zero,
+                        Vector2.zero);
+                    adventureNavigationIcon.sizeDelta =
+                        Vector2.one * HeroLogUiTokens.AdventureIconSize;
+                    adventureNavigationIcon.anchoredPosition =
+                        new Vector2(
+                            0f,
+                            -HeroLogUiTokens.AdventureIconSize * 0.5f +
+                            HeroLogUiTokens.AdventureIconLift);
+                    Image adventureIconImage =
+                        adventureNavigationIcon.GetComponent<Image>();
+                    adventureIconImage.sprite =
+                        SkillUiVisualFactory.Circle;
+                    adventureIconImage.preserveAspect = true;
+                    Outline adventureOutline =
+                        adventureNavigationIcon.gameObject
+                            .AddComponent<Outline>();
+                    adventureOutline.effectColor =
+                        HeroLogUiTokens.Ink;
+                    adventureOutline.effectDistance =
+                        new Vector2(
+                            HeroLogUiTokens.StrongBorderWidth,
+                            -HeroLogUiTokens.StrongBorderWidth);
+                    TMP_Text iconText = CreateText(
+                        "Icon",
+                        adventureNavigationIcon,
+                        "H",
+                        HeroLogUiTheme.SubtitleSize,
+                        HeroLogUiTokens.Ink,
+                        TextAnchor.MiddleCenter,
+                        Vector2.zero,
+                        Vector2.one,
+                        Vector2.zero,
+                        Vector2.zero,
+                        FontStyle.Bold);
+                    HeroLogTypography.Apply(
+                        iconText,
+                        HeroLogTypography.Subtitle,
+                        korean: false);
                 }
                 else if (labelKeys[index] == HeroLogTextKey.Dungeon)
                 {
@@ -12936,7 +13180,8 @@ namespace HeroLog.Prototype
                 }
                 else
                 {
-                    navigationButton.interactable = false;
+                    shopNavigationButton = navigationButton;
+                    shopNavigationText = navigationText;
                 }
             }
         }
@@ -13143,6 +13388,75 @@ namespace HeroLog.Prototype
             outline.effectColor = new Color32(37, 52, 67, 90);
             outline.effectDistance = new Vector2(1.5f, -1.5f);
             outline.useGraphicAlpha = true;
+        }
+
+        private void StylePrimaryButton(Button button)
+        {
+            StyleRoundedButton(button, HeroLogUiTokens.Action);
+            Outline outline = button.GetComponent<Outline>();
+            outline.effectColor = HeroLogUiTokens.Ink;
+            outline.effectDistance = new Vector2(
+                HeroLogUiTokens.StrongBorderWidth,
+                -HeroLogUiTokens.StrongBorderWidth);
+            Shadow shadow = button.GetComponent<Shadow>() ??
+                button.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = HeroLogUiTokens.CardShadow;
+            shadow.effectDistance = new Vector2(
+                HeroLogUiTokens.CardShadowX,
+                HeroLogUiTokens.CardShadowY);
+            ColorBlock colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = Color.white;
+            colors.pressedColor = new Color32(235, 235, 235, 255);
+            colors.disabledColor = HeroLogUiTokens.Disabled;
+            button.colors = colors;
+        }
+
+        private void StyleSecondaryButton(Button button)
+        {
+            StyleRoundedButton(button, HeroLogUiTokens.Cream);
+            Outline outline = button.GetComponent<Outline>();
+            outline.effectColor = HeroLogUiTokens.Line;
+            outline.effectDistance = new Vector2(
+                HeroLogUiTokens.StandardBorderWidth,
+                -HeroLogUiTokens.StandardBorderWidth);
+        }
+
+        private void StyleSegmentedTab(Button button, bool selected)
+        {
+            StyleRoundedButton(
+                button,
+                selected
+                    ? HeroLogUiTokens.Action
+                    : HeroLogUiTokens.Cream);
+            Outline outline = button.GetComponent<Outline>();
+            outline.effectColor = selected
+                ? HeroLogUiTokens.Ink
+                : HeroLogUiTokens.Line;
+            outline.effectDistance = new Vector2(
+                HeroLogUiTokens.StandardBorderWidth,
+                -HeroLogUiTokens.StandardBorderWidth);
+        }
+
+        private void StylePaperCard(
+            RectTransform card,
+            bool important)
+        {
+            StyleRoundedPanel(
+                card,
+                HeroLogUiTokens.Paper,
+                important
+                    ? HeroLogUiTokens.Ink
+                    : HeroLogUiTokens.Line,
+                addShadow: important);
+            if (important)
+            {
+                Shadow shadow = card.GetComponent<Shadow>();
+                shadow.effectColor = HeroLogUiTokens.CardShadow;
+                shadow.effectDistance = new Vector2(
+                    HeroLogUiTokens.CardShadowX,
+                    HeroLogUiTokens.CardShadowY);
+            }
         }
 
         private SkillCardView CreateSkillCardView(

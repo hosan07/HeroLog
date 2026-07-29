@@ -5,9 +5,12 @@ namespace HeroLog.UI
 {
     public static class AppSafeAreaScaffold
     {
-        public const float TopBarHeight = 66f;
-        public const float BottomNavigationHeight = 76f;
-        public const float HorizontalPadding = 14f;
+        public const float TopBarHeight =
+            HeroLogUiTokens.TopResourceBarHeight;
+        public const float BottomNavigationHeight =
+            HeroLogUiTokens.BottomNavigationHeight;
+        public const float HorizontalPadding =
+            HeroLogUiTokens.ContentHorizontalPadding;
         public const float CombatDockHeight = 118f;
         public const float SectionGap = 8f;
 
