@@ -198,8 +198,11 @@ namespace HeroLog.Prototype
         private Button missionEntryButton;
         private TMP_Text missionEntryBadgeText;
         private RectTransform missionOverlay;
+        private RectTransform missionCardRoot;
         private RectTransform missionDailyRoot;
         private RectTransform missionAchievementRoot;
+        private ScrollRect missionDailyListScroll;
+        private ScrollRect missionAchievementListScroll;
         private Button missionDailyTabButton;
         private Button missionAchievementTabButton;
         private TMP_Text missionActivityText;
@@ -459,6 +462,7 @@ namespace HeroLog.Prototype
         private readonly TMP_Text[] equipmentSlotTexts = new TMP_Text[9];
         private readonly Image[] equipmentSlotIcons = new Image[9];
         private readonly Image[] equipmentSlotFrames = new Image[9];
+        private readonly Outline[] equipmentSlotOutlines = new Outline[9];
         private readonly Button[] equipmentInventoryButtons = new Button[3];
         private readonly TMP_Text[] equipmentInventoryTexts = new TMP_Text[3];
         private readonly Button[] dungeonSlotButtons = new Button[9];
@@ -527,6 +531,10 @@ namespace HeroLog.Prototype
         private TMP_Text mageRecruitmentTitleText;
         private TMP_Text mageRecruitmentNameText;
         private TMP_Text mageRecruitmentConditionText;
+        private readonly TMP_Text[] mageRecruitmentConditionTexts =
+            new TMP_Text[3];
+        private TMP_Text mageRecruitmentPlacementText;
+        private TMP_Text mageRecruitmentSkillText;
         private TMP_Text mageRecruitmentStatusText;
         private Button mageRecruitmentConfirmButton;
         private Image mageRecruitmentCutoutImage;
@@ -2985,10 +2993,11 @@ namespace HeroLog.Prototype
                 "MageRecruitmentCard",
                 mageRecruitmentOverlay,
                 Cream,
-                new Vector2(0.055f, 0.06f),
-                new Vector2(0.945f, 0.94f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
                 Vector2.zero,
                 Vector2.zero);
+            card.sizeDelta = new Vector2(350f, 736f);
             StyleRoundedPanel(
                 card,
                 Cream,
@@ -3002,8 +3011,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.MicroSize,
                 Gold,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.08f, 0.92f),
-                new Vector2(0.92f, 0.985f),
+                new Vector2(0.08f, 0.945f),
+                new Vector2(0.92f, 0.992f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -3012,10 +3021,11 @@ namespace HeroLog.Prototype
                 "MageJoinArtCard",
                 card,
                 new Color32(226, 227, 251, 255),
-                new Vector2(0.07f, 0.57f),
-                new Vector2(0.93f, 0.92f),
+                new Vector2(0.5f, 0.785f),
+                new Vector2(0.5f, 0.785f),
                 Vector2.zero,
                 Vector2.zero);
+            artCard.sizeDelta = Vector2.one * 234f;
             StyleRoundedPanel(
                 artCard,
                 new Color32(226, 227, 251, 255),
@@ -3029,10 +3039,11 @@ namespace HeroLog.Prototype
                 "MageJoinCutout",
                 artCard,
                 Color.white,
-                new Vector2(0.08f, 0.02f),
-                new Vector2(0.92f, 0.98f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
                 Vector2.zero,
                 Vector2.zero);
+            cutout.sizeDelta = Vector2.one * 220f;
             mageRecruitmentCutoutImage =
                 cutout.GetComponent<Image>();
             mageRecruitmentCutoutImage.sprite =
@@ -3047,8 +3058,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.TitleSize,
                 Navy,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.495f),
-                new Vector2(0.94f, 0.57f),
+                new Vector2(0.06f, 0.568f),
+                new Vector2(0.94f, 0.63f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -3059,8 +3070,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.SubtitleSize,
                 Coral,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.445f),
-                new Vector2(0.94f, 0.505f),
+                new Vector2(0.06f, 0.525f),
+                new Vector2(0.94f, 0.57f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -3068,27 +3079,84 @@ namespace HeroLog.Prototype
             RectTransform conditions = CreateImage(
                 "Conditions",
                 card,
-                HeroLogUiTheme.SurfaceSubtle,
-                new Vector2(0.07f, 0.215f),
-                new Vector2(0.93f, 0.435f),
+                Color.clear,
+                new Vector2(0.07f, 0.337f),
+                new Vector2(0.93f, 0.517f),
+                Vector2.zero,
+                Vector2.zero);
+            for (int index = 0; index < 3; index++)
+            {
+                float top = 1f - index / 3f;
+                float bottom = top - 0.30f;
+                RectTransform row = CreateImage(
+                    $"Condition{index + 1}",
+                    conditions,
+                    HeroLogUiTheme.SurfaceSubtle,
+                    new Vector2(0f, bottom),
+                    new Vector2(1f, top),
+                    Vector2.zero,
+                    Vector2.zero);
+                StyleRoundedPanel(
+                    row,
+                    HeroLogUiTheme.SurfaceSubtle,
+                    new Color32(37, 52, 67, 50),
+                    addShadow: false);
+                mageRecruitmentConditionTexts[index] = CreateText(
+                    "Value",
+                    row,
+                    string.Empty,
+                    HeroLogUiTheme.LabelSize,
+                    Navy,
+                    TextAnchor.MiddleLeft,
+                    Vector2.zero,
+                    Vector2.one,
+                    new Vector2(12f, 4f),
+                    new Vector2(-12f, -4f),
+                    FontStyle.Bold);
+                mageRecruitmentConditionTexts[index].enableAutoSizing = true;
+                mageRecruitmentConditionTexts[index].fontSizeMin = 10f;
+                mageRecruitmentConditionTexts[index].fontSizeMax =
+                    HeroLogUiTheme.LabelSize;
+            }
+            mageRecruitmentConditionText =
+                mageRecruitmentConditionTexts[0];
+
+            RectTransform assignmentCard = CreateImage(
+                "Assignment",
+                card,
+                HeroLogUiTokens.Paper,
+                new Vector2(0.07f, 0.222f),
+                new Vector2(0.93f, 0.328f),
                 Vector2.zero,
                 Vector2.zero);
             StyleRoundedPanel(
-                conditions,
-                HeroLogUiTheme.SurfaceSubtle,
-                new Color32(37, 52, 67, 50),
+                assignmentCard,
+                HeroLogUiTokens.Paper,
+                HeroLogUiTokens.Line,
                 addShadow: false);
-            mageRecruitmentConditionText = CreateText(
-                "ConditionText",
-                conditions,
-                string.Empty,
-                HeroLogUiTheme.LabelSize,
+            mageRecruitmentPlacementText = CreateText(
+                "Placement",
+                assignmentCard,
+                "파티 3번 · 후열",
+                10,
                 Navy,
                 TextAnchor.MiddleLeft,
+                new Vector2(0.04f, 0.51f),
+                new Vector2(0.96f, 0.96f),
                 Vector2.zero,
-                Vector2.one,
-                new Vector2(14f, 8f),
-                new Vector2(-14f, -8f),
+                Vector2.zero,
+                FontStyle.Bold);
+            mageRecruitmentSkillText = CreateText(
+                "DefaultSkill",
+                assignmentCard,
+                "기본 스킬 · 별빛 폭발",
+                10,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.04f, 0.04f),
+                new Vector2(0.96f, 0.49f),
+                Vector2.zero,
+                Vector2.zero,
                 FontStyle.Bold);
 
             mageRecruitmentStatusText = CreateText(
@@ -3098,11 +3166,15 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.07f, 0.13f),
+                new Vector2(0.07f, 0.145f),
                 new Vector2(0.93f, 0.215f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Normal);
+            mageRecruitmentStatusText.enableAutoSizing = true;
+            mageRecruitmentStatusText.fontSizeMin = 10f;
+            mageRecruitmentStatusText.fontSizeMax =
+                HeroLogUiTheme.LabelSize;
 
             Button close = CreateButton(
                 "Close",
@@ -3110,10 +3182,16 @@ namespace HeroLog.Prototype
                 "×",
                 HeroLogUiTheme.SurfaceSubtle,
                 Navy,
-                new Vector2(0.87f, 0.925f),
-                new Vector2(0.965f, 0.978f),
+                new Vector2(1f, 1f),
+                new Vector2(1f, 1f),
                 Vector2.zero,
                 Vector2.zero);
+            close.GetComponent<RectTransform>().pivot =
+                new Vector2(1f, 1f);
+            close.GetComponent<RectTransform>().anchoredPosition =
+                new Vector2(-8f, -8f);
+            close.GetComponent<RectTransform>().sizeDelta =
+                Vector2.one * 44f;
             StyleRoundedButton(
                 close,
                 HeroLogUiTheme.SurfaceSubtle);
@@ -3125,8 +3203,8 @@ namespace HeroLog.Prototype
                 T(HeroLogTextKey.MageJoinActionWithCost),
                 Gold,
                 Navy,
-                new Vector2(0.07f, 0.035f),
-                new Vector2(0.93f, 0.12f),
+                new Vector2(0.07f, 0.016f),
+                new Vector2(0.93f, 0.087f),
                 Vector2.zero,
                 Vector2.zero);
             StyleRoundedButton(
@@ -3160,8 +3238,11 @@ namespace HeroLog.Prototype
 
             pendingRecruitmentClass = adventurerClass;
             bool isRogue = adventurerClass == AdventurerClass.Rogue;
-            int requiredStage = isRogue ? 40 : 20;
-            int cost = isRogue ? 30000 : 10000;
+            RecruitmentPresentation presentation =
+                HeroLogAdventurerManagementVisualSync.GetRecruitment(
+                    adventurerClass);
+            int requiredStage = presentation.RequiredStage;
+            int cost = presentation.Cost;
             AdventurerClass requiredClass = isRogue
                 ? AdventurerClass.Mage
                 : AdventurerClass.Warrior;
@@ -3169,13 +3250,9 @@ namespace HeroLog.Prototype
             bool previousReady = party.IsUnlocked(requiredClass);
             bool goldReady = gold >= cost;
             mageRecruitmentEyebrowText.text =
-                $"NEW ADVENTURER · PARTY {(isRogue ? 4 : 3)}";
-            mageRecruitmentTitleText.text = isRogue
-                ? "마지막 모험가 합류"
-                : "새로운 모험가 합류";
-            mageRecruitmentNameText.text = isRogue
-                ? "그림자 · 도적"
-                : "별빛 · 마법사";
+                presentation.Eyebrow;
+            mageRecruitmentTitleText.text = presentation.Title;
+            mageRecruitmentNameText.text = presentation.HeroName;
             mageRecruitmentNameText.color = isRogue
                 ? new Color32(58, 152, 120, 255)
                 : Coral;
@@ -3192,34 +3269,40 @@ namespace HeroLog.Prototype
                     ? new Color32(58, 152, 120, 180)
                     : new Color32(95, 79, 178, 180);
             }
-            mageRecruitmentConditionText.text =
-                $"{(stageReady ? "✓" : "·")} 메인 스테이지 {requiredStage} 클리어" +
-                $"  <size=8>{(stageReady ? "달성" : "미달성")}</size>\n" +
-                $"{(previousReady ? "✓" : "·")} " +
-                $"{GetClassDisplayName(requiredClass)} 보유" +
-                $"  <size=8>{(previousReady ? "파티 합류 완료" : "합류 필요")}</size>\n" +
-                $"{(goldReady ? "✓" : "·")} 합류 비용 {cost:N0} 골드" +
-                $"  <size=8>보유 {gold:N0}</size>";
-            mageRecruitmentStatusText.text = stageReady
-                ? previousReady
-                    ? goldReady
-                        ? isRogue
-                            ? "합류 즉시 Lv.1 · 전투력 3,200 · 그림자 습격\n" +
-                              "파티 4번 전열 자동 배치"
-                            : "합류 즉시 Lv.1 · 전투력 2,200 · 별빛 폭발\n" +
-                              T(HeroLogTextKey.MageJoinPartySlot)
-                        : $"{GetClassDisplayName(adventurerClass)} 합류에 " +
-                          "필요한 골드가 부족해요."
-                    : $"{GetClassDisplayName(requiredClass)}가 먼저 " +
-                      "파티에 합류해야 합니다."
-                : $"메인 스테이지 {requiredStage}을 클리어하면 " +
-                  $"{GetClassDisplayName(adventurerClass)}이 찾아옵니다.";
+            string[] conditions =
+            {
+                $"메인 스테이지 {requiredStage} 클리어",
+                $"{GetClassDisplayName(requiredClass)} 보유",
+                $"보유 골드 {cost:N0} 이상"
+            };
+            bool[] conditionStates =
+            {
+                stageReady,
+                previousReady,
+                goldReady
+            };
+            for (int index = 0;
+                 index < mageRecruitmentConditionTexts.Length;
+                 index++)
+            {
+                bool ready = conditionStates[index];
+                mageRecruitmentConditionTexts[index].text =
+                    $"{(ready ? "✓" : "▣")}  {conditions[index]}";
+                mageRecruitmentConditionTexts[index].color = ready
+                    ? HeroLogUiTokens.Success
+                    : HeroLogUiTokens.Secondary;
+            }
+            mageRecruitmentPlacementText.text =
+                $"배치 · {presentation.Placement}";
+            mageRecruitmentSkillText.text =
+                $"기본 스킬 · {presentation.DefaultSkill}";
+            mageRecruitmentStatusText.text =
+                $"합류 즉시 Lv.1 · 파티 전투력 " +
+                $"+{presentation.PartyPower:N0}";
             TMP_Text confirmText =
                 mageRecruitmentConfirmButton
                     .GetComponentInChildren<TMP_Text>();
-            confirmText.text =
-                $"{cost:N0} 골드로 " +
-                $"{GetClassDisplayName(adventurerClass)} 합류";
+            confirmText.text = presentation.Action;
             mageRecruitmentConfirmButton.interactable =
                 stageReady && previousReady && goldReady;
             mageRecruitmentConfirmButton.targetGraphic.color =
@@ -3339,6 +3422,7 @@ namespace HeroLog.Prototype
                 new Vector2(0.5f, 0.5f),
                 Vector2.zero,
                 Vector2.zero);
+            missionCardRoot = card;
             card.sizeDelta = new Vector2(350f, 730f);
             StylePaperCard(card, important: true);
 
@@ -3628,9 +3712,11 @@ namespace HeroLog.Prototype
             RectTransform listContent = CreateMissionScrollContent(
                 "MissionDailyList",
                 missionDailyRoot,
-                new Vector2(0.02f, 0.13f),
+                new Vector2(0.02f, 0.18f),
                 new Vector2(0.98f, 0.65f),
                 missions.Config.dailyMissions.Length * 68f);
+            missionDailyListScroll =
+                listContent.parent.GetComponent<ScrollRect>();
             missionDailyRows =
                 new MissionDailyRowView[
                     missions.Config.dailyMissions.Length];
@@ -3768,7 +3854,7 @@ namespace HeroLog.Prototype
                 Gold,
                 Navy,
                 new Vector2(0.02f, 0.025f),
-                new Vector2(0.98f, 0.11f),
+                new Vector2(0.98f, 0.115f),
                 Vector2.zero,
                 Vector2.zero);
             StylePrimaryButton(missionClaimAllButton);
@@ -3781,8 +3867,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.MicroSize,
                 Navy,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.02f, 0f),
-                new Vector2(0.98f, 0.035f),
+                new Vector2(0.02f, 0.132f),
+                new Vector2(0.98f, 0.172f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Normal);
@@ -3839,6 +3925,8 @@ namespace HeroLog.Prototype
                 new Vector2(0.01f, 0.02f),
                 new Vector2(0.99f, 0.86f),
                 missions.Config.achievementSeries.Length * 70f);
+            missionAchievementListScroll =
+                listContent.parent.GetComponent<ScrollRect>();
             missionAchievementRows =
                 new MissionAchievementRowView[
                     missions.Config.achievementSeries.Length];
@@ -6065,8 +6153,8 @@ namespace HeroLog.Prototype
                 "EquipmentPanel",
                 safeArea,
                 HeroLogUiTheme.Canvas,
-                new Vector2(0.04f, 0.15f),
-                new Vector2(0.96f, 0.82f),
+                new Vector2(0.04f, 0.14f),
+                new Vector2(0.96f, 0.87f),
                 Vector2.zero,
                 Vector2.zero);
 
@@ -6172,8 +6260,8 @@ namespace HeroLog.Prototype
                 "EquipmentLoadoutCard",
                 equipmentPanel,
                 HeroLogUiTheme.Surface,
-                new Vector2(0.04f, 0.43f),
-                new Vector2(0.96f, 0.72f),
+                new Vector2(0.04f, 0.38f),
+                new Vector2(0.96f, 0.735f),
                 Vector2.zero,
                 Vector2.zero);
 
@@ -6181,10 +6269,11 @@ namespace HeroLog.Prototype
                 "EquipmentPortrait",
                 loadoutCard,
                 Color.white,
-                new Vector2(0.31f, 0.23f),
-                new Vector2(0.69f, 0.9f),
+                new Vector2(0.5f, 0.61f),
+                new Vector2(0.5f, 0.61f),
                 Vector2.zero,
                 Vector2.zero);
+            portrait.sizeDelta = Vector2.one * 120f;
             equipmentPortraitImage = portrait.GetComponent<Image>();
             equipmentPortraitImage.preserveAspect = true;
 
@@ -6196,23 +6285,23 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.27f, 0.23f),
-                new Vector2(0.73f, 0.35f),
+                new Vector2(0.30f, 0.87f),
+                new Vector2(0.70f, 0.98f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
 
             Vector2[] slotAnchors =
             {
-                new Vector2(0.12f, 0.79f),
-                new Vector2(0.88f, 0.79f),
-                new Vector2(0.12f, 0.5f),
-                new Vector2(0.88f, 0.5f),
-                new Vector2(0.12f, 0.21f),
-                new Vector2(0.88f, 0.21f),
-                new Vector2(0.31f, 0.18f),
-                new Vector2(0.5f, 0.12f),
-                new Vector2(0.69f, 0.18f)
+                new Vector2(0.09f, 0.75f),
+                new Vector2(0.91f, 0.75f),
+                new Vector2(0.09f, 0.47f),
+                new Vector2(0.91f, 0.47f),
+                new Vector2(0.09f, 0.19f),
+                new Vector2(0.91f, 0.19f),
+                new Vector2(0.28f, 0.14f),
+                new Vector2(0.50f, 0.14f),
+                new Vector2(0.72f, 0.14f)
             };
 
             for (int index = 0;
@@ -6227,8 +6316,14 @@ namespace HeroLog.Prototype
                     slotAnchors[index],
                     Vector2.zero,
                     Vector2.zero);
-                slotCard.sizeDelta = Vector2.one *
-                    HeroLogUiTheme.EquipmentSlotSize;
+                slotCard.sizeDelta = Vector2.one * 56f;
+                StyleRoundedPanel(
+                    slotCard,
+                    HeroLogUiTheme.SurfaceSubtle,
+                    HeroLogUiTokens.Line,
+                    addShadow: false);
+                equipmentSlotOutlines[index] =
+                    slotCard.GetComponent<Outline>();
 
                 RectTransform frame = CreateImage(
                     "RarityFrame",
@@ -6249,7 +6344,7 @@ namespace HeroLog.Prototype
                     new Vector2(0.5f, 0.5f),
                     Vector2.zero,
                     Vector2.zero);
-                icon.sizeDelta = new Vector2(45f, 45f);
+                icon.sizeDelta = new Vector2(42f, 42f);
                 equipmentSlotIcons[index] = icon.GetComponent<Image>();
                 equipmentSlotIcons[index].sprite =
                     GetSpriteAt(equipmentSlotSprites, index);
@@ -6279,8 +6374,8 @@ namespace HeroLog.Prototype
                 "EquipmentDetailCard",
                 equipmentPanel,
                 Color.white,
-                new Vector2(0.04f, 0.25f),
-                new Vector2(0.96f, 0.41f),
+                new Vector2(0.04f, 0.23f),
+                new Vector2(0.96f, 0.385f),
                 Vector2.zero,
                 Vector2.zero);
             equipmentDetailTitleText = CreateText(
@@ -6380,14 +6475,14 @@ namespace HeroLog.Prototype
                  index++)
             {
                 int capturedIndex = index;
-                float maximumY = 0.24f - index * 0.08f;
+                float maximumY = 0.225f - index * 0.075f;
                 equipmentInventoryButtons[index] = CreateButton(
                     $"EquipmentInventory{index + 1}",
                     equipmentPanel,
                     T(HeroLogTextKey.Empty),
                     HeroLogUiTheme.SurfaceSubtle,
                     Navy,
-                    new Vector2(0.04f, maximumY - 0.075f),
+                    new Vector2(0.04f, maximumY - 0.07f),
                     new Vector2(0.96f, maximumY),
                     Vector2.zero,
                     Vector2.zero);
@@ -7310,9 +7405,7 @@ namespace HeroLog.Prototype
                 equipmentSlotIcons[index].sprite =
                     GetEquipmentSprite(selectedEquipmentClass, index);
                 equipmentSlotTexts[index].text = equipped.HasValue
-                    ? $"{GetSlotDisplayName(slot)}\n" +
-                        GetShortItemName(
-                            GetEquipmentDisplayName(equipped.Value))
+                    ? GetSlotDisplayName(slot)
                     : $"{GetSlotDisplayName(slot)}\n" +
                         T(HeroLogTextKey.Empty);
                 equipmentSlotTexts[index].color = equipped.HasValue
@@ -7330,6 +7423,17 @@ namespace HeroLog.Prototype
                     : null;
                 equipmentSlotFrames[index].enabled =
                     equipmentSlotFrames[index].sprite != null;
+                if (equipmentSlotOutlines[index] != null)
+                {
+                    equipmentSlotOutlines[index].effectColor =
+                        equipped.HasValue
+                            ? HeroLogUiTokens.Success
+                            : HeroLogUiTokens.Line;
+                    equipmentSlotOutlines[index].effectDistance =
+                        equipped.HasValue
+                            ? new Vector2(2f, -2f)
+                            : new Vector2(1f, -1f);
+                }
             }
 
             if (selectedEquipmentItemIndex >= items.Length)
@@ -7783,8 +7887,8 @@ namespace HeroLog.Prototype
                 T(HeroLogTextKey.StartExpedition),
                 Gold,
                 Navy,
-                new Vector2(0.18f, 0.01f),
-                new Vector2(0.82f, 0.085f),
+                new Vector2(0.18f, 0.032f),
+                new Vector2(0.82f, 0.105f),
                 Vector2.zero,
                 Vector2.zero);
             dungeonEnterButton.onClick.AddListener(RunSelectedDungeon);
@@ -10456,14 +10560,15 @@ namespace HeroLog.Prototype
             HideTransientPanelsForCapture();
             SetMageCaptureState(
                 isUnlocked: true,
-                level: 1);
+                level: 15);
             selectedGrowthClass = AdventurerClass.Mage;
             ShowGrowthView();
             SelectGrowthTab(false);
             SelectGrowthSkillSubtab(true);
             RefreshGrowthInterface();
             RefreshGrowthSkillPanel();
-            return "mage=skills,level=1,starlight=equipped";
+            SelectGrowthSkill(1);
+            return "mage=skills,level=15,comet-focus=compare";
         }
 
         public string ShowMageBattlePreviewForCapture()
@@ -10587,14 +10692,15 @@ namespace HeroLog.Prototype
             HideTransientPanelsForCapture();
             SetRogueCaptureState(
                 isUnlocked: true,
-                level: 1);
+                level: 15);
             selectedGrowthClass = AdventurerClass.Rogue;
             ShowGrowthView();
             SelectGrowthTab(false);
             SelectGrowthSkillSubtab(true);
             RefreshGrowthInterface();
             RefreshGrowthSkillPanel();
-            return "rogue=skills,level=1,shadow-assault=equipped";
+            SelectGrowthSkill(1);
+            return "rogue=skills,level=15,smoke-step=compare";
         }
 
         public string ShowRogueBattlePreviewForCapture()
@@ -10685,6 +10791,21 @@ namespace HeroLog.Prototype
                 $"claimable={missions.GetClaimableCount(highestClearedStage)}";
         }
 
+        public string ShowMissionDailyScrolledPreviewForCapture()
+        {
+            string state = ShowMissionDailyPreviewForCapture();
+            if (missionDailyListScroll != null)
+            {
+                missionDailyListScroll.StopMovement();
+                missionDailyListScroll.enabled = false;
+                missionDailyListScroll.content.anchoredPosition =
+                    new Vector2(0f, 220f);
+            }
+            RestoreMissionFixedChrome();
+            Canvas.ForceUpdateCanvases();
+            return state + ",scroll=list-bottom,chrome=fixed";
+        }
+
         public string ShowMissionAchievementPreviewForCapture()
         {
             PrepareMissionCaptureProgress();
@@ -10719,27 +10840,60 @@ namespace HeroLog.Prototype
 
         private void NormalizeMissionOverlayForCapture()
         {
-            RectTransform card = missionOverlay.Find(
-                "MissionCard") as RectTransform;
-            if (card != null)
-            {
-                card.anchorMin = new Vector2(0.5f, 0.5f);
-                card.anchorMax = new Vector2(0.5f, 0.5f);
-                card.pivot = new Vector2(0.5f, 0.5f);
-                card.anchoredPosition = Vector2.zero;
-                card.sizeDelta = new Vector2(350f, 730f);
-            }
+            RestoreMissionFixedChrome();
 
-            ScrollRect[] scrollRects =
-                missionOverlay.GetComponentsInChildren<ScrollRect>(
-                    includeInactive: true);
-            for (int index = 0; index < scrollRects.Length; index++)
+            ScrollRect[] listScrolls =
             {
-                scrollRects[index].StopMovement();
-                scrollRects[index].verticalNormalizedPosition = 1f;
+                missionDailyListScroll,
+                missionAchievementListScroll
+            };
+            for (int index = 0; index < listScrolls.Length; index++)
+            {
+                if (listScrolls[index] == null)
+                {
+                    continue;
+                }
+                listScrolls[index].StopMovement();
+                listScrolls[index].verticalNormalizedPosition = 1f;
             }
 
             Canvas.ForceUpdateCanvases();
+        }
+
+        private void RestoreMissionFixedChrome()
+        {
+            if (missionCardRoot != null)
+            {
+                missionCardRoot.anchorMin =
+                    new Vector2(0.5f, 0.5f);
+                missionCardRoot.anchorMax =
+                    new Vector2(0.5f, 0.5f);
+                missionCardRoot.pivot =
+                    new Vector2(0.5f, 0.5f);
+                missionCardRoot.anchoredPosition = Vector2.zero;
+                missionCardRoot.sizeDelta =
+                    new Vector2(350f, 730f);
+            }
+
+            if (missionDailyRoot != null)
+            {
+                missionDailyRoot.anchorMin =
+                    new Vector2(0.04f, 0.04f);
+                missionDailyRoot.anchorMax =
+                    new Vector2(0.96f, 0.72f);
+                missionDailyRoot.offsetMin = Vector2.zero;
+                missionDailyRoot.offsetMax = Vector2.zero;
+            }
+
+            if (missionAchievementRoot != null)
+            {
+                missionAchievementRoot.anchorMin =
+                    new Vector2(0.04f, 0.04f);
+                missionAchievementRoot.anchorMax =
+                    new Vector2(0.96f, 0.72f);
+                missionAchievementRoot.offsetMin = Vector2.zero;
+                missionAchievementRoot.offsetMax = Vector2.zero;
+            }
         }
 
         private void PrepareMissionCaptureProgress()
@@ -11309,8 +11463,8 @@ namespace HeroLog.Prototype
                 "GrowthPanel",
                 safeArea,
                 HeroLogUiTokens.Cream,
-                new Vector2(0.04f, 0.15f),
-                new Vector2(0.96f, 0.82f),
+                new Vector2(0.04f, 0.14f),
+                new Vector2(0.96f, 0.87f),
                 Vector2.zero,
                 Vector2.zero);
 
@@ -11363,8 +11517,8 @@ namespace HeroLog.Prototype
                 "모험가",
                 Gold,
                 Navy,
-                new Vector2(0.04f, 0.73f),
-                new Vector2(0.49f, 0.82f),
+                new Vector2(0.04f, 0.765f),
+                new Vector2(0.49f, 0.838f),
                 Vector2.zero,
                 Vector2.zero);
             petGrowthTabButton = CreateButton(
@@ -11373,8 +11527,8 @@ namespace HeroLog.Prototype
                 "펫",
                 HeroLogUiTheme.SurfaceSubtle,
                 Navy,
-                new Vector2(0.51f, 0.73f),
-                new Vector2(0.96f, 0.82f),
+                new Vector2(0.51f, 0.765f),
+                new Vector2(0.96f, 0.838f),
                 Vector2.zero,
                 Vector2.zero);
             adventurerGrowthTabButton.onClick.AddListener(
@@ -11396,8 +11550,8 @@ namespace HeroLog.Prototype
                     F(HeroLogTextKey.Level, 1),
                 Gold,
                 Navy,
-                new Vector2(0.04f, 0.59f),
-                new Vector2(0.265f, 0.71f),
+                new Vector2(0.04f, 0.645f),
+                new Vector2(0.265f, 0.75f),
                 Vector2.zero,
                 Vector2.zero);
             warriorGrowthButton = CreateButton(
@@ -11408,8 +11562,8 @@ namespace HeroLog.Prototype
                     T(HeroLogTextKey.UnlockRequired),
                 Mint,
                 Navy,
-                new Vector2(0.275f, 0.59f),
-                new Vector2(0.495f, 0.71f),
+                new Vector2(0.275f, 0.645f),
+                new Vector2(0.495f, 0.75f),
                 Vector2.zero,
                 Vector2.zero);
             mageGrowthButton = CreateButton(
@@ -11420,8 +11574,8 @@ namespace HeroLog.Prototype
                     T(HeroLogTextKey.UnlockRequired),
                 HeroLogUiTheme.SurfaceSubtle,
                 Navy,
-                new Vector2(0.505f, 0.59f),
-                new Vector2(0.725f, 0.71f),
+                new Vector2(0.505f, 0.645f),
+                new Vector2(0.725f, 0.75f),
                 Vector2.zero,
                 Vector2.zero);
             rogueGrowthButton = CreateButton(
@@ -11432,8 +11586,8 @@ namespace HeroLog.Prototype
                     T(HeroLogTextKey.UnlockRequired),
                 HeroLogUiTheme.SurfaceSubtle,
                 Navy,
-                new Vector2(0.735f, 0.59f),
-                new Vector2(0.96f, 0.71f),
+                new Vector2(0.735f, 0.645f),
+                new Vector2(0.96f, 0.75f),
                 Vector2.zero,
                 Vector2.zero);
 
@@ -11460,8 +11614,8 @@ namespace HeroLog.Prototype
                 "능력치",
                 Gold,
                 Navy,
-                new Vector2(0.04f, 0.50f),
-                new Vector2(0.49f, 0.57f),
+                new Vector2(0.04f, 0.56f),
+                new Vector2(0.49f, 0.632f),
                 Vector2.zero,
                 Vector2.zero);
             growthSkillsTabButton = CreateButton(
@@ -11470,8 +11624,8 @@ namespace HeroLog.Prototype
                 "스킬",
                 HeroLogUiTheme.SurfaceSubtle,
                 Navy,
-                new Vector2(0.51f, 0.50f),
-                new Vector2(0.96f, 0.57f),
+                new Vector2(0.51f, 0.56f),
+                new Vector2(0.96f, 0.632f),
                 Vector2.zero,
                 Vector2.zero);
             growthStatsTabButton.onClick.AddListener(
@@ -11489,8 +11643,8 @@ namespace HeroLog.Prototype
                 "GrowthHeroCard",
                 growthPanel,
                 HeroLogUiTheme.Surface,
-                new Vector2(0.04f, 0.31f),
-                new Vector2(0.96f, 0.57f),
+                new Vector2(0.04f, 0.305f),
+                new Vector2(0.96f, 0.545f),
                 Vector2.zero,
                 Vector2.zero);
             StylePaperCard(heroCard, important: false);
@@ -11499,10 +11653,11 @@ namespace HeroLog.Prototype
                 "GrowthPortrait",
                 heroCard,
                 Color.white,
-                new Vector2(0.03f, 0.08f),
-                new Vector2(0.38f, 0.92f),
+                new Vector2(0.21f, 0.5f),
+                new Vector2(0.21f, 0.5f),
                 Vector2.zero,
                 Vector2.zero);
+            portrait.sizeDelta = Vector2.one * 128f;
             growthPortraitImage = portrait.GetComponent<Image>();
             growthPortraitImage.preserveAspect = true;
 
@@ -11513,7 +11668,7 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.SubtitleSize,
                 Coral,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.42f, 0.65f),
+                new Vector2(0.43f, 0.65f),
                 new Vector2(0.96f, 0.9f),
                 Vector2.zero,
                 Vector2.zero,
@@ -11528,7 +11683,7 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.TitleSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.42f, 0.38f),
+                new Vector2(0.43f, 0.38f),
                 new Vector2(0.96f, 0.7f),
                 Vector2.zero,
                 Vector2.zero,
@@ -11540,7 +11695,7 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.BodySize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.42f, 0.1f),
+                new Vector2(0.43f, 0.1f),
                 new Vector2(0.96f, 0.42f),
                 Vector2.zero,
                 Vector2.zero,
@@ -11550,19 +11705,19 @@ namespace HeroLog.Prototype
                 "GrowthAttack",
                 growthPanel,
                 "공격력\n11",
-                new Vector2(0.04f, 0.12f),
+                new Vector2(0.04f, 0.135f),
                 new Vector2(0.335f, 0.29f));
             growthHealthText = CreateGrowthStatCard(
                 "GrowthHealth",
                 growthPanel,
                 "최대 HP\n90",
-                new Vector2(0.352f, 0.12f),
+                new Vector2(0.352f, 0.135f),
                 new Vector2(0.648f, 0.29f));
             growthCriticalText = CreateGrowthStatCard(
                 "GrowthCritical",
                 growthPanel,
                 "치명타\n8.0%",
-                new Vector2(0.665f, 0.12f),
+                new Vector2(0.665f, 0.135f),
                 new Vector2(0.96f, 0.29f));
 
             growthStatusText = CreateText(
@@ -11575,8 +11730,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.04f, 0.01f),
-                new Vector2(0.52f, 0.1f),
+                new Vector2(0.04f, 0.025f),
+                new Vector2(0.52f, 0.115f),
                 new Vector2(4f, 0f),
                 Vector2.zero,
                 FontStyle.Bold);
@@ -11590,8 +11745,8 @@ namespace HeroLog.Prototype
                 F(HeroLogTextKey.Grow, 40),
                 Gold,
                 Navy,
-                new Vector2(0.54f, 0.01f),
-                new Vector2(0.96f, 0.1f),
+                new Vector2(0.54f, 0.025f),
+                new Vector2(0.96f, 0.115f),
                 Vector2.zero,
                 Vector2.zero);
             growthLevelUpText = growthLevelUpButton
@@ -11632,8 +11787,8 @@ namespace HeroLog.Prototype
                 "GrowthSkillRoot",
                 growthPanel,
                 new Color(0f, 0f, 0f, 0f),
-                new Vector2(0.04f, 0.01f),
-                new Vector2(0.96f, 0.50f),
+                new Vector2(0.04f, 0.025f),
+                new Vector2(0.96f, 0.55f),
                 Vector2.zero,
                 Vector2.zero);
             growthSkillEquippedText = CreateText(
@@ -11785,11 +11940,11 @@ namespace HeroLog.Prototype
             for (int index = 0; index < growthSkillButtons.Length; index++)
             {
                 int skillIndex = index;
-                float top = 0.69f - index * 0.16f;
+                float top = 0.69f - index * 0.20f;
                 GrowthSkillCardView card = CreateGrowthSkillCard(
                     $"GrowthSkill{index + 1}",
                     growthSkillRoot,
-                    new Vector2(0f, top - 0.145f),
+                    new Vector2(0f, top - 0.19f),
                     new Vector2(1f, top),
                     index);
                 growthSkillCardViews[index] = card;
@@ -13441,6 +13596,13 @@ namespace HeroLog.Prototype
                 : Color.white;
             growthClassText.text =
                 GetClassDisplayName(selectedGrowthClass);
+            growthClassText.color = selectedGrowthClass switch
+            {
+                AdventurerClass.Mage => HeroLogUiTokens.Violet,
+                AdventurerClass.Rogue =>
+                    new Color32(85, 201, 154, 255),
+                _ => Coral
+            };
             growthLevelText.text =
                 $"{GetClassNickname(selectedGrowthClass)}  ·  " +
                 F(HeroLogTextKey.Level, selected.Level);
@@ -14494,10 +14656,13 @@ namespace HeroLog.Prototype
                 "IconTile",
                 root,
                 SkillUiTokens.IconTile,
-                new Vector2(0.025f, 0.13f),
-                new Vector2(0.175f, 0.87f),
+                new Vector2(0f, 0.5f),
+                new Vector2(0f, 0.5f),
                 Vector2.zero,
                 Vector2.zero);
+            iconTile.pivot = new Vector2(0f, 0.5f);
+            iconTile.anchoredPosition = new Vector2(8f, 0f);
+            iconTile.sizeDelta = Vector2.one * 54f;
             StyleRoundedPanel(
                 iconTile,
                 SkillUiTokens.IconTile,
@@ -14523,7 +14688,7 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.MicroSize,
                 SkillUiTokens.Ready,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.205f, 0.65f),
+                new Vector2(0.205f, 0.62f),
                 new Vector2(0.73f, 0.93f),
                 Vector2.zero,
                 Vector2.zero,
@@ -14535,7 +14700,7 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.MicroSize,
                 index == 0 ? SkillUiTokens.Ready : Navy,
                 TextAnchor.MiddleRight,
-                new Vector2(0.72f, 0.65f),
+                new Vector2(0.72f, 0.62f),
                 new Vector2(0.965f, 0.93f),
                 Vector2.zero,
                 Vector2.zero,
@@ -14547,8 +14712,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.205f, 0.35f),
-                new Vector2(0.965f, 0.68f),
+                new Vector2(0.205f, 0.32f),
+                new Vector2(0.965f, 0.66f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -14559,14 +14724,14 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.MicroSize,
                 HeroLogUiTheme.Secondary,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.205f, 0.08f),
-                new Vector2(0.965f, 0.39f),
+                new Vector2(0.205f, 0.04f),
+                new Vector2(0.965f, 0.34f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Normal);
             effectText.enableAutoSizing = true;
-            effectText.fontSizeMin = 7;
-            effectText.fontSizeMax = HeroLogUiTheme.MicroSize;
+            effectText.fontSizeMin = 10;
+            effectText.fontSizeMax = 10;
             return new GrowthSkillCardView(
                 button,
                 cardImage,
