@@ -362,7 +362,7 @@ namespace HeroLog.UI
             {
                 AdventurerClass.Archer => "바람길잡이",
                 AdventurerClass.Warrior => "강철심장",
-                AdventurerClass.Mage => "별빛술사",
+                AdventurerClass.Mage => "별빛",
                 AdventurerClass.Rogue => "밤그림자",
                 _ => "모험가"
             };

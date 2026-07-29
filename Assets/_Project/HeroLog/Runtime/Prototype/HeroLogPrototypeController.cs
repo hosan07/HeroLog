@@ -228,6 +228,7 @@ namespace HeroLog.Prototype
         private TMP_Text offlineDismantleText;
         private TMP_Text archerHealthText;
         private TMP_Text warriorHealthText;
+        private TMP_Text mageHealthText;
         private TMP_Text bossTimerText;
         private Image monsterHealthFill;
         private Image dungeonBattleEnemyFill;
@@ -236,6 +237,7 @@ namespace HeroLog.Prototype
         private Image dungeonClearVfxImage;
         private Image archerHealthFill;
         private Image warriorHealthFill;
+        private Image mageHealthFill;
         private Image survivalEffectImage;
         private Image growthPortraitImage;
         private Image equipmentPortraitImage;
@@ -287,10 +289,13 @@ namespace HeroLog.Prototype
         private Button saveStatusPrimaryButton;
         private RectTransform heroAvatar;
         private RectTransform warriorAvatar;
+        private RectTransform mageAvatar;
         private CanvasGroup heroCanvasGroup;
         private CanvasGroup warriorCanvasGroup;
+        private CanvasGroup mageCanvasGroup;
         private Image heroAvatarImage;
         private Image warriorAvatarImage;
+        private Image mageAvatarImage;
         private Animator heroAnimator;
         private Animator warriorAnimator;
         private MonsterVisual firstMonster;
@@ -314,8 +319,10 @@ namespace HeroLog.Prototype
         private float backgroundScrollOffset;
         private float groundScrollOffset;
         private float warriorJoinReveal;
+        private float mageJoinReveal;
         private float archerHitPulse;
         private float warriorHitPulse;
+        private float mageHitPulse;
         private float safeReturnTimeRemaining;
         private float bossAttackPulse;
         private float bossVictoryTimeRemaining;
@@ -394,6 +401,10 @@ namespace HeroLog.Prototype
         private SkillBattleContext selectedSkillInfoContext;
         private readonly GameObject[] adventurerGrowthObjects =
             new GameObject[10];
+        private RectTransform mageRecruitmentOverlay;
+        private TMP_Text mageRecruitmentConditionText;
+        private TMP_Text mageRecruitmentStatusText;
+        private Button mageRecruitmentConfirmButton;
 
         private void Awake()
         {
@@ -639,6 +650,10 @@ namespace HeroLog.Prototype
                     warriorHitPulse,
                     0f,
                     Time.deltaTime * 6f);
+                mageHitPulse = Mathf.MoveTowards(
+                    mageHitPulse,
+                    0f,
+                    Time.deltaTime * 6f);
                 AnimateTravel(Time.deltaTime);
                 AnimateBattle();
                 RefreshInterface();
@@ -730,6 +745,9 @@ namespace HeroLog.Prototype
                 {
                     if (result.StageAdvanced)
                     {
+                        equipmentFlow.LastSafeStageId =
+                            StageIdMappingPolicy.ToContentStageId(
+                                simulation.Stage - 1);
                         RecordMissionEvent(
                             "main_stage_cleared",
                             1,
@@ -779,6 +797,10 @@ namespace HeroLog.Prototype
                 deltaTime * 6f);
             warriorHitPulse = Mathf.MoveTowards(
                 warriorHitPulse,
+                0f,
+                deltaTime * 6f);
+            mageHitPulse = Mathf.MoveTowards(
+                mageHitPulse,
                 0f,
                 deltaTime * 6f);
             projectileProgress = Mathf.MoveTowards(
@@ -960,7 +982,7 @@ namespace HeroLog.Prototype
             safeReturnTimeRemaining =
                 partySurvival.SafeReturnDelaySeconds;
             equipmentFlow.LastSafeStageId =
-                $"2-{returnStage}";
+                StageIdMappingPolicy.ToContentStageId(returnStage);
             simulation.RestoreStage(returnStage);
             bossBattle.Reset();
             projectileProgress = 1f;
@@ -1088,6 +1110,10 @@ namespace HeroLog.Prototype
             {
                 warriorHitPulse = 1f;
             }
+            else if (result.LastTargetClass == AdventurerClass.Mage)
+            {
+                mageHitPulse = 1f;
+            }
 
             statusText.text = F(
                 HeroLogTextKey.AdventurerHit,
@@ -1116,7 +1142,7 @@ namespace HeroLog.Prototype
             safeReturnTimeRemaining =
                 partySurvival.SafeReturnDelaySeconds;
             equipmentFlow.LastSafeStageId =
-                $"2-{returnStage}";
+                StageIdMappingPolicy.ToContentStageId(returnStage);
             simulation.RestoreStage(returnStage);
             if (lastFailedStage == bossBattle.StageNumber)
             {
@@ -1287,6 +1313,7 @@ namespace HeroLog.Prototype
                     : 0f,
                 -20f + Mathf.Sin(Time.time * 2.4f) * 2f);
             AnimateWarrior();
+            AnimateMage();
             RefreshSurvivalEffect();
 
             if (!archerAlive || projectileProgress >= 1f)
@@ -1367,6 +1394,52 @@ namespace HeroLog.Prototype
             warriorAvatar.anchoredPosition = new Vector2(
                 -48f,
                 -24f + Mathf.Sin(Time.time * 2.4f + 0.8f) * 2f);
+        }
+
+        private void AnimateMage()
+        {
+            bool isDeployed =
+                party.GetSnapshot(AdventurerClass.Mage).IsDeployed;
+            if (!isDeployed)
+            {
+                mageAvatar.gameObject.SetActive(false);
+                return;
+            }
+
+            mageAvatar.gameObject.SetActive(true);
+            bool mageAlive =
+                partySurvival.IsAlive(AdventurerClass.Mage);
+            mageJoinReveal = Mathf.MoveTowards(
+                mageJoinReveal,
+                1f,
+                Time.deltaTime * 3.5f);
+            mageCanvasGroup.alpha = mageAlive
+                ? mageJoinReveal
+                : 0.35f;
+            float joinScale = Mathf.Lerp(
+                0.55f,
+                1f,
+                1f - Mathf.Pow(1f - mageJoinReveal, 2f));
+            float pulse = mageAlive
+                ? 1f + mageHitPulse * 0.05f
+                : 0.82f;
+            mageAvatar.localScale = new Vector3(
+                joinScale * pulse,
+                joinScale * pulse,
+                1f);
+            mageAvatar.localRotation = Quaternion.Euler(
+                0f,
+                0f,
+                mageAlive ? 0f : -7f);
+            mageAvatarImage.color = mageAlive
+                ? Color.Lerp(
+                    Sky,
+                    new Color(1f, 0.42f, 0.38f, 1f),
+                    mageHitPulse)
+                : new Color(0.45f, 0.48f, 0.52f, 1f);
+            mageAvatar.anchoredPosition = new Vector2(
+                62f,
+                -22f + Mathf.Sin(Time.time * 2.4f + 1.6f) * 2f);
         }
 
         private static void UpdateMonsterVisual(
@@ -1554,6 +1627,11 @@ namespace HeroLog.Prototype
             {
                 effect = hitEffectSprite;
                 position = new Vector2(18f, -10f);
+            }
+            else if (mageHitPulse > 0f)
+            {
+                effect = hitEffectSprite;
+                position = new Vector2(62f, -12f);
             }
 
             survivalEffectImage.sprite = effect;
@@ -1794,22 +1872,40 @@ namespace HeroLog.Prototype
                 party.GetSnapshot(AdventurerClass.Warrior).IsDeployed;
             warriorHealthText.transform.parent.gameObject.SetActive(
                 warriorDeployed);
-            if (!warriorDeployed)
+            if (warriorDeployed)
             {
-                return;
+                AdventurerBattleSnapshot warrior =
+                    partySurvival.GetSnapshot(
+                        AdventurerClass.Warrior);
+                warriorHealthText.text = F(
+                    HeroLogTextKey.AdventurerHealth,
+                    GetClassDisplayName(AdventurerClass.Warrior),
+                    warrior.CurrentHealth,
+                    warrior.MaxHealth);
+                warriorHealthFill.fillAmount = warrior.HealthRatio;
+                warriorHealthFill.color = warrior.IsAlive
+                    ? Coral
+                    : HeroLogUiTheme.Disabled;
             }
 
-            AdventurerBattleSnapshot warrior =
-                partySurvival.GetSnapshot(AdventurerClass.Warrior);
-            warriorHealthText.text = F(
-                HeroLogTextKey.AdventurerHealth,
-                GetClassDisplayName(AdventurerClass.Warrior),
-                warrior.CurrentHealth,
-                warrior.MaxHealth);
-            warriorHealthFill.fillAmount = warrior.HealthRatio;
-            warriorHealthFill.color = warrior.IsAlive
-                ? Coral
-                : HeroLogUiTheme.Disabled;
+            bool mageDeployed =
+                party.GetSnapshot(AdventurerClass.Mage).IsDeployed;
+            mageHealthText.transform.parent.gameObject.SetActive(
+                mageDeployed);
+            if (mageDeployed)
+            {
+                AdventurerBattleSnapshot mage =
+                    partySurvival.GetSnapshot(AdventurerClass.Mage);
+                mageHealthText.text = F(
+                    HeroLogTextKey.AdventurerHealth,
+                    GetClassDisplayName(AdventurerClass.Mage),
+                    mage.CurrentHealth,
+                    mage.MaxHealth);
+                mageHealthFill.fillAmount = mage.HealthRatio;
+                mageHealthFill.color = mage.IsAlive
+                    ? Sky
+                    : HeroLogUiTheme.Disabled;
+            }
         }
 
         private void BuildInterface()
@@ -1859,6 +1955,7 @@ namespace HeroLog.Prototype
             BuildMissionOverlay(safeArea);
             BuildOfflinePanel(safeArea);
             BuildSaveStatusInterface(safeArea);
+            BuildMageRecruitmentOverlay(safeArea);
         }
 
         private void BuildMissionEntry(RectTransform safeArea)
@@ -1898,6 +1995,243 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
+        }
+
+        private void BuildMageRecruitmentOverlay(
+            RectTransform safeArea)
+        {
+            mageRecruitmentOverlay = CreateImage(
+                "MageRecruitmentOverlay",
+                safeArea,
+                new Color32(18, 31, 46, 220),
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero);
+            mageRecruitmentOverlay
+                .GetComponent<Image>().raycastTarget = true;
+
+            RectTransform card = CreateImage(
+                "MageRecruitmentCard",
+                mageRecruitmentOverlay,
+                Cream,
+                new Vector2(0.07f, 0.29f),
+                new Vector2(0.93f, 0.72f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                card,
+                Cream,
+                Gold,
+                addShadow: true);
+
+            CreateText(
+                "Eyebrow",
+                card,
+                "NEW ADVENTURER",
+                HeroLogUiTheme.MicroSize,
+                Gold,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.86f),
+                new Vector2(0.94f, 0.96f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            CreateText(
+                "Title",
+                card,
+                "새로운 모험가 합류",
+                HeroLogUiTheme.TitleSize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.72f),
+                new Vector2(0.94f, 0.88f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            CreateText(
+                "MageName",
+                card,
+                "별빛 · 마법사",
+                HeroLogUiTheme.SubtitleSize,
+                Coral,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.62f),
+                new Vector2(0.94f, 0.74f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            RectTransform conditions = CreateImage(
+                "Conditions",
+                card,
+                HeroLogUiTheme.SurfaceSubtle,
+                new Vector2(0.07f, 0.37f),
+                new Vector2(0.93f, 0.61f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                conditions,
+                HeroLogUiTheme.SurfaceSubtle,
+                new Color32(37, 52, 67, 50),
+                addShadow: false);
+            mageRecruitmentConditionText = CreateText(
+                "ConditionText",
+                conditions,
+                string.Empty,
+                HeroLogUiTheme.LabelSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                Vector2.zero,
+                Vector2.one,
+                new Vector2(14f, 8f),
+                new Vector2(-14f, -8f),
+                FontStyle.Bold);
+
+            mageRecruitmentStatusText = CreateText(
+                "Status",
+                card,
+                "10,000 골드를 사용해 마법사를 파티에 합류시킬까요?",
+                HeroLogUiTheme.LabelSize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.07f, 0.24f),
+                new Vector2(0.93f, 0.37f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Normal);
+
+            Button close = CreateButton(
+                "Close",
+                card,
+                "닫기",
+                HeroLogUiTheme.SurfaceSubtle,
+                Navy,
+                new Vector2(0.07f, 0.07f),
+                new Vector2(0.45f, 0.22f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedButton(
+                close,
+                HeroLogUiTheme.SurfaceSubtle);
+            close.onClick.AddListener(HideMageRecruitmentOverlay);
+
+            mageRecruitmentConfirmButton = CreateButton(
+                "Confirm",
+                card,
+                "마법사 합류",
+                Gold,
+                Navy,
+                new Vector2(0.48f, 0.07f),
+                new Vector2(0.93f, 0.22f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedButton(
+                mageRecruitmentConfirmButton,
+                Gold);
+            mageRecruitmentConfirmButton.onClick.AddListener(
+                TryConfirmMageRecruitment);
+
+            mageRecruitmentOverlay.gameObject.SetActive(false);
+        }
+
+        private void ShowMageRecruitmentOverlay()
+        {
+            if (party.IsUnlocked(AdventurerClass.Mage))
+            {
+                selectedGrowthClass = AdventurerClass.Mage;
+                ShowGrowthView();
+                return;
+            }
+
+            bool stageReady = highestClearedStage >= 20;
+            bool warriorReady =
+                party.IsUnlocked(AdventurerClass.Warrior);
+            bool goldReady = gold >= 10000;
+            mageRecruitmentConditionText.text =
+                $"{(stageReady ? "✓" : "·")} 메인 스테이지 20 클리어\n" +
+                $"{(warriorReady ? "✓" : "·")} 전사 보유\n" +
+                $"{(goldReady ? "✓" : "·")} 10,000 골드";
+            mageRecruitmentStatusText.text = stageReady
+                ? warriorReady
+                    ? goldReady
+                        ? "10,000 골드를 사용해 마법사를 파티에 합류시킬까요?"
+                        : "마법사 합류에 필요한 골드가 부족해요."
+                    : "전사가 먼저 파티에 합류해야 합니다."
+                : "메인 스테이지 20을 클리어하면 마법사가 찾아옵니다.";
+            mageRecruitmentConfirmButton.interactable = true;
+            mageRecruitmentConfirmButton.targetGraphic.color =
+                stageReady && warriorReady && goldReady
+                    ? Gold
+                    : HeroLogUiTheme.Disabled;
+            mageRecruitmentOverlay.gameObject.SetActive(true);
+            mageRecruitmentOverlay.SetAsLastSibling();
+        }
+
+        private void HideMageRecruitmentOverlay()
+        {
+            mageRecruitmentOverlay?.gameObject.SetActive(false);
+        }
+
+        private void TryConfirmMageRecruitment()
+        {
+            AdventurerPartySaveData partyBefore =
+                party.CapturePartyState();
+            AdventurerSkillLoadoutSaveData skillsBefore =
+                skillLoadouts.Capture();
+            int goldBefore = gold;
+            AdventurerClass previousGrowthClass =
+                selectedGrowthClass;
+
+            AdventurerPurchaseResult result =
+                party.TryRecruitMage(
+                    highestClearedStage,
+                    gold);
+            if (!result.Succeeded)
+            {
+                mageRecruitmentStatusText.text =
+                    GetMageRecruitmentFailureText(result.Status);
+                return;
+            }
+
+            gold = result.RemainingGold;
+            selectedGrowthClass = AdventurerClass.Mage;
+            skillLoadouts.SynchronizeUnlocks(party);
+            if (!SaveEquipmentFlowState())
+            {
+                party.RestorePartyState(partyBefore);
+                skillLoadouts.Restore(skillsBefore, party);
+                gold = goldBefore;
+                selectedGrowthClass = previousGrowthClass;
+                mageRecruitmentStatusText.text =
+                    "저장에 실패해 합류를 완료하지 못했습니다.";
+                RefreshInterface();
+                return;
+            }
+
+            SynchronizePartySurvival();
+            mageJoinReveal = 0f;
+            mageRecruitmentStatusText.text =
+                "별빛 마법사가 파티 3번에 합류했어요.";
+            HideMageRecruitmentOverlay();
+            ShowGrowthView();
+        }
+
+        private static string GetMageRecruitmentFailureText(
+            AdventurerPurchaseStatus status)
+        {
+            return status switch
+            {
+                AdventurerPurchaseStatus.StageRequirementNotMet =>
+                    "메인 스테이지 20을 클리어하면 마법사가 찾아옵니다.",
+                AdventurerPurchaseStatus.PreviousClassRequired =>
+                    "전사가 먼저 파티에 합류해야 합니다.",
+                AdventurerPurchaseStatus.InsufficientGold =>
+                    "마법사 합류에 필요한 골드가 부족해요.",
+                AdventurerPurchaseStatus.AlreadyOwned =>
+                    "마법사는 이미 파티에 합류했습니다.",
+                _ => "마법사 합류 조건을 다시 확인해 주세요."
+            };
         }
 
         private void BuildMissionOverlay(RectTransform safeArea)
@@ -3329,17 +3663,25 @@ namespace HeroLog.Prototype
                 field,
                 Mint,
                 new Vector2(0.05f, 0.69f),
-                new Vector2(0.48f, 0.755f),
+                new Vector2(0.34f, 0.755f),
                 out archerHealthFill,
                 out archerHealthText);
             CreatePartyHealthBar(
                 "WarriorHealth",
                 field,
                 Coral,
-                new Vector2(0.52f, 0.69f),
-                new Vector2(0.95f, 0.755f),
+                new Vector2(0.355f, 0.69f),
+                new Vector2(0.645f, 0.755f),
                 out warriorHealthFill,
                 out warriorHealthText);
+            CreatePartyHealthBar(
+                "MageHealth",
+                field,
+                Sky,
+                new Vector2(0.66f, 0.69f),
+                new Vector2(0.95f, 0.755f),
+                out mageHealthFill,
+                out mageHealthText);
 
             targetMarker = CreateText(
                 "TargetMarker",
@@ -3421,6 +3763,21 @@ namespace HeroLog.Prototype
                 warriorAvatar.gameObject.AddComponent<CanvasGroup>();
             warriorCanvasGroup.alpha = 0f;
             warriorAvatar.gameObject.SetActive(false);
+
+            mageAvatar = CreateAvatar(
+                "Mage",
+                field,
+                Sky,
+                new Vector2(56f, -22f),
+                HeroLogLocalization.ClassName(AdventurerClass.Mage),
+                sprite: null,
+                size: new Vector2(86f, 128f),
+                animatorController: null);
+            mageAvatarImage = mageAvatar.GetComponent<Image>();
+            mageCanvasGroup =
+                mageAvatar.gameObject.AddComponent<CanvasGroup>();
+            mageCanvasGroup.alpha = 0f;
+            mageAvatar.gameObject.SetActive(false);
 
             arrow = CreateImage(
                 "Arrow",
@@ -3679,7 +4036,8 @@ namespace HeroLog.Prototype
 
         private string CurrentStageId()
         {
-            return $"2-{Mathf.Max(1, simulation.Stage)}";
+            return StageIdMappingPolicy.ToContentStageId(
+                Mathf.Max(1, simulation.Stage));
         }
 
         private bool SaveEquipmentFlowState()
@@ -3898,13 +4256,11 @@ namespace HeroLog.Prototype
                 return fallback;
             }
 
-            int separator = stageId.LastIndexOf('-');
-            string number = separator >= 0
-                ? stageId.Substring(separator + 1)
-                : stageId;
-            return int.TryParse(number, out int parsed)
-                ? Mathf.Max(1, parsed)
-                : fallback;
+            return StageIdMappingPolicy.TryToGlobalStage(
+                stageId,
+                out int parsed)
+                    ? Mathf.Max(1, parsed)
+                    : fallback;
         }
 
         private void BuildEquipmentPanel(RectTransform safeArea)
@@ -4011,6 +4367,8 @@ namespace HeroLog.Prototype
                 () => SelectEquipmentClass(AdventurerClass.Archer));
             warriorEquipmentButton.onClick.AddListener(
                 () => SelectEquipmentClass(AdventurerClass.Warrior));
+            mageEquipmentButton.onClick.AddListener(
+                () => SelectEquipmentClass(AdventurerClass.Mage));
 
             RectTransform loadoutCard = CreateImage(
                 "EquipmentLoadoutCard",
@@ -4477,6 +4835,10 @@ namespace HeroLog.Prototype
         {
             if (!party.IsUnlocked(adventurerClass))
             {
+                if (adventurerClass == AdventurerClass.Mage)
+                {
+                    ShowMageRecruitmentOverlay();
+                }
                 return;
             }
 
@@ -4937,10 +5299,13 @@ namespace HeroLog.Prototype
                 party.GetSnapshot(selectedEquipmentClass);
             EquipmentItemSnapshot[] items =
                 party.GetOwnedEquipment(selectedEquipmentClass);
-            equipmentPortraitImage.sprite = selectedEquipmentClass ==
-                AdventurerClass.Warrior
-                ? warriorSprite
-                : heroSprite;
+            equipmentPortraitImage.sprite =
+                selectedEquipmentClass switch
+                {
+                    AdventurerClass.Warrior => warriorSprite,
+                    AdventurerClass.Archer => heroSprite,
+                    _ => null
+                };
             equipmentPortraitImage.color =
                 equipmentPortraitImage.sprite == null
                     ? Mint
@@ -5118,7 +5483,9 @@ namespace HeroLog.Prototype
                 party.GetSnapshot(adventurerClass);
             bool isSelected =
                 adventurerClass == selectedEquipmentClass;
-            button.interactable = snapshot.IsUnlocked;
+            button.interactable =
+                snapshot.IsUnlocked ||
+                adventurerClass == AdventurerClass.Mage;
             button.targetGraphic.color = !snapshot.IsUnlocked
                 ? HeroLogUiTheme.SurfaceSubtle
                 : isSelected
@@ -6782,6 +7149,106 @@ namespace HeroLog.Prototype
             offlinePanel?.gameObject.SetActive(false);
             petGachaResultOverlay?.gameObject.SetActive(false);
             skillInfoOverlay?.gameObject.SetActive(false);
+            mageRecruitmentOverlay?.gameObject.SetActive(false);
+        }
+
+        public string ShowMageRecruitmentPreviewForCapture()
+        {
+            HideTransientPanelsForCapture();
+            SetMageCaptureState(
+                isUnlocked: false,
+                level: 1);
+            highestClearedStage = 20;
+            gold = Mathf.Max(gold, 10000);
+            ShowGrowthView();
+            ShowMageRecruitmentOverlay();
+            return "mage=recruitment,stage=20,warrior=true,gold=10000";
+        }
+
+        public string ShowMageGrowthPreviewForCapture()
+        {
+            HideTransientPanelsForCapture();
+            SetMageCaptureState(
+                isUnlocked: true,
+                level: 15);
+            selectedGrowthClass = AdventurerClass.Mage;
+            ShowGrowthView();
+            SelectGrowthTab(false);
+            SelectGrowthSkillSubtab(false);
+            RefreshGrowthInterface();
+            return "mage=growth,level=15,party-slot=3";
+        }
+
+        public string ShowMageEquipmentPreviewForCapture()
+        {
+            HideTransientPanelsForCapture();
+            SetMageCaptureState(
+                isUnlocked: true,
+                level: 15);
+            party.GrantEquipment(
+                "eqp.mage.starter.weapon",
+                EquipmentRarity.Rare);
+            party.GrantEquipment(
+                "eqp.mage.starter.offhand",
+                EquipmentRarity.Common);
+            party.TryEquip(
+                AdventurerClass.Mage,
+                "eqp.mage.starter.weapon");
+            selectedEquipmentClass = AdventurerClass.Mage;
+            ShowEquipmentView();
+            RefreshEquipmentInterface();
+            return "mage=equipment,owned=2,equipped=weapon";
+        }
+
+        public string ShowMageBattlePreviewForCapture()
+        {
+            HideTransientPanelsForCapture();
+            SetMageCaptureState(
+                isUnlocked: true,
+                level: 15);
+            ShowAdventureView();
+            RefreshInterface();
+            return "mage=battle,deployed=true,skill=starlight-burst";
+        }
+
+        private void SetMageCaptureState(
+            bool isUnlocked,
+            int level)
+        {
+            AdventurerPartySaveData data =
+                party.CapturePartyState();
+            for (int index = 0;
+                 index < data.adventurers.Length;
+                 index++)
+            {
+                AdventurerProgressSaveRecord record =
+                    data.adventurers[index];
+                if (record.adventurerClass ==
+                    AdventurerClass.Warrior.ToString())
+                {
+                    record.isUnlocked = true;
+                    record.isDeployed = true;
+                }
+                else if (record.adventurerClass ==
+                         AdventurerClass.Mage.ToString())
+                {
+                    record.isUnlocked = isUnlocked;
+                    record.isDeployed = isUnlocked;
+                    record.level = Mathf.Clamp(
+                        level,
+                        1,
+                        AdventurerParty.MaximumLevel);
+                    record.formationPosition =
+                        PartyFormationPosition.Back.ToString();
+                }
+            }
+
+            party.RestorePartyState(data);
+            skillLoadouts.Restore(
+                skillLoadouts.Capture(),
+                party);
+            SynchronizePartySurvival();
+            mageJoinReveal = 1f;
         }
 
         public string ShowMissionLockedPreviewForCapture()
@@ -7463,6 +7930,8 @@ namespace HeroLog.Prototype
                 () => SelectGrowthClass(AdventurerClass.Archer));
             warriorGrowthButton.onClick.AddListener(
                 () => SelectGrowthClass(AdventurerClass.Warrior));
+            mageGrowthButton.onClick.AddListener(
+                () => SelectGrowthClass(AdventurerClass.Mage));
             StyleRoundedButton(archerGrowthButton, Gold);
             StyleRoundedButton(warriorGrowthButton, Mint);
             StyleRoundedButton(
@@ -9193,6 +9662,10 @@ namespace HeroLog.Prototype
         {
             if (!party.IsUnlocked(adventurerClass))
             {
+                if (adventurerClass == AdventurerClass.Mage)
+                {
+                    ShowMageRecruitmentOverlay();
+                }
                 return;
             }
 
@@ -9279,10 +9752,13 @@ namespace HeroLog.Prototype
                 HeroLogTextKey.OwnedLocked,
                 party.UnlockedCount,
                 AdventurerParty.MaximumPartySize - party.UnlockedCount);
-            growthPortraitImage.sprite = selectedGrowthClass ==
-                AdventurerClass.Warrior
-                ? warriorSprite
-                : heroSprite;
+            growthPortraitImage.sprite =
+                selectedGrowthClass switch
+                {
+                    AdventurerClass.Warrior => warriorSprite,
+                    AdventurerClass.Archer => heroSprite,
+                    _ => null
+                };
             growthPortraitImage.color = growthPortraitImage.sprite == null
                 ? Mint
                 : Color.white;
@@ -9320,7 +9796,9 @@ namespace HeroLog.Prototype
         {
             AdventurerSnapshot snapshot = party.GetSnapshot(adventurerClass);
             bool isSelected = adventurerClass == selectedGrowthClass;
-            button.interactable = snapshot.IsUnlocked;
+            button.interactable =
+                snapshot.IsUnlocked ||
+                adventurerClass == AdventurerClass.Mage;
             button.targetGraphic.color = !snapshot.IsUnlocked
                 ? HeroLogUiTheme.SurfaceSubtle
                 : isSelected

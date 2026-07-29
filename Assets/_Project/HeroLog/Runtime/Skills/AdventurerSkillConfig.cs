@@ -106,6 +106,25 @@ namespace HeroLog.Skills
             AdventurerSkillConfig config =
                 JsonUtility.FromJson<AdventurerSkillConfig>(
                     asset.text);
+            if (config != null)
+            {
+                AdventurerSkillDefinition[] mageSkills =
+                    MageAdventurerConfig.Load().skills;
+                AdventurerSkillDefinition[] combined =
+                    new AdventurerSkillDefinition[
+                        config.skills.Length + mageSkills.Length];
+                Array.Copy(
+                    config.skills,
+                    combined,
+                    config.skills.Length);
+                Array.Copy(
+                    mageSkills,
+                    0,
+                    combined,
+                    config.skills.Length,
+                    mageSkills.Length);
+                config.skills = combined;
+            }
             config?.Validate();
             return config;
         }
@@ -183,7 +202,7 @@ namespace HeroLog.Skills
         {
             if (string.IsNullOrWhiteSpace(version) ||
                 skills == null ||
-                skills.Length != 6)
+                skills.Length != 9)
             {
                 throw new InvalidOperationException(
                     "대표 전투 스킬 설정이 올바르지 않습니다.");
@@ -226,11 +245,13 @@ namespace HeroLog.Skills
 
             if (GetSkills(AdventurerClass.Warrior).Length != 3 ||
                 GetSkills(AdventurerClass.Archer).Length != 3 ||
+                GetSkills(AdventurerClass.Mage).Length != 3 ||
                 GetDefaultSkill(AdventurerClass.Warrior) == null ||
-                GetDefaultSkill(AdventurerClass.Archer) == null)
+                GetDefaultSkill(AdventurerClass.Archer) == null ||
+                GetDefaultSkill(AdventurerClass.Mage) == null)
             {
                 throw new InvalidOperationException(
-                    "전사·궁수 기본 스킬 구성이 올바르지 않습니다.");
+                    "전사·궁수·마법사 기본 스킬 구성이 올바르지 않습니다.");
             }
         }
     }

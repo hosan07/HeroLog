@@ -16,6 +16,7 @@ namespace HeroLog.Party
         Success,
         AlreadyOwned,
         InsufficientGold,
+        StageRequirementNotMet,
         PreviousClassRequired,
         UnknownClass
     }
@@ -192,6 +193,8 @@ namespace HeroLog.Party
 
         public AdventurerParty()
         {
+            MageAdventurerConfig mageConfig =
+                MageAdventurerConfig.Load();
             equipment = new AdventurerEquipment();
             states = new Dictionary<AdventurerClass, AdventurerState>
             {
@@ -209,6 +212,7 @@ namespace HeroLog.Party
                         baseCriticalChance: 0.08f,
                         criticalChancePerLevel: 0.005f,
                         baseLevelUpCost: 40,
+                        levelUpCostPerLevel: 20,
                         isUnlocked: true)
                 },
                 {
@@ -224,22 +228,33 @@ namespace HeroLog.Party
                         maxHealthPerLevel: 22,
                         baseCriticalChance: 0.03f,
                         criticalChancePerLevel: 0.0025f,
-                        baseLevelUpCost: 60)
+                        baseLevelUpCost: 60,
+                        levelUpCostPerLevel: 30)
                 },
                 {
                     AdventurerClass.Mage,
                     new AdventurerState(
                         AdventurerClass.Mage,
-                        purchaseCost: 360,
-                        baseCombatPower: 2200,
-                        combatPowerPerLevel: 300,
-                        baseAttackDamage: 14,
-                        attackDamagePerLevel: 3,
-                        baseMaxHealth: 80,
-                        maxHealthPerLevel: 10,
-                        baseCriticalChance: 0.05f,
-                        criticalChancePerLevel: 0.004f,
-                        baseLevelUpCost: 90)
+                        purchaseCost: mageConfig.unlock.goldCost,
+                        baseCombatPower:
+                            mageConfig.growth.baseCombatPower,
+                        combatPowerPerLevel:
+                            mageConfig.growth.combatPowerPerLevel,
+                        baseAttackDamage:
+                            mageConfig.growth.baseAttackDamage,
+                        attackDamagePerLevel:
+                            mageConfig.growth.attackDamagePerLevel,
+                        baseMaxHealth:
+                            mageConfig.growth.baseMaxHealth,
+                        maxHealthPerLevel:
+                            mageConfig.growth.maxHealthPerLevel,
+                        baseCriticalChance:
+                            mageConfig.growth.baseCriticalChance,
+                        criticalChancePerLevel:
+                            mageConfig.growth.criticalChancePerLevel,
+                        baseLevelUpCost:
+                            mageConfig.growth.baseLevelUpGoldCost,
+                        levelUpCostPerLevel: 45)
                 },
                 {
                     AdventurerClass.Rogue,
@@ -254,7 +269,8 @@ namespace HeroLog.Party
                         maxHealthPerLevel: 11,
                         baseCriticalChance: 0.12f,
                         criticalChancePerLevel: 0.006f,
-                        baseLevelUpCost: 120)
+                        baseLevelUpCost: 120,
+                        levelUpCostPerLevel: 60)
                 }
             };
         }
@@ -635,6 +651,49 @@ namespace HeroLog.Party
                 availableGold - state.PurchaseCost);
         }
 
+        public AdventurerPurchaseResult TryRecruitMage(
+            int highestClearedStage,
+            int availableGold)
+        {
+            if (availableGold < 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(availableGold));
+            }
+
+            AdventurerState mage = states[AdventurerClass.Mage];
+            if (mage.IsUnlocked)
+            {
+                return new AdventurerPurchaseResult(
+                    AdventurerPurchaseStatus.AlreadyOwned,
+                    0,
+                    availableGold);
+            }
+
+            MageAdventurerConfig config =
+                MageAdventurerConfig.Load();
+            if (highestClearedStage <
+                config.unlock.requiredHighestStage)
+            {
+                return new AdventurerPurchaseResult(
+                    AdventurerPurchaseStatus.StageRequirementNotMet,
+                    0,
+                    availableGold);
+            }
+
+            if (!IsUnlocked(AdventurerClass.Warrior))
+            {
+                return new AdventurerPurchaseResult(
+                    AdventurerPurchaseStatus.PreviousClassRequired,
+                    0,
+                    availableGold);
+            }
+
+            return TryPurchase(
+                AdventurerClass.Mage,
+                availableGold);
+        }
+
         public AdventurerGrowthResult TryLevelUp(
             AdventurerClass adventurerClass,
             int availableGold)
@@ -700,6 +759,7 @@ namespace HeroLog.Party
                 float baseCriticalChance,
                 float criticalChancePerLevel,
                 int baseLevelUpCost,
+                int levelUpCostPerLevel,
                 bool isUnlocked = false)
             {
                 Class = adventurerClass;
@@ -713,6 +773,7 @@ namespace HeroLog.Party
                 BaseCriticalChance = baseCriticalChance;
                 CriticalChancePerLevel = criticalChancePerLevel;
                 BaseLevelUpCost = baseLevelUpCost;
+                LevelUpCostPerLevel = levelUpCostPerLevel;
                 Level = 1;
                 Experience = 0;
                 IsUnlocked = isUnlocked;
@@ -742,6 +803,8 @@ namespace HeroLog.Party
 
             public int BaseLevelUpCost { get; }
 
+            public int LevelUpCostPerLevel { get; }
+
             public int Level { get; private set; }
 
             public int Experience { get; private set; }
@@ -770,7 +833,7 @@ namespace HeroLog.Party
 
             public int LevelUpCost =>
                 BaseLevelUpCost +
-                (Level - 1) * (BaseLevelUpCost / 2);
+                (Level - 1) * LevelUpCostPerLevel;
 
             public bool IsUnlocked { get; private set; }
 
@@ -863,9 +926,9 @@ namespace HeroLog.Party
             AdventurerClass[] priority =
             {
                 AdventurerClass.Warrior,
-                AdventurerClass.Rogue,
                 AdventurerClass.Archer,
-                AdventurerClass.Mage
+                AdventurerClass.Mage,
+                AdventurerClass.Rogue
             };
             int deployedIndex = 0;
             for (int index = 0; index < priority.Length; index++)

@@ -17,9 +17,9 @@ namespace HeroLog.Tests.EditMode
         }
 
         [Test]
-        public void Config_ContainsExactSixInitialSkills()
+        public void Config_ContainsInitialAndMageSkills()
         {
-            Assert.That(config.skills, Has.Length.EqualTo(6));
+            Assert.That(config.skills, Has.Length.EqualTo(9));
             Assert.That(
                 config.GetSkill("warrior_whirlwind").level,
                 Is.EqualTo(3));

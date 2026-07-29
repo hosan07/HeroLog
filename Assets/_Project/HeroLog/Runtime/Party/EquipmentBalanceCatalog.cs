@@ -6,7 +6,7 @@ namespace HeroLog.Party
     internal static class EquipmentBalanceCatalog
     {
         private const string ResourcePath = "Data/EquipmentBalance_v002";
-        private const int ExpectedItemCount = 18;
+        private const int ExpectedBaseItemCount = 18;
 
         public static EquipmentBalanceRecord[] Load()
         {
@@ -21,14 +21,29 @@ namespace HeroLog.Party
                 JsonUtility.FromJson<EquipmentBalanceDocument>(asset.text);
             if (document == null ||
                 document.items == null ||
-                document.items.Length != ExpectedItemCount)
+                document.items.Length != ExpectedBaseItemCount)
             {
                 throw new InvalidOperationException(
                     $"Equipment balance {ResourcePath} must contain " +
-                    $"{ExpectedItemCount} items.");
+                    $"{ExpectedBaseItemCount} items.");
             }
 
-            return document.items;
+            EquipmentBalanceRecord[] mageRecords =
+                MageAdventurerConfig.Load().GetEquipmentRecords();
+            EquipmentBalanceRecord[] combined =
+                new EquipmentBalanceRecord[
+                    document.items.Length + mageRecords.Length];
+            Array.Copy(
+                document.items,
+                combined,
+                document.items.Length);
+            Array.Copy(
+                mageRecords,
+                0,
+                combined,
+                document.items.Length,
+                mageRecords.Length);
+            return combined;
         }
     }
 
