@@ -203,9 +203,16 @@ namespace HeroLog.Prototype
         private Button missionDailyTabButton;
         private Button missionAchievementTabButton;
         private TMP_Text missionActivityText;
+        private TMP_Text missionClaimableBadgeText;
         private TMP_Text missionStatusText;
+        private TMP_Text missionLockBannerText;
+        private RectTransform missionLockBanner;
+        private RectTransform missionActivityCard;
+        private Image missionActivityFill;
         private Button missionClaimAllButton;
         private Image missionClaimVfxImage;
+        private RectTransform missionClaimFeedbackCard;
+        private TMP_Text missionClaimFeedbackText;
         private MissionDailyRowView[] missionDailyRows =
             Array.Empty<MissionDailyRowView>();
         private MissionMilestoneView[] missionMilestones =
@@ -334,6 +341,7 @@ namespace HeroLog.Prototype
         private TMP_Text saveStatusDescriptionText;
         private TMP_Text saveToastText;
         private TMP_Text equipmentForgeCurrencyText;
+        private TMP_Text equipmentForgeEyebrowText;
         private TMP_Text equipmentForgeItemText;
         private TMP_Text equipmentForgeProgressText;
         private TMP_Text equipmentForgeCostText;
@@ -385,6 +393,7 @@ namespace HeroLog.Prototype
         private bool resetConfirmationArmed;
         private float lastLifecycleSaveRealtime = -10f;
         private float missionPartialSaveElapsed;
+        private float missionClaimFeedbackRemaining;
         private bool hasUnsavedMissionProgress;
         private float attackPulse;
         private float projectileProgress = 1f;
@@ -3326,10 +3335,11 @@ namespace HeroLog.Prototype
                 "MissionCard",
                 missionOverlay,
                 HeroLogUiTokens.Paper,
-                new Vector2(0.055f, 0.055f),
-                new Vector2(0.945f, 0.94f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
                 Vector2.zero,
                 Vector2.zero);
+            card.sizeDelta = new Vector2(350f, 730f);
             StylePaperCard(card, important: true);
 
             CreateText(
@@ -3431,31 +3441,90 @@ namespace HeroLog.Prototype
 
             BuildMissionDailyContent();
             BuildMissionAchievementContent();
-            RectTransform claimVfx = CreateImage(
-                "MissionClaimVfx",
+            missionClaimFeedbackCard = CreateImage(
+                "MissionClaimFeedbackCard",
                 missionOverlay,
-                Color.white,
-                new Vector2(0.21f, 0.34f),
-                new Vector2(0.79f, 0.66f),
+                HeroLogUiTokens.Paper,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
                 Vector2.zero,
                 Vector2.zero);
+            missionClaimFeedbackCard.sizeDelta =
+                new Vector2(260f, 128f);
+            missionClaimFeedbackCard
+                .GetComponent<Image>()
+                .raycastTarget = false;
+            StylePaperCard(
+                missionClaimFeedbackCard,
+                important: true);
+            RectTransform claimVfx = CreateImage(
+                "MissionClaimVfx",
+                missionClaimFeedbackCard,
+                Color.white,
+                new Vector2(0.5f, 0.67f),
+                new Vector2(0.5f, 0.67f),
+                Vector2.zero,
+                Vector2.zero);
+            claimVfx.sizeDelta = Vector2.one * 72f;
             missionClaimVfxImage = claimVfx.GetComponent<Image>();
             missionClaimVfxImage.preserveAspect = true;
             missionClaimVfxImage.raycastTarget = false;
-            missionClaimVfxImage.gameObject.SetActive(false);
+            missionClaimFeedbackText = CreateText(
+                "MissionClaimFeedbackText",
+                missionClaimFeedbackCard,
+                HeroLogDungeonMissionVisualSync
+                    .MissionClaimFeedback,
+                HeroLogUiTheme.LabelSize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.05f, 0.05f),
+                new Vector2(0.95f, 0.35f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            missionClaimFeedbackText.raycastTarget = false;
+            missionClaimFeedbackCard.gameObject.SetActive(false);
             missionOverlay.gameObject.SetActive(false);
         }
 
         private void BuildMissionDailyContent()
         {
+            missionLockBanner = CreateImage(
+                "MissionLockBanner",
+                missionDailyRoot,
+                HeroLogDungeonMissionVisualSync
+                    .DisabledButtonBackground,
+                new Vector2(0.02f, 0.91f),
+                new Vector2(0.98f, 0.99f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                missionLockBanner,
+                HeroLogDungeonMissionVisualSync
+                    .DisabledButtonBackground,
+                HeroLogUiTokens.Line,
+                addShadow: false);
+            missionLockBannerText = CreateText(
+                "MissionLockBannerText",
+                missionLockBanner,
+                HeroLogDungeonMissionVisualSync.MissionLockedCopy,
+                HeroLogUiTheme.LabelSize,
+                HeroLogDungeonMissionVisualSync.DisabledButtonText,
+                TextAnchor.MiddleCenter,
+                Vector2.zero,
+                Vector2.one,
+                new Vector2(8f, 4f),
+                new Vector2(-8f, -4f),
+                FontStyle.Bold);
             RectTransform activityCard = CreateImage(
                 "MissionActivityCard",
                 missionDailyRoot,
                 new Color32(246, 247, 218, 255),
-                new Vector2(0.02f, 0.72f),
-                new Vector2(0.98f, 0.98f),
+                new Vector2(0.02f, 0.67f),
+                new Vector2(0.98f, 0.90f),
                 Vector2.zero,
                 Vector2.zero);
+            missionActivityCard = activityCard;
             StyleRoundedPanel(
                 activityCard,
                 new Color32(246, 247, 218, 255),
@@ -3469,10 +3538,42 @@ namespace HeroLog.Prototype
                 Navy,
                 TextAnchor.MiddleLeft,
                 new Vector2(0.04f, 0.73f),
+                new Vector2(0.58f, 0.96f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            missionClaimableBadgeText = CreateText(
+                "MissionClaimableBadge",
+                activityCard,
+                "0개 수령 가능",
+                HeroLogUiTheme.MicroSize,
+                Navy,
+                TextAnchor.MiddleRight,
+                new Vector2(0.56f, 0.73f),
                 new Vector2(0.96f, 0.96f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
+            RectTransform activityTrack = CreateImage(
+                "MissionActivityTrack",
+                activityCard,
+                HeroLogUiTokens.Line,
+                new Vector2(0.04f, 0.65f),
+                new Vector2(0.96f, 0.65f),
+                Vector2.zero,
+                Vector2.zero);
+            activityTrack.sizeDelta = new Vector2(0f, 8f);
+            RectTransform activityFillRoot = CreateImage(
+                "MissionActivityFill",
+                activityTrack,
+                HeroLogUiTokens.Action,
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero);
+            activityFillRoot.anchorMax = new Vector2(0f, 1f);
+            missionActivityFill =
+                activityFillRoot.GetComponent<Image>();
 
             missionMilestones =
                 new MissionMilestoneView[
@@ -3528,7 +3629,7 @@ namespace HeroLog.Prototype
                 "MissionDailyList",
                 missionDailyRoot,
                 new Vector2(0.02f, 0.13f),
-                new Vector2(0.98f, 0.69f),
+                new Vector2(0.98f, 0.65f),
                 missions.Config.dailyMissions.Length * 68f);
             missionDailyRows =
                 new MissionDailyRowView[
@@ -3557,10 +3658,13 @@ namespace HeroLog.Prototype
                     "Icon",
                     row,
                     Color.white,
-                    new Vector2(0.02f, 0.12f),
-                    new Vector2(0.18f, 0.88f),
+                    new Vector2(0f, 0.5f),
+                    new Vector2(0f, 0.5f),
                     Vector2.zero,
                     Vector2.zero);
+                iconRoot.pivot = new Vector2(0f, 0.5f);
+                iconRoot.anchoredPosition = new Vector2(8f, 0f);
+                iconRoot.sizeDelta = Vector2.one * 40f;
                 Image icon = iconRoot.GetComponent<Image>();
                 icon.sprite = missionArtCatalog.GetMissionIcon(
                     definition.missionId);
@@ -3590,6 +3694,18 @@ namespace HeroLog.Prototype
                     Vector2.zero,
                     Vector2.zero,
                     FontStyle.Normal);
+                TMP_Text activity = CreateText(
+                    "Activity",
+                    row,
+                    $"+{definition.activityPoints}점",
+                    HeroLogUiTheme.MicroSize,
+                    new Color32(169, 123, 40, 255),
+                    TextAnchor.MiddleRight,
+                    new Vector2(0.70f, 0.78f),
+                    new Vector2(0.97f, 0.98f),
+                    Vector2.zero,
+                    Vector2.zero,
+                    FontStyle.Bold);
                 RectTransform progressTrack = CreateImage(
                     "ProgressTrack",
                     row,
@@ -3640,6 +3756,7 @@ namespace HeroLog.Prototype
                         icon,
                         name,
                         progress,
+                        activity,
                         progressFill,
                         claim);
             }
@@ -3749,10 +3866,13 @@ namespace HeroLog.Prototype
                     "Medal",
                     row,
                     Color.white,
-                    new Vector2(0.02f, 0.10f),
-                    new Vector2(0.18f, 0.90f),
+                    new Vector2(0f, 0.5f),
+                    new Vector2(0f, 0.5f),
                     Vector2.zero,
                     Vector2.zero);
+                medalRoot.pivot = new Vector2(0f, 0.5f);
+                medalRoot.anchoredPosition = new Vector2(8f, 0f);
+                medalRoot.sizeDelta = Vector2.one * 40f;
                 Image medal = medalRoot.GetComponent<Image>();
                 medal.sprite =
                     missionArtCatalog.GetAchievementMedal(1);
@@ -4010,8 +4130,21 @@ namespace HeroLog.Prototype
                 return false;
             }
 
+            string rewardSummary =
+                MissionRewardText(result.Rewards);
+            string feedbackMessage =
+                string.IsNullOrEmpty(rewardSummary)
+                    ? successMessage
+                    : HeroLogDungeonMissionVisualSync
+                        .MissionClaimFeedback +
+                        "\n" +
+                        rewardSummary;
+            SetMissionStatus(feedbackMessage);
+            if (missionClaimFeedbackText != null)
+            {
+                missionClaimFeedbackText.text = feedbackMessage;
+            }
             PlayMissionClaimVfx();
-            SetMissionStatus(successMessage);
             RefreshInterface();
             return true;
         }
@@ -4028,12 +4161,28 @@ namespace HeroLog.Prototype
 
             missionClaimVfxImage.sprite =
                 missionArtCatalog.ClaimFrames[0];
+            missionClaimFeedbackCard.gameObject.SetActive(true);
+            missionClaimFeedbackCard.SetAsLastSibling();
             missionClaimVfxImage.gameObject.SetActive(true);
-            missionClaimVfxImage.transform.SetAsLastSibling();
+            missionClaimFeedbackRemaining = 1.2f;
         }
 
         private void AdvanceMissionClaimVfx(float deltaTime)
         {
+            if (missionClaimFeedbackRemaining > 0f)
+            {
+                missionClaimFeedbackRemaining -=
+                    Mathf.Max(0f, deltaTime);
+                if (missionClaimFeedbackRemaining <= 0f &&
+                    missionStatusText != null)
+                {
+                    missionStatusText.text =
+                        "완료했지만 받지 않은 일일 보상은 " +
+                        "초기화 시 사라집니다.";
+                    missionClaimFeedbackCard.gameObject.SetActive(false);
+                }
+            }
+
             if (!missionClaimVfx.IsPlaying ||
                 missionClaimVfxImage == null ||
                 missionArtCatalog == null)
@@ -4054,9 +4203,14 @@ namespace HeroLog.Prototype
         private void StopMissionClaimVfx()
         {
             missionClaimVfx.Stop();
+            missionClaimFeedbackRemaining = 0f;
             if (missionClaimVfxImage != null)
             {
                 missionClaimVfxImage.gameObject.SetActive(false);
+            }
+            if (missionClaimFeedbackCard != null)
+            {
+                missionClaimFeedbackCard.gameObject.SetActive(false);
             }
         }
 
@@ -4147,9 +4301,23 @@ namespace HeroLog.Prototype
 
         private void RefreshDailyMissionRows(bool unlocked)
         {
+            missionLockBanner.gameObject.SetActive(!unlocked);
+            missionActivityCard.anchorMin = unlocked
+                ? new Vector2(0.02f, 0.71f)
+                : new Vector2(0.02f, 0.67f);
+            missionActivityCard.anchorMax = unlocked
+                ? new Vector2(0.98f, 0.99f)
+                : new Vector2(0.98f, 0.90f);
             missionActivityText.text = unlocked
                 ? $"활동 점수  {missions.ActivityPoints} / 100"
-                : "잠금 · 스테이지 3을 클리어하면 열립니다.";
+                : "활동 점수 0 / 100";
+            missionActivityFill.fillAmount = unlocked
+                ? HeroLogDungeonMissionVisualSync.GetProgressFill(
+                    missions.ActivityPoints,
+                    100)
+                : 0f;
+            missionClaimableBadgeText.gameObject.SetActive(unlocked);
+            int claimableCount = 0;
             for (int index = 0;
                  index < missionMilestones.Length;
                  index++)
@@ -4162,6 +4330,10 @@ namespace HeroLog.Prototype
                     unlocked &&
                     !claimed &&
                     missions.ActivityPoints >= definition.requiredPoints;
+                if (canClaim)
+                {
+                    claimableCount++;
+                }
                 Button button = missionMilestones[index].Button;
                 button.interactable = canClaim;
                 button.targetGraphic.color = claimed
@@ -4194,6 +4366,15 @@ namespace HeroLog.Prototype
                     definition.missionId);
                 bool complete = value >= definition.target;
                 bool canClaim = unlocked && complete && !claimed;
+                MissionCardVisualState visualState =
+                    HeroLogDungeonMissionVisualSync.GetMissionState(
+                        unlocked,
+                        complete,
+                        claimed);
+                if (canClaim)
+                {
+                    claimableCount++;
+                }
                 anyClaimable |= canClaim;
                 view.ProgressText.text =
                     $"{Math.Min(value, definition.target)} / " +
@@ -4211,13 +4392,14 @@ namespace HeroLog.Prototype
                         ? Gold
                         : HeroLogUiTheme.SurfaceSubtle;
                 view.ClaimButton.GetComponentInChildren<TMP_Text>().text =
-                    claimed
-                        ? "받음"
-                        : canClaim
-                            ? "보상 받기"
-                            : complete
-                                ? "완료"
-                                : "진행 중";
+                    visualState switch
+                    {
+                        MissionCardVisualState.Claimed => "받음",
+                        MissionCardVisualState.Claimable => "보상 받기",
+                        _ => "진행 중"
+                    };
+                view.ActivityText.text =
+                    $"+{definition.activityPoints}점";
                 view.Background.color = claimed
                     ? new Color32(240, 249, 242, 255)
                     : canClaim
@@ -4235,12 +4417,22 @@ namespace HeroLog.Prototype
                         : new Color32(111, 199, 154, 255);
             }
 
+            missionClaimableBadgeText.text =
+                HeroLogDungeonMissionVisualSync
+                    .GetClaimableBadge(claimableCount);
             missionClaimAllButton.interactable =
                 unlocked && (anyClaimable || HasClaimableMilestone());
             missionClaimAllButton.targetGraphic.color =
                 missionClaimAllButton.interactable
                     ? Gold
-                    : HeroLogUiTheme.SurfaceSubtle;
+                    : HeroLogDungeonMissionVisualSync
+                        .DisabledButtonBackground;
+            missionClaimAllButton
+                .GetComponentInChildren<TMP_Text>().color =
+                    missionClaimAllButton.interactable
+                        ? Navy
+                        : HeroLogDungeonMissionVisualSync
+                            .DisabledButtonText;
         }
 
         private bool HasClaimableMilestone()
@@ -4327,18 +4519,19 @@ namespace HeroLog.Prototype
                 bool canClaim = value >= tier.target &&
                     !missions.IsAchievementClaimed(tierId);
                 view.Medal.sprite =
-                    missionArtCatalog.GetAchievementMedal(tier.tier);
+                    missionArtCatalog.GetAchievementMedal(
+                        HeroLogDungeonMissionVisualSync
+                            .GetAchievementMedalTier(tier.tier));
                 view.Medal.color = Color.white;
                 view.NameText.text = series.koreanName;
                 view.ProgressText.text =
                     $"단계 {tier.tier} · " +
-                    $"{Math.Min(value, tier.target)} / {tier.target}" +
+                    $"{value} / {tier.target}" +
                     $" · 다이아 {tier.diamonds}";
                 view.ProgressFill.fillAmount = tier.target <= 0
                     ? 0f
-                    : Mathf.Clamp01(
-                        (float)Math.Min(value, tier.target) /
-                        tier.target);
+                    : HeroLogDungeonMissionVisualSync
+                        .GetProgressFill(value, tier.target);
                 view.ProgressFill.color =
                     canClaim ? Gold : new Color32(111, 199, 154, 255);
                 view.Background.color = canClaim
@@ -4392,6 +4585,39 @@ namespace HeroLog.Prototype
             }
 
             return string.Join(" · ", values);
+        }
+
+        private static string MissionRewardText(
+            MissionRewardBundle rewards)
+        {
+            string[] values = new string[4];
+            int count = 0;
+            if (rewards.Gold > 0)
+            {
+                values[count++] = $"골드 {rewards.Gold:N0}";
+            }
+            if (rewards.Diamonds > 0)
+            {
+                values[count++] = $"다이아 {rewards.Diamonds:N0}";
+            }
+            if (rewards.EnhancementDust > 0)
+            {
+                values[count++] =
+                    $"강화 가루 {rewards.EnhancementDust:N0}";
+            }
+            if (rewards.CompanionEssence > 0)
+            {
+                values[count++] =
+                    $"동행의 정수 {rewards.CompanionEssence:N0}";
+            }
+
+            return count == 0
+                ? string.Empty
+                : string.Join(
+                    " · ",
+                    values,
+                    0,
+                    count);
         }
 
         private void BuildSaveStatusInterface(RectTransform safeArea)
@@ -6205,7 +6431,7 @@ namespace HeroLog.Prototype
                 HeroLogUiTokens.Ink,
                 addShadow: true);
 
-            CreateText(
+            equipmentForgeEyebrowText = CreateText(
                 "ForgeEyebrow",
                 card,
                 "FORGE · " +
@@ -6721,6 +6947,11 @@ namespace HeroLog.Prototype
 
             EquipmentItemSnapshot item =
                 items[selectedEquipmentItemIndex];
+            ForgeEquipmentIdentity identity =
+                HeroLogDungeonMissionVisualSync.GetForgeIdentity(item);
+            equipmentForgeEyebrowText.text =
+                "FORGE · " +
+                GetClassDisplayName(identity.RequiredClass);
             equipmentForgeCurrencyText.text =
                 $"● {gold:N0}    ·    " +
                 F(HeroLogTextKey.ForgeDust, party.ForgeDust);
@@ -6732,7 +6963,7 @@ namespace HeroLog.Prototype
                 F(HeroLogTextKey.CombatPower, item.CombatPower);
             equipmentForgeItemIcon.sprite =
                 GetEquipmentSprite(
-                    selectedEquipmentClass,
+                    identity.RequiredClass,
                     (int)item.Slot);
             equipmentForgeItemIcon.color =
                 equipmentForgeItemIcon.sprite == null
@@ -7258,8 +7489,8 @@ namespace HeroLog.Prototype
                 "EquipmentDungeonPanel",
                 safeArea,
                 HeroLogUiTokens.Paper,
-                new Vector2(0.04f, 0.15f),
-                new Vector2(0.96f, 0.82f),
+                new Vector2(0.04f, 0.08f),
+                new Vector2(0.96f, 0.86f),
                 Vector2.zero,
                 Vector2.zero);
             StylePaperCard(dungeonPanel, important: true);
@@ -7267,7 +7498,7 @@ namespace HeroLog.Prototype
             CreateText(
                 "DungeonEyebrow",
                 dungeonPanel,
-                T(HeroLogTextKey.DungeonEyebrow),
+                HeroLogDungeonMissionVisualSync.DungeonEyebrow,
                 HeroLogUiTheme.BodySize,
                 Coral,
                 TextAnchor.MiddleLeft,
@@ -7290,7 +7521,7 @@ namespace HeroLog.Prototype
             dungeonTitleText = CreateText(
                 "DungeonTitle",
                 dungeonPanel,
-                T(HeroLogTextKey.DungeonTitle),
+                HeroLogDungeonMissionVisualSync.EquipmentDungeonTitle,
                 HeroLogUiTheme.TitleSize,
                 Navy,
                 TextAnchor.MiddleLeft,
@@ -7302,7 +7533,7 @@ namespace HeroLog.Prototype
             dungeonSelectionText = CreateText(
                 "DungeonSelection",
                 dungeonPanel,
-                T(HeroLogTextKey.DungeonSelection),
+                "유적 단계 1",
                 HeroLogUiTheme.BodySize,
                 Navy,
                 TextAnchor.MiddleLeft,
@@ -7341,39 +7572,63 @@ namespace HeroLog.Prototype
             StyleSegmentedTab(
                 goldMineModeButton,
                 selected: false);
+            RectTransform ticketBanner = CreateImage(
+                "DungeonTicketBanner",
+                dungeonPanel,
+                HeroLogUiTokens.Paper,
+                new Vector2(0.05f, 0.635f),
+                new Vector2(0.95f, 0.73f),
+                Vector2.zero,
+                Vector2.zero);
+            StylePaperCard(ticketBanner, important: false);
             dungeonTicketText = CreateText(
                 "DungeonTicket",
-                dungeonPanel,
+                ticketBanner,
                 F(HeroLogTextKey.DungeonTicketRemaining, 3),
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.18f, 0.665f),
-                new Vector2(0.58f, 0.73f),
+                new Vector2(0.19f, 0.44f),
+                new Vector2(0.67f, 0.92f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            CreateText(
+                "DungeonTicketReset",
+                ticketBanner,
+                HeroLogDungeonMissionVisualSync.DungeonResetCopy,
+                HeroLogUiTheme.MicroSize,
+                HeroLogUiTokens.Secondary,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.19f, 0.08f),
+                new Vector2(0.76f, 0.48f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
             RectTransform ticketIcon = CreateImage(
                 "DungeonTicketIcon",
-                dungeonPanel,
+                ticketBanner,
                 Color.white,
-                new Vector2(0.07f, 0.65f),
-                new Vector2(0.17f, 0.73f),
+                new Vector2(0f, 0.5f),
+                new Vector2(0f, 0.5f),
                 Vector2.zero,
                 Vector2.zero);
+            ticketIcon.pivot = new Vector2(0f, 0.5f);
+            ticketIcon.anchoredPosition = new Vector2(8f, 0f);
+            ticketIcon.sizeDelta = Vector2.one * 50f;
             dungeonTicketIcon = ticketIcon.GetComponent<Image>();
             dungeonTicketIcon.sprite = dungeonArtCatalog.TicketIcon;
             dungeonTicketIcon.preserveAspect = true;
             dungeonTicketIcon.raycastTarget = false;
             dungeonTierText = CreateText(
                 "DungeonTier",
-                dungeonPanel,
+                ticketBanner,
                 F(HeroLogTextKey.DungeonTier, 1),
                 HeroLogUiTheme.LabelSize,
                 Coral,
                 TextAnchor.MiddleRight,
-                new Vector2(0.58f, 0.665f),
-                new Vector2(0.95f, 0.73f),
+                new Vector2(0.70f, 0.18f),
+                new Vector2(0.96f, 0.82f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -7385,10 +7640,6 @@ namespace HeroLog.Prototype
                 int capturedIndex = index;
                 int row = index / 3;
                 int column = index % 3;
-                float minimumX = 0.05f + column * 0.31f;
-                float maximumX = minimumX + 0.28f;
-                float maximumY = 0.64f - row * 0.11f;
-                float minimumY = maximumY - 0.10f;
                 EquipmentSlot slot =
                     AdventurerEquipment.Slots[index];
                 dungeonSlotButtons[index] = CreateButton(
@@ -7397,10 +7648,16 @@ namespace HeroLog.Prototype
                     GetSlotDisplayName(slot),
                     HeroLogUiTheme.Surface,
                     Navy,
-                    new Vector2(minimumX, minimumY),
-                    new Vector2(maximumX, maximumY),
+                    new Vector2(0.5f, 0.5f),
+                    new Vector2(0.5f, 0.5f),
                     Vector2.zero,
                     Vector2.zero);
+                RectTransform slotRect = dungeonSlotButtons[index]
+                    .GetComponent<RectTransform>();
+                slotRect.sizeDelta = Vector2.one * 72f;
+                slotRect.anchoredPosition = new Vector2(
+                    (column - 1) * 80f,
+                    62f - row * 80f);
                 StyleRoundedButton(
                     dungeonSlotButtons[index],
                     HeroLogUiTheme.Surface);
@@ -7412,10 +7669,11 @@ namespace HeroLog.Prototype
                     "SlotIcon",
                     dungeonSlotButtons[index].transform,
                     Color.white,
-                    new Vector2(0.22f, 0.26f),
-                    new Vector2(0.78f, 0.88f),
+                    new Vector2(0.5f, 0.62f),
+                    new Vector2(0.5f, 0.62f),
                     Vector2.zero,
                     Vector2.zero);
+                icon.sizeDelta = Vector2.one * 40f;
                 dungeonSlotIcons[index] = icon.GetComponent<Image>();
                 dungeonSlotIcons[index].sprite =
                     GetSpriteAt(equipmentSlotSprites, index);
@@ -7477,8 +7735,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.CaptionSize,
                 HeroLogUiTheme.Secondary,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.05f, 0.255f),
-                new Vector2(0.95f, 0.325f),
+                new Vector2(0.05f, 0.19f),
+                new Vector2(0.95f, 0.245f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -7486,8 +7744,8 @@ namespace HeroLog.Prototype
                 "DungeonResultCard",
                 dungeonPanel,
                 Color.white,
-                new Vector2(0.05f, 0.145f),
-                new Vector2(0.95f, 0.25f),
+                new Vector2(0.05f, 0.09f),
+                new Vector2(0.95f, 0.185f),
                 Vector2.zero,
                 Vector2.zero);
             StyleRoundedPanel(
@@ -7525,8 +7783,8 @@ namespace HeroLog.Prototype
                 T(HeroLogTextKey.StartExpedition),
                 Gold,
                 Navy,
-                new Vector2(0.18f, 0.03f),
-                new Vector2(0.82f, 0.13f),
+                new Vector2(0.18f, 0.01f),
+                new Vector2(0.82f, 0.085f),
                 Vector2.zero,
                 Vector2.zero);
             dungeonEnterButton.onClick.AddListener(RunSelectedDungeon);
@@ -7567,7 +7825,7 @@ namespace HeroLog.Prototype
                 "DungeonBattleHeaderCard",
                 dungeonBattlePanel,
                 new Color32(255, 253, 246, 235),
-                new Vector2(0.04f, 0.82f),
+                new Vector2(0.04f, 0.87f),
                 new Vector2(0.96f, 0.98f),
                 Vector2.zero,
                 Vector2.zero);
@@ -7619,7 +7877,7 @@ namespace HeroLog.Prototype
                 dungeonBattlePanel,
                 new Color32(255, 255, 255, 42),
                 new Vector2(0.04f, 0.48f),
-                new Vector2(0.96f, 0.80f),
+                new Vector2(0.96f, 0.85f),
                 Vector2.zero,
                 Vector2.zero);
             RectTransform enemyCard = dungeonBattleEnemyCard;
@@ -8910,12 +9168,24 @@ namespace HeroLog.Prototype
                     !isGoldMineSelected);
                 dungeonSlotButtons[index].interactable =
                     isUnlocked && !dungeonState.hasPendingRun;
-                dungeonSlotButtons[index].targetGraphic.color =
-                    !isUnlocked
-                        ? HeroLogUiTheme.Disabled
-                        : isSelected
-                        ? Gold
-                        : HeroLogUiTheme.Surface;
+                Color slotBackground = !isUnlocked
+                    ? HeroLogUiTheme.Disabled
+                    : isSelected
+                        ? new Color32(255, 244, 206, 255)
+                        : HeroLogUiTokens.Paper;
+                StyleRoundedButton(
+                    dungeonSlotButtons[index],
+                    slotBackground);
+                Outline slotOutline =
+                    dungeonSlotButtons[index].GetComponent<Outline>();
+                slotOutline.effectColor = isSelected
+                    ? HeroLogUiTokens.Action
+                    : HeroLogUiTokens.Line;
+                float outlineWidth = isSelected
+                    ? HeroLogUiTokens.StrongBorderWidth
+                    : HeroLogUiTokens.StandardBorderWidth;
+                slotOutline.effectDistance =
+                    new Vector2(outlineWidth, -outlineWidth);
                 dungeonSlotButtons[index]
                     .GetComponentInChildren<TMP_Text>().text =
                         isSelected
@@ -8936,10 +9206,11 @@ namespace HeroLog.Prototype
                 isGoldMineSelected);
             dungeonTitleText.text = isGoldMineSelected
                 ? "골드 광산"
-                : T(HeroLogTextKey.DungeonTitle);
+                : HeroLogDungeonMissionVisualSync
+                    .EquipmentDungeonTitle;
             dungeonSelectionText.text = isGoldMineSelected
                 ? "3개 채굴 구역을 돌파하고 골드를 확보하세요."
-                : T(HeroLogTextKey.DungeonSelection);
+                : $"유적 단계 {tier}";
             if (isGoldMineSelected)
             {
                 goldMinePreviewText.text =
@@ -8966,11 +9237,24 @@ namespace HeroLog.Prototype
             }
             else
             {
+                string selectedSlotName =
+                    GetSlotDisplayName(
+                        equipmentFlow.SelectedDungeonSlot);
                 dungeonRuleText.text =
                     isUnlocked
-                        ? $"{GetSlotDisplayName(equipmentFlow.SelectedDungeonSlot)} · " +
-                            T(HeroLogTextKey.DungeonRewardRule)
+                        ? "60초 · 10마리 · 웨이브 간 HP·" +
+                            "전투불능·쿨타임 유지\n" +
+                            "전멸·시간 종료·중단 시 보상과 " +
+                            "입장권 환불 없음"
                         : T(HeroLogTextKey.DungeonLocked);
+                dungeonResultText.text = isUnlocked
+                    ? HeroLogDungeonMissionVisualSync
+                        .GetDungeonSelectionTitle(selectedSlotName) +
+                        "\n" +
+                        HeroLogDungeonMissionVisualSync
+                            .GetDungeonSelectionRule(
+                                selectedSlotName)
+                    : T(HeroLogTextKey.DungeonLocked);
                 dungeonTicketText.text = F(
                     HeroLogTextKey.DungeonTicketRemaining,
                     dungeonState.entryTickets);
@@ -9363,6 +9647,11 @@ namespace HeroLog.Prototype
                     seconds % 60);
             dungeonBattleTimerText.color =
                 seconds <= 10 ? Coral : Navy;
+            dungeonBattleEyebrowText.text =
+                isGoldMineBattleActive
+                    ? "골드 광산"
+                    : HeroLogDungeonMissionVisualSync
+                        .EquipmentDungeonTitle;
             dungeonBattleWaveText.text =
                 isGoldMineBattleActive
                     ? $"채굴 구역 {waveNumber}/3 · 확보 " +
@@ -9381,11 +9670,15 @@ namespace HeroLog.Prototype
                 isGoldMineBattleActive
                     ? goldMineBattle.CurrentWave
                     : dungeonBattle.CurrentWave;
-            dungeonBattleEnemyText.text =
-                $"{wave.monsterName} · 남은 적 " +
-                $"{enemiesRemaining}/{wave.count}\n" +
-                $"HP {currentHealth:N0}/" +
-                $"{maximumHealth:N0}";
+            bool equipmentBoss =
+                !isGoldMineBattleActive && waveNumber == 3;
+            dungeonBattleEnemyText.text = equipmentBoss
+                ? $"마지막 수호자\n" +
+                    $"HP {currentHealth:N0} / {maximumHealth:N0}"
+                : $"{wave.monsterName} · 남은 적 " +
+                    $"{enemiesRemaining}/{wave.count}\n" +
+                    $"HP {currentHealth:N0}/" +
+                    $"{maximumHealth:N0}";
             dungeonBattleEnemyFill.fillAmount =
                 maximumHealth <= 0
                     ? 0f
@@ -9429,6 +9722,14 @@ namespace HeroLog.Prototype
                 dungeonSkillButtons,
                 dungeonSkillTexts,
                 dungeonPartySurvival);
+            if (!isGoldMineBattleActive)
+            {
+                dungeonBattleResultText.text =
+                    HeroLogDungeonMissionVisualSync
+                        .GetDungeonBattleReward(
+                            GetSlotDisplayName(
+                                equipmentFlow.SelectedDungeonSlot));
+            }
         }
 
         private void ReturnToDungeonSelection()
@@ -10369,6 +10670,7 @@ namespace HeroLog.Prototype
                 DateTimeOffset.UtcNow);
             isMissionAchievementTab = false;
             ShowMissionOverlay();
+            NormalizeMissionOverlayForCapture();
             return "missions=locked,stage=2";
         }
 
@@ -10377,6 +10679,7 @@ namespace HeroLog.Prototype
             PrepareMissionCaptureProgress();
             isMissionAchievementTab = false;
             ShowMissionOverlay();
+            NormalizeMissionOverlayForCapture();
             return
                 $"missions=daily,activity={missions.ActivityPoints}," +
                 $"claimable={missions.GetClaimableCount(highestClearedStage)}";
@@ -10388,6 +10691,7 @@ namespace HeroLog.Prototype
             isMissionAchievementTab = true;
             missionAchievementFilter = "all";
             ShowMissionOverlay();
+            NormalizeMissionOverlayForCapture();
             return
                 $"missions=achievement,claimable=" +
                 $"{missions.GetClaimableCount(highestClearedStage)}";
@@ -10398,10 +10702,44 @@ namespace HeroLog.Prototype
             PrepareMissionCaptureProgress();
             isMissionAchievementTab = false;
             ShowMissionOverlay();
+            NormalizeMissionOverlayForCapture();
+            missionClaimFeedbackText.text =
+                HeroLogDungeonMissionVisualSync
+                    .MissionClaimFeedback +
+                "\n골드 1,000";
             PlayMissionClaimVfx();
+            SetMissionStatus(
+                HeroLogDungeonMissionVisualSync
+                    .MissionClaimFeedback +
+                "\n골드 1,000");
             AdvanceMissionClaimVfx(
                 3f / MissionArtCatalog.ClaimFramesPerSecond);
             return "missions=claim-feedback,frame=3";
+        }
+
+        private void NormalizeMissionOverlayForCapture()
+        {
+            RectTransform card = missionOverlay.Find(
+                "MissionCard") as RectTransform;
+            if (card != null)
+            {
+                card.anchorMin = new Vector2(0.5f, 0.5f);
+                card.anchorMax = new Vector2(0.5f, 0.5f);
+                card.pivot = new Vector2(0.5f, 0.5f);
+                card.anchoredPosition = Vector2.zero;
+                card.sizeDelta = new Vector2(350f, 730f);
+            }
+
+            ScrollRect[] scrollRects =
+                missionOverlay.GetComponentsInChildren<ScrollRect>(
+                    includeInactive: true);
+            for (int index = 0; index < scrollRects.Length; index++)
+            {
+                scrollRects[index].StopMovement();
+                scrollRects[index].verticalNormalizedPosition = 1f;
+            }
+
+            Canvas.ForceUpdateCanvases();
         }
 
         private void PrepareMissionCaptureProgress()
@@ -11295,7 +11633,7 @@ namespace HeroLog.Prototype
                 growthPanel,
                 new Color(0f, 0f, 0f, 0f),
                 new Vector2(0.04f, 0.01f),
-                new Vector2(0.96f, 0.66f),
+                new Vector2(0.96f, 0.50f),
                 Vector2.zero,
                 Vector2.zero);
             growthSkillEquippedText = CreateText(
@@ -11305,7 +11643,7 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0f, 0.92f),
+                new Vector2(0f, 0.94f),
                 new Vector2(1f, 1f),
                 Vector2.zero,
                 Vector2.zero,
@@ -11315,8 +11653,8 @@ namespace HeroLog.Prototype
                 "GrowthEquippedSkillCard",
                 growthSkillRoot,
                 SkillUiTokens.Card,
-                new Vector2(0f, 0.71f),
-                new Vector2(1f, 0.92f),
+                new Vector2(0f, 0.76f),
+                new Vector2(1f, 1f),
                 Vector2.zero,
                 Vector2.zero);
             StyleRoundedPanel(
@@ -11426,8 +11764,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0f, 0.64f),
-                new Vector2(0.72f, 0.71f),
+                new Vector2(0f, 0.69f),
+                new Vector2(0.72f, 0.76f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -11438,8 +11776,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.MicroSize,
                 HeroLogUiTheme.Secondary,
                 TextAnchor.MiddleRight,
-                new Vector2(0.60f, 0.64f),
-                new Vector2(1f, 0.71f),
+                new Vector2(0.60f, 0.69f),
+                new Vector2(1f, 0.76f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Normal);
@@ -11447,11 +11785,11 @@ namespace HeroLog.Prototype
             for (int index = 0; index < growthSkillButtons.Length; index++)
             {
                 int skillIndex = index;
-                float top = 0.64f - index * 0.17f;
+                float top = 0.69f - index * 0.16f;
                 GrowthSkillCardView card = CreateGrowthSkillCard(
                     $"GrowthSkill{index + 1}",
                     growthSkillRoot,
-                    new Vector2(0f, top - 0.155f),
+                    new Vector2(0f, top - 0.145f),
                     new Vector2(1f, top),
                     index);
                 growthSkillCardViews[index] = card;
@@ -11465,7 +11803,7 @@ namespace HeroLog.Prototype
                 growthSkillRoot,
                 new Color32(239, 234, 214, 255),
                 new Vector2(0f, 0f),
-                new Vector2(1f, 0.15f),
+                new Vector2(1f, 0.205f),
                 Vector2.zero,
                 Vector2.zero);
             StyleRoundedPanel(
@@ -11476,12 +11814,12 @@ namespace HeroLog.Prototype
             growthSkillCompareText = CreateText(
                 "SkillCompare",
                 growthSkillComparePanel,
-                string.Empty,
+                "현재 스킬과 비교",
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.035f, 0f),
-                new Vector2(0.60f, 1f),
+                new Vector2(0.035f, 0.43f),
+                new Vector2(0.965f, 0.96f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -11495,8 +11833,8 @@ namespace HeroLog.Prototype
                 "전투 스킬로 장착",
                 Gold,
                 Navy,
-                new Vector2(0.62f, 0.12f),
-                new Vector2(0.975f, 0.88f),
+                new Vector2(0.035f, 0.05f),
+                new Vector2(0.965f, 0.43f),
                 Vector2.zero,
                 Vector2.zero);
             StyleRoundedButton(growthSkillEquipButton, Gold);
@@ -11585,8 +11923,9 @@ namespace HeroLog.Prototype
                 skillLoadouts.GetEquippedSkill(selectedGrowthClass);
             selectedGrowthSkillId = selected.Definition.skillId;
             growthSkillCompareText.text =
-                $"현재  {equipped?.koreanName ?? "없음"}\n" +
-                $"선택  {selected.Definition.koreanName}\n" +
+                $"현재 스킬과 비교  ·  " +
+                $"{equipped?.koreanName ?? "없음"} → " +
+                $"{selected.Definition.koreanName}\n" +
                 $"쿨타임  {equipped?.cooldownSeconds ?? 0:0.#}초  →  " +
                 $"{selected.Definition.cooldownSeconds:0.#}초";
             growthSkillComparePanel.gameObject.SetActive(true);
@@ -11782,7 +12121,7 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 FontStyle.Bold);
             petUnlockText.enableAutoSizing = true;
-            petUnlockText.fontSizeMin = 7;
+            petUnlockText.fontSizeMin = 10;
             petUnlockText.fontSizeMax = HeroLogUiTheme.LabelSize;
             RectTransform pityRoot = CreateImage(
                 "PetPityPill",
@@ -11810,6 +12149,10 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
+            petPityText.enableAutoSizing = true;
+            petPityText.fontSizeMin = 10f;
+            petPityText.fontSizeMax =
+                HeroLogUiTheme.CaptionSize;
 
             petRepresentativeCard = CreateImage(
                 "PetRepresentativeCard",
@@ -11825,15 +12168,33 @@ namespace HeroLog.Prototype
                 PetUiTokens.Selected,
                 addShadow: true);
             RectTransform representativeImageRoot = CreateImage(
-                "PetRepresentativeImage",
+                "PetRepresentativeFrame",
                 petRepresentativeCard,
+                PetUiTokens.CardMuted,
+                new Vector2(0f, 0.5f),
+                new Vector2(0f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            representativeImageRoot.pivot = new Vector2(0f, 0.5f);
+            representativeImageRoot.anchoredPosition =
+                new Vector2(8f, 0f);
+            representativeImageRoot.sizeDelta =
+                new Vector2(104f, 104f);
+            StyleRoundedPanel(
+                representativeImageRoot,
+                PetUiTokens.CardMuted,
+                PetUiTokens.Selected,
+                addShadow: false);
+            RectTransform representativeArt = CreateImage(
+                "PetRepresentativeImage",
+                representativeImageRoot,
                 Color.white,
-                new Vector2(0.025f, 0.08f),
-                new Vector2(0.333f, 0.92f),
+                new Vector2(-0.08f, -0.08f),
+                new Vector2(1.08f, 1.08f),
                 Vector2.zero,
                 Vector2.zero);
             petRepresentativeImage =
-                representativeImageRoot.GetComponent<Image>();
+                representativeArt.GetComponent<Image>();
             petRepresentativeImage.preserveAspect = true;
             petRepresentativeImage.color =
                 PetUiVisualFactory.MutedSpriteColor;
@@ -11920,13 +12281,13 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.SubtitleSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.34f, 0.54f),
+                new Vector2(0.39f, 0.54f),
                 new Vector2(0.97f, 0.93f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
             petDetailText.enableAutoSizing = true;
-            petDetailText.fontSizeMin = 9;
+            petDetailText.fontSizeMin = 10;
             petDetailText.fontSizeMax = HeroLogUiTheme.SubtitleSize;
             petStatsText = CreateText(
                 "PetStats",
@@ -11935,13 +12296,13 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.34f, 0.27f),
+                new Vector2(0.39f, 0.27f),
                 new Vector2(0.97f, 0.58f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
             petStatsText.enableAutoSizing = true;
-            petStatsText.fontSizeMin = 7;
+            petStatsText.fontSizeMin = 10;
             petStatsText.fontSizeMax = HeroLogUiTheme.LabelSize;
             petEffectText = CreateText(
                 "PetEffect",
@@ -11950,13 +12311,13 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.MicroSize,
                 HeroLogUiTheme.Secondary,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.34f, 0.06f),
+                new Vector2(0.39f, 0.06f),
                 new Vector2(0.97f, 0.30f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Normal);
             petEffectText.enableAutoSizing = true;
-            petEffectText.fontSizeMin = 7;
+            petEffectText.fontSizeMin = 10;
             petEffectText.fontSizeMax = HeroLogUiTheme.MicroSize;
 
             CreateText(
@@ -12036,7 +12397,7 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 FontStyle.Bold);
             petStatusText.enableAutoSizing = true;
-            petStatusText.fontSizeMin = 7f;
+            petStatusText.fontSizeMin = 10f;
             petStatusText.fontSizeMax = HeroLogUiTheme.LabelSize;
 
             petSummonSingleButton = CreateButton(
@@ -12504,6 +12865,21 @@ namespace HeroLog.Prototype
                 .GetComponentInChildren<TMP_Text>().text = unlocked
                     ? HeroLogContentVisualSync.PetTutorialAction
                     : "무료 10회 소환";
+            petSummonTutorialButton.targetGraphic.color = unlocked
+                ? Coral
+                : HeroLogDungeonMissionVisualSync
+                    .DisabledButtonBackground;
+            ColorBlock tutorialColors =
+                petSummonTutorialButton.colors;
+            tutorialColors.disabledColor =
+                HeroLogDungeonMissionVisualSync
+                    .DisabledButtonBackground;
+            petSummonTutorialButton.colors = tutorialColors;
+            petSummonTutorialButton
+                .GetComponentInChildren<TMP_Text>().color = unlocked
+                    ? Color.white
+                    : HeroLogDungeonMissionVisualSync
+                        .DisabledButtonText;
             if (!unlocked)
             {
                 petStatusText.text = string.Empty;
@@ -14292,6 +14668,7 @@ namespace HeroLog.Prototype
                 Image icon,
                 TMP_Text nameText,
                 TMP_Text progressText,
+                TMP_Text activityText,
                 Image progressFill,
                 Button claimButton)
             {
@@ -14299,6 +14676,7 @@ namespace HeroLog.Prototype
                 Icon = icon;
                 NameText = nameText;
                 ProgressText = progressText;
+                ActivityText = activityText;
                 ProgressFill = progressFill;
                 ClaimButton = claimButton;
             }
@@ -14307,6 +14685,7 @@ namespace HeroLog.Prototype
             public Image Icon { get; }
             public TMP_Text NameText { get; }
             public TMP_Text ProgressText { get; }
+            public TMP_Text ActivityText { get; }
             public Image ProgressFill { get; }
             public Button ClaimButton { get; }
         }
