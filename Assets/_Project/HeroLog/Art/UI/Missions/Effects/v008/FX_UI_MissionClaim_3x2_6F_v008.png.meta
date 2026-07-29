@@ -1,0 +1,503 @@
+fileFormatVersion: 2
+guid: a8cd19aad5e694742b759505c4d51236
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 8235290221212181600
+    second: FX_UI_MissionClaim_3x2_6F_v008_0
+  - first:
+      213: 3734599765694642506
+    second: FX_UI_MissionClaim_3x2_6F_v008_1
+  - first:
+      213: -40568261514759726
+    second: FX_UI_MissionClaim_3x2_6F_v008_2
+  - first:
+      213: -2057018744205520027
+    second: FX_UI_MissionClaim_3x2_6F_v008_3
+  - first:
+      213: -3018117268843079706
+    second: FX_UI_MissionClaim_3x2_6F_v008_4
+  - first:
+      213: -7827570683546855474
+    second: FX_UI_MissionClaim_3x2_6F_v008_5
+  - first:
+      213: 4242364618780877450
+    second: FX_UI_MissionClaim_3x2_6F_v008_6
+  - first:
+      213: -1912872304629394941
+    second: FX_UI_MissionClaim_3x2_6F_v008_7
+  - first:
+      213: 5159822892861906381
+    second: FX_UI_MissionClaim_3x2_6F_v008_8
+  - first:
+      213: 2561538132547455161
+    second: FX_UI_MissionClaim_3x2_6F_v008_9
+  - first:
+      213: -8269605601441207980
+    second: FX_UI_MissionClaim_3x2_6F_v008_10
+  - first:
+      213: -8073305767711089676
+    second: FX_UI_MissionClaim_3x2_6F_v008_11
+  - first:
+      213: -1812445042996472290
+    second: FX_UI_MissionClaim_3x2_6F_v008_12
+  - first:
+      213: -2865626984680903389
+    second: FX_UI_MissionClaim_3x2_6F_v008_13
+  - first:
+      213: -1368702921721000248
+    second: FX_UI_MissionClaim_3x2_6F_v008_14
+  - first:
+      213: -5260115005021486263
+    second: FX_UI_MissionClaim_3x2_6F_v008_15
+  - first:
+      213: 5889593153568128113
+    second: FX_UI_MissionClaim_3x2_6F_v008_16
+  - first:
+      213: 4148756896121503489
+    second: FX_UI_MissionClaim_3x2_6F_v008_17
+  - first:
+      213: -8627036575544185008
+    second: FX_UI_MissionClaim_3x2_6F_v008_18
+  - first:
+      213: 8242556835031613285
+    second: FX_UI_MissionClaim_3x2_6F_v008_19
+  - first:
+      213: -5196768177425010191
+    second: FX_UI_MissionClaim_3x2_6F_v008_20
+  - first:
+      213: -5087237541441111773
+    second: FX_UI_MissionClaim_3x2_6F_v008_21
+  - first:
+      213: 628548405234946206
+    second: FX_UI_MissionClaim_3x2_6F_v008_22
+  - first:
+      213: 8947512786211063401
+    second: FX_UI_MissionClaim_3x2_6F_v008_23
+  - first:
+      213: -4470943808731065978
+    second: FX_UI_MissionClaim_3x2_6F_v008_24
+  - first:
+      213: -7625173949474097572
+    second: FX_UI_MissionClaim_3x2_6F_v008_25
+  - first:
+      213: -8165102483477126664
+    second: FX_UI_MissionClaim_3x2_6F_v008_26
+  - first:
+      213: 8165845611386532064
+    second: FX_UI_MissionClaim_3x2_6F_v008_27
+  - first:
+      213: -433984622043046064
+    second: FX_UI_MissionClaim_3x2_6F_v008_28
+  - first:
+      213: 268479311308503727
+    second: FX_UI_MissionClaim_3x2_6F_v008_29
+  - first:
+      213: 7018720743891558506
+    second: FX_UI_MissionClaim_3x2_6F_v008_30
+  - first:
+      213: -3869943610629386985
+    second: FX_UI_MissionClaim_3x2_6F_v008_31
+  - first:
+      213: 4888887355356451581
+    second: FX_UI_MissionClaim_3x2_6F_v008_32
+  - first:
+      213: -3903416887566616306
+    second: FX_UI_MissionClaim_3x2_6F_v008_33
+  - first:
+      213: 882786778775599464
+    second: FX_UI_MissionClaim_3x2_6F_v008_34
+  - first:
+      213: -6531020385706624755
+    second: FX_UI_MissionClaim_3x2_6F_v008_35
+  - first:
+      213: 3349631570503694659
+    second: FX_UI_MissionClaim_3x2_6F_v008_36
+  - first:
+      213: -7306895231934634857
+    second: FX_UI_MissionClaim_3x2_6F_v008_37
+  - first:
+      213: -4675855791087023956
+    second: FX_UI_MissionClaim_3x2_6F_v008_38
+  - first:
+      213: -8836713693589080557
+    second: FX_UI_MissionClaim_3x2_6F_v008_39
+  - first:
+      213: 9095083870092445411
+    second: FX_UI_MissionClaim_3x2_6F_v008_40
+  - first:
+      213: 5086195021448256375
+    second: FX_UI_MissionClaim_3x2_6F_v008_41
+  - first:
+      213: 7724040120584155204
+    second: FX_UI_MissionClaim_3x2_6F_v008_42
+  - first:
+      213: 4947465310915201173
+    second: FX_UI_MissionClaim_3x2_6F_v008_43
+  - first:
+      213: 4013773375553321226
+    second: FX_UI_MissionClaim_3x2_6F_v008_44
+  - first:
+      213: 753114234443800725
+    second: FX_UI_MissionClaim_3x2_6F_v008_45
+  - first:
+      213: -6883390882709665770
+    second: FX_UI_MissionClaim_3x2_6F_v008_46
+  - first:
+      213: 873356979743941508
+    second: FX_UI_MissionClaim_3x2_6F_v008_47
+  - first:
+      213: 5750811661472191771
+    second: FX_UI_MissionClaim_3x2_6F_v008_48
+  - first:
+      213: 2981754129716189936
+    second: FX_UI_MissionClaim_3x2_6F_v008_49
+  - first:
+      213: 1154420594445853146
+    second: FX_UI_MissionClaim_3x2_6F_v008_50
+  - first:
+      213: -7373568221905011563
+    second: FX_UI_MissionClaim_3x2_6F_v008_51
+  - first:
+      213: -1232094497626548980
+    second: FX_UI_MissionClaim_3x2_6F_v008_52
+  - first:
+      213: 2604442721922673631
+    second: FX_UI_MissionClaim_3x2_6F_v008_53
+  - first:
+      213: -3764744649618936339
+    second: FX_UI_MissionClaim_3x2_6F_v008_54
+  - first:
+      213: 9120672310679267554
+    second: FX_UI_MissionClaim_3x2_6F_v008_55
+  - first:
+      213: 2705460219295119529
+    second: FX_UI_MissionClaim_3x2_6F_v008_56
+  - first:
+      213: -6316556535811727122
+    second: FX_UI_MissionClaim_3x2_6F_v008_57
+  - first:
+      213: -1672107898693796445
+    second: FX_UI_MissionClaim_3x2_6F_v008_58
+  - first:
+      213: 9186153608060748033
+    second: FX_UI_MissionClaim_3x2_6F_v008_59
+  - first:
+      213: -6592553857102630738
+    second: FX_UI_MissionClaim_3x2_6F_v008_60
+  - first:
+      213: -1909078014390865427
+    second: FX_UI_MissionClaim_3x2_6F_v008_61
+  - first:
+      213: -4556361111959944019
+    second: FX_UI_MissionClaim_3x2_6F_v008_62
+  - first:
+      213: -285232082394098974
+    second: FX_UI_MissionClaim_3x2_6F_v008_63
+  - first:
+      213: -7510712951237549998
+    second: FX_UI_MissionClaim_3x2_6F_v008_64
+  - first:
+      213: -8673282643920707992
+    second: FX_UI_MissionClaim_3x2_6F_v008_65
+  - first:
+      213: 7421821872959836337
+    second: FX_UI_MissionClaim_3x2_6F_v008_66
+  - first:
+      213: 3063191096913294976
+    second: FX_UI_MissionClaim_3x2_6F_v008_67
+  - first:
+      213: 7421208811344679296
+    second: FX_UI_MissionClaim_3x2_6F_v008_68
+  - first:
+      213: 4841136027657377914
+    second: FX_UI_MissionClaim_3x2_6F_v008_69
+  - first:
+      213: -1882624284389552481
+    second: FX_UI_MissionClaim_3x2_6F_v008_70
+  - first:
+      213: 2300481039193572881
+    second: FX_UI_MissionClaim_3x2_6F_v008_71
+  - first:
+      213: 5120985385085276253
+    second: FX_UI_MissionClaim_3x2_6F_v008_72
+  - first:
+      213: 5249064236299667375
+    second: FX_UI_MissionClaim_3x2_6F_v008_73
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: MissionClaim_00
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 512
+        width: 512
+        height: 512
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 228d52c7acacf42d9a624ced3ecca270
+      internalID: -452512986
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MissionClaim_01
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 512
+        width: 512
+        height: 512
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7476395882ab24d169ac5f33e97cf953
+      internalID: -821681261
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MissionClaim_02
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 512
+        width: 512
+        height: 512
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9f51e60a9dd68455e92f8b0f557c109f
+      internalID: 2013971071
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MissionClaim_03
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 512
+        height: 512
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6800153d46694413da93d5b1cce6f03c
+      internalID: 800335503
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MissionClaim_04
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 512
+        height: 512
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f594e44eecb814cfbb1d16c59aaacf82
+      internalID: -2120117901
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MissionClaim_05
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 512
+        height: 512
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ccaa51abf2a0843ccb81d03527619326
+      internalID: -1767762915
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID: 0b50151a0a87e40498402de9f718d9b2
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      MissionClaim_00: -452512986
+      MissionClaim_01: -821681261
+      MissionClaim_02: 2013971071
+      MissionClaim_03: 800335503
+      MissionClaim_04: -2120117901
+      MissionClaim_05: -1767762915
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

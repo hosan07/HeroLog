@@ -130,6 +130,9 @@ namespace HeroLog.Prototype
         private PetCollectionService petCollection;
         private PetSpriteCatalog petSpriteCatalog;
         private EquipmentDungeonArtCatalog dungeonArtCatalog;
+        private MissionArtCatalog missionArtCatalog;
+        private readonly MissionClaimVfxState missionClaimVfx =
+            new MissionClaimVfxState();
         private HeroLogSaveStore saveStore;
         private HeroLogSaveCoordinator saveCoordinator;
         private HeroLogSettingsStore settingsStore;
@@ -191,6 +194,7 @@ namespace HeroLog.Prototype
         private TMP_Text missionActivityText;
         private TMP_Text missionStatusText;
         private Button missionClaimAllButton;
+        private Image missionClaimVfxImage;
         private MissionDailyRowView[] missionDailyRows =
             Array.Empty<MissionDailyRowView>();
         private MissionMilestoneView[] missionMilestones =
@@ -465,6 +469,7 @@ namespace HeroLog.Prototype
             petConfig = PetGachaGrowthConfig.Load();
             petSpriteCatalog = PetSpriteCatalog.Load();
             dungeonArtCatalog = EquipmentDungeonArtCatalog.Load();
+            missionArtCatalog = MissionArtCatalog.Load();
             petCollection = new PetCollectionService(petConfig);
             petCollection.Restore(activeSave.progress.pets);
             PetRecoveryResult petRecovery =
@@ -608,6 +613,7 @@ namespace HeroLog.Prototype
                 return;
             }
 
+            AdvanceMissionClaimVfx(Time.deltaTime);
             if (dungeonBattlePanel != null &&
                 dungeonBattlePanel.gameObject.activeSelf)
             {
@@ -2016,6 +2022,18 @@ namespace HeroLog.Prototype
 
             BuildMissionDailyContent();
             BuildMissionAchievementContent();
+            RectTransform claimVfx = CreateImage(
+                "MissionClaimVfx",
+                missionOverlay,
+                Color.white,
+                new Vector2(0.21f, 0.34f),
+                new Vector2(0.79f, 0.66f),
+                Vector2.zero,
+                Vector2.zero);
+            missionClaimVfxImage = claimVfx.GetComponent<Image>();
+            missionClaimVfxImage.preserveAspect = true;
+            missionClaimVfxImage.raycastTarget = false;
+            missionClaimVfxImage.gameObject.SetActive(false);
             missionOverlay.gameObject.SetActive(false);
         }
 
@@ -2068,12 +2086,33 @@ namespace HeroLog.Prototype
                     Vector2.zero,
                     Vector2.zero);
                 StyleRoundedButton(button, Color.white);
+                RectTransform chest = CreateImage(
+                    "Chest",
+                    button.transform,
+                    Color.white,
+                    new Vector2(0.12f, 0.34f),
+                    new Vector2(0.88f, 0.96f),
+                    Vector2.zero,
+                    Vector2.zero);
+                Image chestImage = chest.GetComponent<Image>();
+                chestImage.sprite = missionArtCatalog.GetActivityChest(
+                    missions.Config.activityMilestones[index]
+                        .requiredPoints);
+                chestImage.preserveAspect = true;
+                chestImage.raycastTarget = false;
+                RectTransform milestoneLabel = button
+                    .GetComponentInChildren<TMP_Text>()
+                    .rectTransform;
+                milestoneLabel.anchorMin = new Vector2(0.04f, 0.02f);
+                milestoneLabel.anchorMax = new Vector2(0.96f, 0.42f);
+                milestoneLabel.offsetMin = Vector2.zero;
+                milestoneLabel.offsetMax = Vector2.zero;
                 button.onClick.AddListener(
                     () => TryClaimMissionMilestone(
                         missions.Config.activityMilestones[captured]
                             .milestoneId));
                 missionMilestones[index] =
-                    new MissionMilestoneView(button);
+                    new MissionMilestoneView(button, chestImage);
             }
 
             RectTransform listContent = CreateMissionScrollContent(
@@ -2105,6 +2144,19 @@ namespace HeroLog.Prototype
                     Color.white,
                     new Color32(218, 211, 193, 255),
                     addShadow: false);
+                RectTransform iconRoot = CreateImage(
+                    "Icon",
+                    row,
+                    Color.white,
+                    new Vector2(0.02f, 0.12f),
+                    new Vector2(0.18f, 0.88f),
+                    Vector2.zero,
+                    Vector2.zero);
+                Image icon = iconRoot.GetComponent<Image>();
+                icon.sprite = missionArtCatalog.GetMissionIcon(
+                    definition.missionId);
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
                 TMP_Text name = CreateText(
                     "Name",
                     row,
@@ -2112,7 +2164,7 @@ namespace HeroLog.Prototype
                     HeroLogUiTheme.BodySize,
                     Navy,
                     TextAnchor.MiddleLeft,
-                    new Vector2(0.04f, 0.5f),
+                    new Vector2(0.20f, 0.52f),
                     new Vector2(0.68f, 0.92f),
                     Vector2.zero,
                     Vector2.zero,
@@ -2124,11 +2176,39 @@ namespace HeroLog.Prototype
                     HeroLogUiTheme.MicroSize,
                     Navy,
                     TextAnchor.MiddleLeft,
-                    new Vector2(0.04f, 0.08f),
-                    new Vector2(0.7f, 0.5f),
+                    new Vector2(0.20f, 0.22f),
+                    new Vector2(0.7f, 0.52f),
                     Vector2.zero,
                     Vector2.zero,
                     FontStyle.Normal);
+                RectTransform progressTrack = CreateImage(
+                    "ProgressTrack",
+                    row,
+                    new Color32(224, 226, 218, 255),
+                    new Vector2(0.20f, 0.11f),
+                    new Vector2(0.68f, 0.20f),
+                    Vector2.zero,
+                    Vector2.zero);
+                Image progressTrackImage =
+                    progressTrack.GetComponent<Image>();
+                progressTrackImage.sprite =
+                    SkillUiVisualFactory.RoundedRectangle;
+                progressTrackImage.type = Image.Type.Sliced;
+                RectTransform progressFillRoot = CreateImage(
+                    "ProgressFill",
+                    progressTrack,
+                    Gold,
+                    Vector2.zero,
+                    Vector2.one,
+                    Vector2.zero,
+                    Vector2.zero);
+                Image progressFill =
+                    progressFillRoot.GetComponent<Image>();
+                progressFill.sprite =
+                    SkillUiVisualFactory.RoundedRectangle;
+                progressFill.type = Image.Type.Filled;
+                progressFill.fillMethod = Image.FillMethod.Horizontal;
+                progressFill.fillOrigin = 0;
                 Button claim = CreateButton(
                     "Claim",
                     row,
@@ -2148,8 +2228,10 @@ namespace HeroLog.Prototype
                 missionDailyRows[index] =
                     new MissionDailyRowView(
                         row.GetComponent<Image>(),
+                        icon,
                         name,
                         progress,
+                        progressFill,
                         claim);
             }
 
@@ -2254,6 +2336,19 @@ namespace HeroLog.Prototype
                     Color.white,
                     new Color32(218, 211, 193, 255),
                     addShadow: false);
+                RectTransform medalRoot = CreateImage(
+                    "Medal",
+                    row,
+                    Color.white,
+                    new Vector2(0.02f, 0.10f),
+                    new Vector2(0.18f, 0.90f),
+                    Vector2.zero,
+                    Vector2.zero);
+                Image medal = medalRoot.GetComponent<Image>();
+                medal.sprite =
+                    missionArtCatalog.GetAchievementMedal(1);
+                medal.preserveAspect = true;
+                medal.raycastTarget = false;
                 TMP_Text name = CreateText(
                     "Name",
                     row,
@@ -2261,7 +2356,7 @@ namespace HeroLog.Prototype
                     HeroLogUiTheme.BodySize,
                     Navy,
                     TextAnchor.MiddleLeft,
-                    new Vector2(0.04f, 0.52f),
+                    new Vector2(0.20f, 0.54f),
                     new Vector2(0.68f, 0.92f),
                     Vector2.zero,
                     Vector2.zero,
@@ -2273,11 +2368,39 @@ namespace HeroLog.Prototype
                     HeroLogUiTheme.MicroSize,
                     Navy,
                     TextAnchor.MiddleLeft,
-                    new Vector2(0.04f, 0.08f),
+                    new Vector2(0.20f, 0.22f),
                     new Vector2(0.7f, 0.52f),
                     Vector2.zero,
                     Vector2.zero,
                     FontStyle.Normal);
+                RectTransform progressTrack = CreateImage(
+                    "ProgressTrack",
+                    row,
+                    new Color32(224, 226, 218, 255),
+                    new Vector2(0.20f, 0.11f),
+                    new Vector2(0.68f, 0.20f),
+                    Vector2.zero,
+                    Vector2.zero);
+                Image progressTrackImage =
+                    progressTrack.GetComponent<Image>();
+                progressTrackImage.sprite =
+                    SkillUiVisualFactory.RoundedRectangle;
+                progressTrackImage.type = Image.Type.Sliced;
+                RectTransform progressFillRoot = CreateImage(
+                    "ProgressFill",
+                    progressTrack,
+                    Gold,
+                    Vector2.zero,
+                    Vector2.one,
+                    Vector2.zero,
+                    Vector2.zero);
+                Image progressFill =
+                    progressFillRoot.GetComponent<Image>();
+                progressFill.sprite =
+                    SkillUiVisualFactory.RoundedRectangle;
+                progressFill.type = Image.Type.Filled;
+                progressFill.fillMethod = Image.FillMethod.Horizontal;
+                progressFill.fillOrigin = 0;
                 Button claim = CreateButton(
                     "Claim",
                     row,
@@ -2296,8 +2419,11 @@ namespace HeroLog.Prototype
                 missionAchievementRows[index] =
                     new MissionAchievementRowView(
                         row,
+                        row.GetComponent<Image>(),
+                        medal,
                         name,
                         progress,
+                        progressFill,
                         claim);
             }
         }
@@ -2340,6 +2466,7 @@ namespace HeroLog.Prototype
 
         private void ShowMissionOverlay()
         {
+            StopMissionClaimVfx();
             DailyRefreshResult refresh = missions.RefreshDaily(
                 DateTimeOffset.UtcNow,
                 missions.IsDailyUnlocked(highestClearedStage));
@@ -2367,6 +2494,7 @@ namespace HeroLog.Prototype
 
         private void HideMissionOverlay()
         {
+            StopMissionClaimVfx();
             missionOverlay.gameObject.SetActive(false);
         }
 
@@ -2473,9 +2601,54 @@ namespace HeroLog.Prototype
                 return false;
             }
 
+            PlayMissionClaimVfx();
             SetMissionStatus(successMessage);
             RefreshInterface();
             return true;
+        }
+
+        private void PlayMissionClaimVfx()
+        {
+            if (missionClaimVfxImage == null ||
+                missionArtCatalog == null ||
+                !missionClaimVfx.TryPlay(
+                    rewardTransactionSucceeded: true))
+            {
+                return;
+            }
+
+            missionClaimVfxImage.sprite =
+                missionArtCatalog.ClaimFrames[0];
+            missionClaimVfxImage.gameObject.SetActive(true);
+            missionClaimVfxImage.transform.SetAsLastSibling();
+        }
+
+        private void AdvanceMissionClaimVfx(float deltaTime)
+        {
+            if (!missionClaimVfx.IsPlaying ||
+                missionClaimVfxImage == null ||
+                missionArtCatalog == null)
+            {
+                return;
+            }
+
+            missionClaimVfx.Advance(deltaTime);
+            missionClaimVfxImage.sprite =
+                missionArtCatalog.ClaimFrames[
+                    missionClaimVfx.FrameIndex];
+            if (!missionClaimVfx.IsPlaying)
+            {
+                missionClaimVfxImage.gameObject.SetActive(false);
+            }
+        }
+
+        private void StopMissionClaimVfx()
+        {
+            missionClaimVfx.Stop();
+            if (missionClaimVfxImage != null)
+            {
+                missionClaimVfxImage.gameObject.SetActive(false);
+            }
         }
 
         private void ApplyMissionRewards(MissionRewardBundle rewards)
@@ -2594,6 +2767,10 @@ namespace HeroLog.Prototype
                         ? $"{definition.requiredPoints}\n받음"
                         : $"{definition.requiredPoints}\n" +
                             RewardText(definition.rewards);
+                missionMilestones[index].ChestImage.color =
+                    !unlocked || claimed
+                        ? new Color(1f, 1f, 1f, 0.38f)
+                        : Color.white;
             }
 
             bool anyClaimable = false;
@@ -2615,6 +2792,11 @@ namespace HeroLog.Prototype
                     $"{Math.Min(value, definition.target)} / " +
                     $"{definition.target} · " +
                     RewardText(definition.rewards);
+                view.ProgressFill.fillAmount = definition.target <= 0
+                    ? 0f
+                    : Mathf.Clamp01(
+                        (float)Math.Min(value, definition.target) /
+                        definition.target);
                 view.ClaimButton.interactable = canClaim;
                 view.ClaimButton.targetGraphic.color = claimed
                     ? new Color32(219, 235, 224, 255)
@@ -2633,7 +2815,17 @@ namespace HeroLog.Prototype
                     ? new Color32(240, 249, 242, 255)
                     : canClaim
                         ? new Color32(255, 248, 218, 255)
-                        : Color.white;
+                        : unlocked
+                            ? Color.white
+                            : new Color32(235, 234, 229, 255);
+                view.Icon.color = !unlocked || claimed
+                    ? new Color(1f, 1f, 1f, 0.38f)
+                    : Color.white;
+                view.ProgressFill.color = canClaim
+                    ? Gold
+                    : claimed
+                        ? Mint
+                        : new Color32(111, 199, 154, 255);
             }
 
             missionClaimAllButton.interactable =
@@ -2706,7 +2898,16 @@ namespace HeroLog.Prototype
                     series.counterId);
                 if (tier == null)
                 {
+                    view.NameText.text = series.koreanName;
                     view.ProgressText.text = "모든 단계 완료";
+                    view.Medal.sprite =
+                        missionArtCatalog.GetAchievementMedal(3);
+                    view.Medal.color =
+                        new Color(1f, 1f, 1f, 0.45f);
+                    view.ProgressFill.fillAmount = 1f;
+                    view.ProgressFill.color = Mint;
+                    view.Background.color =
+                        new Color32(240, 249, 242, 255);
                     view.ClaimButton.interactable = false;
                     view.ClaimButton.targetGraphic.color =
                         new Color32(219, 235, 224, 255);
@@ -2718,11 +2919,24 @@ namespace HeroLog.Prototype
                 string tierId = series.GetTierId(tier.tier);
                 bool canClaim = value >= tier.target &&
                     !missions.IsAchievementClaimed(tierId);
-                view.NameText.text =
-                    $"{series.koreanName}  ·  단계 {tier.tier}";
+                view.Medal.sprite =
+                    missionArtCatalog.GetAchievementMedal(tier.tier);
+                view.Medal.color = Color.white;
+                view.NameText.text = series.koreanName;
                 view.ProgressText.text =
+                    $"단계 {tier.tier} · " +
                     $"{Math.Min(value, tier.target)} / {tier.target}" +
                     $" · 다이아 {tier.diamonds}";
+                view.ProgressFill.fillAmount = tier.target <= 0
+                    ? 0f
+                    : Mathf.Clamp01(
+                        (float)Math.Min(value, tier.target) /
+                        tier.target);
+                view.ProgressFill.color =
+                    canClaim ? Gold : new Color32(111, 199, 154, 255);
+                view.Background.color = canClaim
+                    ? new Color32(255, 248, 218, 255)
+                    : Color.white;
                 view.ClaimButton.interactable = canClaim;
                 view.ClaimButton.targetGraphic.color =
                     canClaim ? Gold : HeroLogUiTheme.SurfaceSubtle;
@@ -6603,6 +6817,17 @@ namespace HeroLog.Prototype
                 $"{missions.GetClaimableCount(highestClearedStage)}";
         }
 
+        public string ShowMissionClaimFeedbackPreviewForCapture()
+        {
+            PrepareMissionCaptureProgress();
+            isMissionAchievementTab = false;
+            ShowMissionOverlay();
+            PlayMissionClaimVfx();
+            AdvanceMissionClaimVfx(
+                3f / MissionArtCatalog.ClaimFramesPerSecond);
+            return "missions=claim-feedback,frame=3";
+        }
+
         private void PrepareMissionCaptureProgress()
         {
             HideTransientPanelsForCapture();
@@ -10020,49 +10245,66 @@ namespace HeroLog.Prototype
         {
             public MissionDailyRowView(
                 Image background,
+                Image icon,
                 TMP_Text nameText,
                 TMP_Text progressText,
+                Image progressFill,
                 Button claimButton)
             {
                 Background = background;
+                Icon = icon;
                 NameText = nameText;
                 ProgressText = progressText;
+                ProgressFill = progressFill;
                 ClaimButton = claimButton;
             }
 
             public Image Background { get; }
+            public Image Icon { get; }
             public TMP_Text NameText { get; }
             public TMP_Text ProgressText { get; }
+            public Image ProgressFill { get; }
             public Button ClaimButton { get; }
         }
 
         private sealed class MissionMilestoneView
         {
-            public MissionMilestoneView(Button button)
+            public MissionMilestoneView(Button button, Image chestImage)
             {
                 Button = button;
+                ChestImage = chestImage;
             }
 
             public Button Button { get; }
+            public Image ChestImage { get; }
         }
 
         private sealed class MissionAchievementRowView
         {
             public MissionAchievementRowView(
                 RectTransform root,
+                Image background,
+                Image medal,
                 TMP_Text nameText,
                 TMP_Text progressText,
+                Image progressFill,
                 Button claimButton)
             {
                 Root = root;
+                Background = background;
+                Medal = medal;
                 NameText = nameText;
                 ProgressText = progressText;
+                ProgressFill = progressFill;
                 ClaimButton = claimButton;
             }
 
             public RectTransform Root { get; }
+            public Image Background { get; }
+            public Image Medal { get; }
             public TMP_Text NameText { get; }
             public TMP_Text ProgressText { get; }
+            public Image ProgressFill { get; }
             public Button ClaimButton { get; }
         }
 

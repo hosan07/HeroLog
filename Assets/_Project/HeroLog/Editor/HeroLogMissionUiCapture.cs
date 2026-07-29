@@ -4,7 +4,7 @@ namespace HeroLog.EditorTools
 {
     public static class HeroLogMissionUiCapture
     {
-        private const string FolderName = "Unity_v017";
+        private const string FolderName = "Unity_v018";
 
         [MenuItem("HERO LOG/Capture/Mission UI/1 Locked")]
         public static void CaptureLocked()
@@ -34,6 +34,16 @@ namespace HeroLog.EditorTools
                 "mission-achievements-390x844.png",
                 controller =>
                     controller.ShowMissionAchievementPreviewForCapture());
+        }
+
+        [MenuItem("HERO LOG/Capture/Mission UI/4 Claim Feedback")]
+        public static void CaptureClaimFeedback()
+        {
+            HeroLogSkillUiCapture.CaptureControllerPreview(
+                FolderName,
+                "mission-claim-feedback-390x844.png",
+                controller =>
+                    controller.ShowMissionClaimFeedbackPreviewForCapture());
         }
     }
 }
