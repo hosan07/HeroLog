@@ -124,7 +124,9 @@ namespace HeroLog.Prototype
         private PartySurvivalSimulation dungeonPartySurvival;
         private AdventurerParty party;
         private EquipmentAcquisitionService equipmentFlow;
+        private PetGachaGrowthConfig petConfig;
         private PetCollectionService petCollection;
+        private PetSpriteCatalog petSpriteCatalog;
         private HeroLogSaveStore saveStore;
         private HeroLogSaveCoordinator saveCoordinator;
         private HeroLogSettingsStore settingsStore;
@@ -158,6 +160,13 @@ namespace HeroLog.Prototype
         private TMP_Text petDetailText;
         private TMP_Text petStatsText;
         private TMP_Text petStatusText;
+        private TMP_Text petEffectText;
+        private TMP_Text petPityText;
+        private TMP_Text petUnlockText;
+        private TMP_Text petUnlockEyebrowText;
+        private Image petRepresentativeImage;
+        private RectTransform petLockCard;
+        private RectTransform petRepresentativeCard;
         private Button adventurerGrowthTabButton;
         private Button petGrowthTabButton;
         private Button petEquipButton;
@@ -168,6 +177,7 @@ namespace HeroLog.Prototype
         private RectTransform petGrowthRoot;
         private RectTransform petGachaResultOverlay;
         private TMP_Text petGachaResultText;
+        private TMP_Text petGachaRecoveryText;
         private TMP_Text equipmentClassText;
         private TMP_Text equipmentTitleText;
         private TMP_Text equipmentPowerText;
@@ -299,6 +309,10 @@ namespace HeroLog.Prototype
         private readonly TMP_Text[] equipmentInventoryTexts = new TMP_Text[3];
         private readonly Button[] dungeonSlotButtons = new Button[9];
         private readonly Button[] petSelectionButtons = new Button[8];
+        private readonly PetCollectionCardView[] petCollectionCardViews =
+            new PetCollectionCardView[8];
+        private readonly PetGachaResultCardView[] petGachaResultCardViews =
+            new PetGachaResultCardView[10];
         private readonly Button[] battleSkillButtons = new Button[4];
         private readonly TMP_Text[] battleSkillTexts = new TMP_Text[4];
         private readonly Button[] dungeonSkillButtons = new Button[4];
@@ -411,8 +425,9 @@ namespace HeroLog.Prototype
             diamonds = activeSave.progress.diamonds;
             highestClearedStage =
                 activeSave.progress.highestClearedStage;
-            petCollection = new PetCollectionService(
-                PetGachaGrowthConfig.Load());
+            petConfig = PetGachaGrowthConfig.Load();
+            petSpriteCatalog = PetSpriteCatalog.Load();
+            petCollection = new PetCollectionService(petConfig);
             petCollection.Restore(activeSave.progress.pets);
             PetRecoveryResult petRecovery =
                 petCollection.RecoverPending();
@@ -5272,15 +5287,33 @@ namespace HeroLog.Prototype
             {
                 offlinePanel.gameObject.SetActive(false);
             }
-            highestClearedStage = Mathf.Max(
-                highestClearedStage,
-                5);
+            highestClearedStage = 10;
+            RestorePetCaptureState(levelTwo: false);
             ShowGrowthView();
             SelectGrowthTab(true);
             return
                 $"petTab={isPetGrowthTab}, " +
                 $"owned={petCollection.OwnedCount}, " +
                 $"tutorial={petCollection.HasCompletedTutorialSummon}";
+        }
+
+        public string ShowPetLockedPreviewForCapture()
+        {
+            if (saveStatusPanel != null)
+            {
+                saveStatusPanel.gameObject.SetActive(false);
+            }
+            if (offlinePanel != null)
+            {
+                offlinePanel.gameObject.SetActive(false);
+            }
+            highestClearedStage = 4;
+            selectedPetId = string.Empty;
+            petCollection.Restore(new PetSaveData());
+            SynchronizePetPartyBonuses();
+            ShowGrowthView();
+            SelectGrowthTab(true);
+            return "petTab=locked, owned=0, stage=4";
         }
 
         public string ShowPetGachaResultPreviewForCapture()
@@ -5318,6 +5351,74 @@ namespace HeroLog.Prototype
                     90),
                 recovered: false);
             return "petGachaResult=10, essence=90";
+        }
+
+        public string ShowPetLevelTwoPreviewForCapture()
+        {
+            highestClearedStage = 10;
+            RestorePetCaptureState(levelTwo: true);
+            ShowGrowthView();
+            SelectGrowthTab(true);
+            petStatusText.text =
+                "불꽃 여우가 레벨 2가 되었어요 · 대표 펫 장착 완료";
+            return "petTab=growth, selected=pet_ember_fox, level=2";
+        }
+
+        private void RestorePetCaptureState(bool levelTwo)
+        {
+            string now = DateTimeOffset.UtcNow.ToString("O");
+            petCollection.Restore(
+                new PetSaveData
+                {
+                    ownedPets = new[]
+                    {
+                        new OwnedPetSaveRecord
+                        {
+                            petId = "pet_moss_slime",
+                            level = 1,
+                            acquiredAtUtc = now
+                        },
+                        new OwnedPetSaveRecord
+                        {
+                            petId = "pet_acorn_squirrel",
+                            level = 1,
+                            acquiredAtUtc = now
+                        },
+                        new OwnedPetSaveRecord
+                        {
+                            petId = "pet_lantern_owl",
+                            level = 1,
+                            acquiredAtUtc = now
+                        },
+                        new OwnedPetSaveRecord
+                        {
+                            petId = "pet_shell_turtle",
+                            level = 1,
+                            acquiredAtUtc = now
+                        },
+                        new OwnedPetSaveRecord
+                        {
+                            petId = "pet_ember_fox",
+                            level = levelTwo ? 2 : 1,
+                            acquiredAtUtc = now
+                        },
+                        new OwnedPetSaveRecord
+                        {
+                            petId = "pet_moon_cat",
+                            level = 1,
+                            acquiredAtUtc = now
+                        }
+                    },
+                    equippedPetId = "pet_ember_fox",
+                    companionEssence = levelTwo ? 75 : 90,
+                    hasCompletedTutorialSummon = true,
+                    pullsSinceEpicOrHigher = 0,
+                    pullsSinceLegendaryOrHigher = 10,
+                    recentGachaTransactionIds =
+                        Array.Empty<string>()
+                });
+            selectedPetId = "pet_ember_fox";
+            SynchronizePetPartyBonuses();
         }
 
         public string ShowSkillBarPreviewForCapture()
@@ -6311,80 +6412,254 @@ namespace HeroLog.Prototype
             petSummaryText = CreateText(
                 "PetSummary",
                 petGrowthRoot,
-                "아직 함께하는 펫이 없어요",
+                "펫 관리",
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0f, 0.9f),
+                new Vector2(0f, 0.94f),
                 new Vector2(1f, 1f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
+            petSummaryText.enableAutoSizing = true;
+            petSummaryText.fontSizeMin = 9f;
+            petSummaryText.fontSizeMax = HeroLogUiTheme.LabelSize;
 
+            petLockCard = CreateImage(
+                "PetUnlockCard",
+                petGrowthRoot,
+                PetUiTokens.SummonHeader,
+                new Vector2(0f, 0.80f),
+                new Vector2(1f, 0.93f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                petLockCard,
+                PetUiTokens.SummonHeader,
+                new Color32(100, 139, 148, 90),
+                addShadow: false);
+            petUnlockEyebrowText = CreateText(
+                "PetUnlockEyebrow",
+                petLockCard,
+                "STAGE 5 OPEN",
+                8,
+                SkillUiTokens.Ready,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.035f, 0.58f),
+                new Vector2(0.52f, 0.92f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            petUnlockText = CreateText(
+                "PetUnlockText",
+                petLockCard,
+                "숲의 동행 소환\n스테이지 5를 클리어하면 펫 소환이 열립니다.",
+                HeroLogUiTheme.LabelSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.035f, 0.08f),
+                new Vector2(0.72f, 0.68f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            petUnlockText.enableAutoSizing = true;
+            petUnlockText.fontSizeMin = 7;
+            petUnlockText.fontSizeMax = HeroLogUiTheme.LabelSize;
+            RectTransform pityRoot = CreateImage(
+                "PetPityPill",
+                petLockCard,
+                Navy,
+                new Vector2(0.70f, 0.26f),
+                new Vector2(0.965f, 0.72f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                pityRoot,
+                Navy,
+                new Color(0f, 0f, 0f, 0f),
+                addShadow: false);
+            petPityText = CreateText(
+                "PetPity",
+                pityRoot,
+                "Epic+ 50 · Legendary+ 200",
+                8,
+                Color.white,
+                TextAnchor.MiddleCenter,
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            petRepresentativeCard = CreateImage(
+                "PetRepresentativeCard",
+                petGrowthRoot,
+                PetUiTokens.Card,
+                new Vector2(0f, 0.54f),
+                new Vector2(1f, 0.79f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                petRepresentativeCard,
+                PetUiTokens.Card,
+                PetUiTokens.Selected,
+                addShadow: true);
+            RectTransform representativeImageRoot = CreateImage(
+                "PetRepresentativeImage",
+                petRepresentativeCard,
+                Color.white,
+                new Vector2(0.025f, 0.08f),
+                new Vector2(0.31f, 0.92f),
+                Vector2.zero,
+                Vector2.zero);
+            petRepresentativeImage =
+                representativeImageRoot.GetComponent<Image>();
+            petRepresentativeImage.preserveAspect = true;
+            petRepresentativeImage.color =
+                PetUiVisualFactory.MutedSpriteColor;
             for (int index = 0; index < petSelectionButtons.Length; index++)
             {
                 int row = index / 4;
                 int column = index % 4;
                 float left = column * 0.25f;
                 float right = left + 0.235f;
-                float top = 0.88f - row * 0.15f;
-                float bottom = top - 0.13f;
+                float top = 0.48f - row * 0.13f;
+                float bottom = top - 0.115f;
                 int selectedIndex = index;
-                petSelectionButtons[index] = CreateButton(
+                RectTransform cardRoot = CreateImage(
                     $"PetSelect{index}",
                     petGrowthRoot,
-                    "-",
-                    HeroLogUiTheme.SurfaceSubtle,
-                    Navy,
+                    PetUiTokens.Card,
                     new Vector2(left, bottom),
                     new Vector2(right, top),
                     Vector2.zero,
                     Vector2.zero);
+                StyleRoundedPanel(
+                    cardRoot,
+                    PetUiTokens.Card,
+                    new Color32(37, 52, 67, 90),
+                    addShadow: false);
+                Image cardImage = cardRoot.GetComponent<Image>();
+                cardImage.raycastTarget = true;
+                Button button = cardRoot.gameObject.AddComponent<Button>();
+                button.targetGraphic = cardImage;
+                petSelectionButtons[index] = button;
                 petSelectionButtons[index].onClick.AddListener(
                     () => SelectPetAt(selectedIndex));
+                RectTransform iconRoot = CreateImage(
+                    "Icon",
+                    cardRoot,
+                    Color.white,
+                    new Vector2(0.08f, 0.26f),
+                    new Vector2(0.92f, 0.96f),
+                    Vector2.zero,
+                    Vector2.zero);
+                Image icon = iconRoot.GetComponent<Image>();
+                icon.preserveAspect = true;
+                TMP_Text label = CreateText(
+                    "Name",
+                    cardRoot,
+                    "???",
+                    8,
+                    Navy,
+                    TextAnchor.MiddleCenter,
+                    new Vector2(0.02f, 0.02f),
+                    new Vector2(0.98f, 0.30f),
+                    Vector2.zero,
+                    Vector2.zero,
+                    FontStyle.Bold);
+                label.enableAutoSizing = true;
+                label.fontSizeMin = 6;
+                label.fontSizeMax = 8;
+                TMP_Text badge = CreateText(
+                    "Badge",
+                    cardRoot,
+                    string.Empty,
+                    7,
+                    PetUiTokens.Equipped,
+                    TextAnchor.MiddleRight,
+                    new Vector2(0.48f, 0.72f),
+                    new Vector2(0.94f, 0.96f),
+                    Vector2.zero,
+                    Vector2.zero,
+                    FontStyle.Bold);
+                petCollectionCardViews[index] =
+                    new PetCollectionCardView(
+                        button,
+                        cardImage,
+                        cardRoot.GetComponent<Outline>(),
+                        icon,
+                        label,
+                        badge);
             }
 
-            RectTransform detailCard = CreateImage(
-                "PetDetailCard",
-                petGrowthRoot,
-                HeroLogUiTheme.Surface,
-                new Vector2(0f, 0.36f),
-                new Vector2(1f, 0.57f),
-                Vector2.zero,
-                Vector2.zero);
             petDetailText = CreateText(
                 "PetDetail",
-                detailCard,
+                petRepresentativeCard,
                 "숲의 동행을 소환해 보세요",
                 HeroLogUiTheme.SubtitleSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.04f, 0.42f),
-                new Vector2(0.96f, 0.94f),
+                new Vector2(0.34f, 0.54f),
+                new Vector2(0.97f, 0.93f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
+            petDetailText.enableAutoSizing = true;
+            petDetailText.fontSizeMin = 9;
+            petDetailText.fontSizeMax = HeroLogUiTheme.SubtitleSize;
             petStatsText = CreateText(
                 "PetStats",
-                detailCard,
+                petRepresentativeCard,
                 "공격 0 · HP 0 · 치명타 0.0% · 전투력 0",
                 HeroLogUiTheme.LabelSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.34f, 0.27f),
+                new Vector2(0.97f, 0.58f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            petStatsText.enableAutoSizing = true;
+            petStatsText.fontSizeMin = 7;
+            petStatsText.fontSizeMax = HeroLogUiTheme.LabelSize;
+            petEffectText = CreateText(
+                "PetEffect",
+                petRepresentativeCard,
+                "대표 펫의 능력치를 파티에 나눠요.",
+                HeroLogUiTheme.MicroSize,
                 HeroLogUiTheme.Secondary,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.04f, 0.05f),
-                new Vector2(0.96f, 0.46f),
+                new Vector2(0.34f, 0.06f),
+                new Vector2(0.97f, 0.30f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Normal);
+            petEffectText.enableAutoSizing = true;
+            petEffectText.fontSizeMin = 7;
+            petEffectText.fontSizeMax = HeroLogUiTheme.MicroSize;
+
+            CreateText(
+                "PetCollectionHeader",
+                petGrowthRoot,
+                "펫 도감",
+                HeroLogUiTheme.LabelSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0f, 0.48f),
+                new Vector2(0.62f, 0.54f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
 
             petEquipButton = CreateButton(
                 "PetEquip",
                 petGrowthRoot,
                 "대표 펫으로 장착",
-                Mint,
+                HeroLogUiTheme.SurfaceSubtle,
                 Navy,
-                new Vector2(0f, 0.24f),
-                new Vector2(0.48f, 0.34f),
+                new Vector2(0f, 0.135f),
+                new Vector2(0.48f, 0.225f),
                 Vector2.zero,
                 Vector2.zero);
             petLevelUpButton = CreateButton(
@@ -6393,60 +6668,80 @@ namespace HeroLog.Prototype
                 "레벨업",
                 Gold,
                 Navy,
-                new Vector2(0.52f, 0.24f),
-                new Vector2(1f, 0.34f),
+                new Vector2(0.52f, 0.135f),
+                new Vector2(1f, 0.225f),
                 Vector2.zero,
                 Vector2.zero);
+            StyleRoundedButton(
+                petEquipButton,
+                HeroLogUiTheme.SurfaceSubtle);
+            StyleRoundedButton(petLevelUpButton, Gold);
             petEquipButton.onClick.AddListener(ToggleSelectedPetEquip);
             petLevelUpButton.onClick.AddListener(
                 TryLevelUpSelectedPet);
 
+            RectTransform summonCard = CreateImage(
+                "PetSummonCard",
+                petGrowthRoot,
+                PetUiTokens.Card,
+                new Vector2(0f, 0f),
+                new Vector2(1f, 0.125f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                summonCard,
+                PetUiTokens.Card,
+                new Color32(37, 52, 67, 50),
+                addShadow: false);
             petStatusText = CreateText(
                 "PetStatus",
-                petGrowthRoot,
+                summonCard,
                 "새로운 펫을 만나고 중복 펫은 동행의 정수로 바꿔요",
                 HeroLogUiTheme.MicroSize,
                 Navy,
-                TextAnchor.MiddleCenter,
-                new Vector2(0f, 0.14f),
-                new Vector2(1f, 0.23f),
+                TextAnchor.MiddleLeft,
+                new Vector2(0.03f, 0.56f),
+                new Vector2(0.50f, 0.94f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
             petStatusText.enableAutoSizing = true;
-            petStatusText.fontSizeMin = 9f;
+            petStatusText.fontSizeMin = 7f;
             petStatusText.fontSizeMax = HeroLogUiTheme.LabelSize;
 
             petSummonSingleButton = CreateButton(
                 "PetSummonSingle",
-                petGrowthRoot,
+                summonCard,
                 "1회 소환\n다이아 100",
                 Sky,
                 Navy,
-                new Vector2(0f, 0f),
-                new Vector2(0.31f, 0.13f),
+                new Vector2(0.51f, 0.09f),
+                new Vector2(0.72f, 0.91f),
                 Vector2.zero,
                 Vector2.zero);
             petSummonTenButton = CreateButton(
                 "PetSummonTen",
-                petGrowthRoot,
+                summonCard,
                 "10회 소환\n다이아 900",
                 Gold,
                 Navy,
-                new Vector2(0.345f, 0f),
-                new Vector2(0.655f, 0.13f),
+                new Vector2(0.745f, 0.09f),
+                new Vector2(0.97f, 0.91f),
                 Vector2.zero,
                 Vector2.zero);
             petSummonTutorialButton = CreateButton(
                 "PetSummonTutorial",
-                petGrowthRoot,
+                summonCard,
                 "첫 10회 무료",
                 Coral,
                 Color.white,
-                new Vector2(0.69f, 0f),
-                new Vector2(1f, 0.13f),
+                new Vector2(0.51f, 0.09f),
+                new Vector2(0.97f, 0.91f),
                 Vector2.zero,
                 Vector2.zero);
+            StyleRoundedButton(petSummonSingleButton, Sky);
+            StyleRoundedButton(petSummonTenButton, Gold);
+            StyleRoundedButton(petSummonTutorialButton, Coral);
             petSummonSingleButton.onClick.AddListener(
                 () => TrySummonPet(PetSummonType.Single));
             petSummonTenButton.onClick.AddListener(
@@ -6460,21 +6755,154 @@ namespace HeroLog.Prototype
         {
             petGachaResultOverlay = CreateImage(
                 "PetGachaResultOverlay",
-                growthPanel,
-                new Color32(20, 40, 62, 238),
-                new Vector2(0.03f, 0.03f),
-                new Vector2(0.97f, 0.95f),
+                growthPanel.parent,
+                new Color32(20, 34, 50, 210),
+                Vector2.zero,
+                Vector2.one,
                 Vector2.zero,
                 Vector2.zero);
+            petGachaResultOverlay.GetComponent<Image>().raycastTarget = true;
+            RectTransform resultCard = CreateImage(
+                "PetGachaResultCard",
+                petGachaResultOverlay,
+                new Color32(255, 251, 231, 255),
+                new Vector2(0.055f, 0.24f),
+                new Vector2(0.945f, 0.73f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                resultCard,
+                new Color32(255, 251, 231, 255),
+                new Color32(37, 52, 67, 50),
+                addShadow: true);
+            CreateText(
+                "PetGachaEyebrow",
+                resultCard,
+                "SUMMON RESULT",
+                8,
+                SkillUiTokens.Ready,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.05f, 0.88f),
+                new Vector2(0.95f, 0.96f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            CreateText(
+                "PetGachaTitle",
+                resultCard,
+                "숲의 동행을 만났어요!",
+                HeroLogUiTheme.SubtitleSize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.05f, 0.80f),
+                new Vector2(0.95f, 0.90f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            petGachaRecoveryText = CreateText(
+                "PetGachaRecovery",
+                resultCard,
+                string.Empty,
+                HeroLogUiTheme.MicroSize,
+                PetUiTokens.Equipped,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.73f),
+                new Vector2(0.94f, 0.81f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            for (int index = 0;
+                 index < petGachaResultCardViews.Length;
+                 index++)
+            {
+                int row = index / 5;
+                int column = index % 5;
+                float left = 0.035f + column * 0.193f;
+                float right = left + 0.178f;
+                float top = 0.75f - row * 0.235f;
+                float bottom = top - 0.215f;
+                RectTransform item = CreateImage(
+                    $"PetGachaItem{index + 1}",
+                    resultCard,
+                    PetUiTokens.Card,
+                    new Vector2(left, bottom),
+                    new Vector2(right, top),
+                    Vector2.zero,
+                    Vector2.zero);
+                StyleRoundedPanel(
+                    item,
+                    PetUiTokens.Card,
+                    new Color32(37, 52, 67, 75),
+                    addShadow: false);
+                TMP_Text order = CreateText(
+                    "Order",
+                    item,
+                    $"{index + 1}",
+                    7,
+                    HeroLogUiTheme.Secondary,
+                    TextAnchor.MiddleLeft,
+                    new Vector2(0.07f, 0.77f),
+                    new Vector2(0.36f, 0.98f),
+                    Vector2.zero,
+                    Vector2.zero,
+                    FontStyle.Bold);
+                RectTransform summonArt = CreateImage(
+                    "SummonArt",
+                    item,
+                    Color.white,
+                    new Vector2(0.05f, 0.30f),
+                    new Vector2(0.95f, 0.90f),
+                    Vector2.zero,
+                    Vector2.zero);
+                Image summonImage = summonArt.GetComponent<Image>();
+                summonImage.preserveAspect = true;
+                TMP_Text name = CreateText(
+                    "Name",
+                    item,
+                    "펫",
+                    7,
+                    Navy,
+                    TextAnchor.MiddleCenter,
+                    new Vector2(0.02f, 0.14f),
+                    new Vector2(0.98f, 0.34f),
+                    Vector2.zero,
+                    Vector2.zero,
+                    FontStyle.Bold);
+                name.enableAutoSizing = true;
+                name.fontSizeMin = 5;
+                name.fontSizeMax = 7;
+                TMP_Text status = CreateText(
+                    "Status",
+                    item,
+                    "신규",
+                    6,
+                    SkillUiTokens.Ready,
+                    TextAnchor.MiddleCenter,
+                    new Vector2(0.02f, 0.01f),
+                    new Vector2(0.98f, 0.17f),
+                    Vector2.zero,
+                    Vector2.zero,
+                    FontStyle.Bold);
+                petGachaResultCardViews[index] =
+                    new PetGachaResultCardView(
+                        item,
+                        item.GetComponent<Outline>(),
+                        summonImage,
+                        order,
+                        name,
+                        status);
+            }
+
             petGachaResultText = CreateText(
                 "PetGachaResult",
-                petGachaResultOverlay,
-                "숲의 동행 소환",
-                HeroLogUiTheme.BodySize,
-                Color.white,
-                TextAnchor.UpperLeft,
-                new Vector2(0.06f, 0.16f),
-                new Vector2(0.94f, 0.94f),
+                resultCard,
+                "새 펫 0 · 중복 0 · 동행의 정수 +0",
+                HeroLogUiTheme.LabelSize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.05f, 0.18f),
+                new Vector2(0.95f, 0.29f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -6483,14 +6911,15 @@ namespace HeroLog.Prototype
             petGachaResultText.fontSizeMax = 13f;
             Button closeButton = CreateButton(
                 "PetGachaClose",
-                petGachaResultOverlay,
+                resultCard,
                 "확인",
                 Gold,
                 Navy,
-                new Vector2(0.2f, 0.04f),
-                new Vector2(0.8f, 0.13f),
+                new Vector2(0.05f, 0.04f),
+                new Vector2(0.95f, 0.16f),
                 Vector2.zero,
                 Vector2.zero);
+            StyleRoundedButton(closeButton, Gold);
             closeButton.onClick.AddListener(ClosePetGachaResult);
             petGachaResultOverlay.gameObject.SetActive(false);
         }
@@ -6533,13 +6962,19 @@ namespace HeroLog.Prototype
 
         private void SelectPetAt(int index)
         {
-            PetSnapshot[] pets = petCollection.GetOwnedPets();
-            if (index < 0 || index >= pets.Length)
+            if (index < 0 || index >= petConfig.pets.Length)
             {
                 return;
             }
 
-            selectedPetId = pets[index].PetId;
+            string petId = petConfig.pets[index].petId;
+            PetSnapshot[] pets = petCollection.GetOwnedPets();
+            if (!TryFindPet(pets, petId, out _))
+            {
+                return;
+            }
+
+            selectedPetId = petId;
             RefreshPetInterface();
         }
 
@@ -6553,6 +6988,11 @@ namespace HeroLog.Prototype
             bool unlocked = petCollection.IsFeatureUnlocked(
                 highestClearedStage);
             PetSnapshot[] pets = petCollection.GetOwnedPets();
+            if (!string.IsNullOrEmpty(selectedPetId) &&
+                !TryFindPet(pets, selectedPetId, out _))
+            {
+                selectedPetId = string.Empty;
+            }
             if (string.IsNullOrEmpty(selectedPetId) &&
                 pets.Length > 0)
             {
@@ -6562,37 +7002,60 @@ namespace HeroLog.Prototype
                         : pets[0].PetId;
             }
 
-            petSummaryText.text = unlocked
-                ? pets.Length == 0
-                    ? $"아직 함께하는 펫이 없어요 · 동행의 정수 " +
-                        $"{petCollection.CompanionEssence:N0}"
-                    : $"보유 {pets.Length} / 8 · 동행의 정수 " +
-                        $"{petCollection.CompanionEssence:N0}"
-                : "스테이지 5를 클리어하면 펫 소환이 열립니다.";
+            petSummaryText.text =
+                $"펫 관리    <color=#56626D>동행의 정수 " +
+                $"{petCollection.CompanionEssence:N0}</color>";
+            petUnlockText.text = unlocked
+                ? "숲의 동행 소환\n새로운 펫을 만나고 중복 펫은 정수로 바꿔요."
+                : "숲의 동행 소환 잠김\n스테이지 5를 클리어하면 펫 소환이 열립니다.";
+            petUnlockEyebrowText.text = unlocked
+                ? "STAGE 5 OPEN"
+                : "STAGE 5 LOCKED";
+            int epicRemaining = Mathf.Max(
+                0,
+                petConfig.epicPity -
+                petCollection.PullsSinceEpicOrHigher);
+            int legendaryRemaining = Mathf.Max(
+                0,
+                petConfig.legendaryPity -
+                petCollection.PullsSinceLegendaryOrHigher);
+            petPityText.text =
+                $"Epic+ {epicRemaining} · Legendary+ " +
+                $"{legendaryRemaining}";
             for (int index = 0;
                  index < petSelectionButtons.Length;
                  index++)
             {
-                Button button = petSelectionButtons[index];
-                bool hasPet = index < pets.Length;
-                button.gameObject.SetActive(hasPet);
-                if (!hasPet)
-                {
-                    continue;
-                }
-
-                PetSnapshot pet = pets[index];
-                TMP_Text label =
-                    button.GetComponentInChildren<TMP_Text>();
-                label.text =
-                    $"{pet.KoreanName}\nLv.{pet.Level}" +
-                    (pet.IsEquipped ? " · 대표" : string.Empty);
-                button.targetGraphic.color =
-                    pet.PetId == selectedPetId
-                        ? Gold
+                PetCollectionCardView view =
+                    petCollectionCardViews[index];
+                PetCatalogEntry definition = petConfig.pets[index];
+                bool hasPet = TryFindPet(
+                    pets,
+                    definition.petId,
+                    out PetSnapshot pet);
+                view.Icon.sprite =
+                    petSpriteCatalog.GetIcon(definition.petId);
+                view.Icon.color = hasPet
+                    ? Color.white
+                    : PetUiVisualFactory.MutedSpriteColor;
+                view.NameText.text = hasPet
+                    ? $"Lv.{pet.Level}\n{pet.KoreanName}"
+                    : "???";
+                view.BadgeText.text = hasPet && pet.IsEquipped
+                    ? "대표"
+                    : string.Empty;
+                view.Button.interactable = hasPet;
+                view.CardImage.color = hasPet
+                    ? PetUiTokens.Card
+                    : PetUiTokens.CardMuted;
+                Color outlineColor = !hasPet
+                    ? new Color32(142, 147, 145, 110)
+                    : pet.PetId == selectedPetId
+                        ? PetUiTokens.Selected
                         : pet.IsEquipped
-                            ? Mint
-                            : HeroLogUiTheme.Surface;
+                            ? PetUiTokens.Equipped
+                            : PetUiVisualFactory.RarityColor(pet.Rarity);
+                view.Border.effectColor = outlineColor;
             }
 
             PetSnapshot? selected = FindSelectedPet(pets);
@@ -6600,14 +7063,24 @@ namespace HeroLog.Prototype
             if (hasSelection)
             {
                 PetSnapshot pet = selected.Value;
+                petRepresentativeImage.sprite =
+                    petSpriteCatalog.GetSummon(pet.PetId);
+                petRepresentativeImage.color = Color.white;
+                Outline detailOutline =
+                    petRepresentativeCard.GetComponent<Outline>();
+                detailOutline.effectColor =
+                    PetUiVisualFactory.RarityColor(pet.Rarity);
                 petDetailText.text =
-                    $"{GetPetRarityName(pet.Rarity)} · " +
+                    $"<color=#{ColorUtility.ToHtmlStringRGB(PetUiVisualFactory.RarityColor(pet.Rarity))}>" +
+                    $"{GetPetRarityName(pet.Rarity)} · 대표 펫</color>\n" +
                     $"{pet.KoreanName}  Lv.{pet.Level} / " +
                     $"{petCollection.MaximumLevel}";
                 petStatsText.text =
-                    $"공격 {pet.Attack:N0} · HP {pet.MaxHealth:N0} · " +
-                    $"치명타 {pet.CriticalChance * 100f:0.0}% · " +
-                    $"전투력 {pet.CombatPower:N0}";
+                    $"전투력 {pet.CombatPower:N0}\n" +
+                    $"공격 {pet.Attack:N0}   HP {pet.MaxHealth:N0}   " +
+                    $"치명타 {pet.CriticalChance * 100f:0.0}%";
+                petEffectText.text =
+                    PetUiVisualFactory.RepresentativeEffect(pet);
                 petEquipButton.GetComponentInChildren<TMP_Text>().text =
                     pet.IsEquipped
                         ? "대표 펫 해제"
@@ -6625,20 +7098,68 @@ namespace HeroLog.Prototype
             }
             else
             {
-                petDetailText.text = "숲의 동행을 소환해 보세요";
+                petRepresentativeImage.sprite =
+                    petSpriteCatalog.GetIcon("pet_moss_slime");
+                petRepresentativeImage.color =
+                    PetUiVisualFactory.MutedSpriteColor;
+                petRepresentativeCard.GetComponent<Outline>()
+                    .effectColor = new Color32(142, 147, 145, 110);
+                petDetailText.text = unlocked
+                    ? "아직 함께하는 펫이 없어요"
+                    : "대표 펫 슬롯 잠김";
                 petStatsText.text =
                     "공격 0 · HP 0 · 치명타 0.0% · 전투력 0";
+                petEffectText.text = unlocked
+                    ? "첫 10회 무료 소환으로 동행을 만나 보세요."
+                    : "스테이지 5 클리어 후 이용할 수 있어요.";
                 petEquipButton.interactable = false;
                 petLevelUpButton.interactable = false;
+                petEquipButton.GetComponentInChildren<TMP_Text>().text =
+                    "대표 펫으로 장착";
+                petLevelUpButton.GetComponentInChildren<TMP_Text>().text =
+                    "레벨업";
             }
 
             petSummonSingleButton.interactable = unlocked;
             petSummonTenButton.interactable = unlocked;
+            bool showTutorial =
+                !petCollection.HasCompletedTutorialSummon;
+            petSummonSingleButton.gameObject.SetActive(!showTutorial);
+            petSummonTenButton.gameObject.SetActive(!showTutorial);
             petSummonTutorialButton.interactable =
                 unlocked &&
-                !petCollection.HasCompletedTutorialSummon;
-            petSummonTutorialButton.gameObject.SetActive(
-                !petCollection.HasCompletedTutorialSummon);
+                showTutorial;
+            petSummonTutorialButton.gameObject.SetActive(showTutorial);
+            petSummonTutorialButton
+                .GetComponentInChildren<TMP_Text>().text = unlocked
+                    ? "첫 10회 무료"
+                    : "첫 10회 무료 · 스테이지 5 잠김";
+            if (!unlocked)
+            {
+                petStatusText.text =
+                    "스테이지 5 클리어 후 소환할 수 있어요.";
+            }
+        }
+
+        private static bool TryFindPet(
+            PetSnapshot[] pets,
+            string petId,
+            out PetSnapshot pet)
+        {
+            for (int index = 0; index < pets.Length; index++)
+            {
+                if (string.Equals(
+                    pets[index].PetId,
+                    petId,
+                    StringComparison.Ordinal))
+                {
+                    pet = pets[index];
+                    return true;
+                }
+            }
+
+            pet = default;
+            return false;
         }
 
         private PetSnapshot? FindSelectedPet(PetSnapshot[] pets)
@@ -6782,43 +7303,84 @@ namespace HeroLog.Prototype
             int newCount = 0;
             int duplicateCount = 0;
             int essence = 0;
-            System.Text.StringBuilder builder =
-                new System.Text.StringBuilder();
-            builder.AppendLine("숲의 동행 소환");
-            if (recovered)
-            {
-                builder.AppendLine(
-                    "중단된 소환 결과를 복구했어요.");
-            }
-
-            builder.AppendLine();
+            PetRarity highestRarity = PetRarity.Common;
             for (int index = 0; index < result.PetIds.Length; index++)
             {
-                PetCatalogEntry entry =
-                    PetGachaGrowthConfig.Load().GetPet(
-                        result.PetIds[index]);
-                if (result.WasDuplicate[index])
+                PetRarity rarity = PetGachaGrowthConfig.ParseRarity(
+                    petConfig.GetPet(result.PetIds[index]).rarity);
+                if (rarity > highestRarity)
+                {
+                    highestRarity = rarity;
+                }
+            }
+
+            for (int index = 0;
+                 index < petGachaResultCardViews.Length;
+                 index++)
+            {
+                PetGachaResultCardView view =
+                    petGachaResultCardViews[index];
+                bool visible = index < result.PetIds.Length;
+                view.Root.gameObject.SetActive(visible);
+                if (!visible)
+                {
+                    continue;
+                }
+
+                string petId = result.PetIds[index];
+                PetCatalogEntry entry = petConfig.GetPet(petId);
+                PetRarity rarity =
+                    PetGachaGrowthConfig.ParseRarity(entry.rarity);
+                bool duplicate = result.WasDuplicate[index];
+                if (duplicate)
                 {
                     duplicateCount++;
                     essence += result.Essence[index];
-                    builder.AppendLine(
-                        $"{index + 1}. 중복 {entry.koreanName} · " +
-                        $"동행의 정수 +{result.Essence[index]}");
                 }
                 else
                 {
                     newCount++;
-                    builder.AppendLine(
-                        $"{index + 1}. 새로운 동행! {entry.koreanName}");
                 }
+
+                view.SummonImage.sprite =
+                    petSpriteCatalog.GetSummon(petId);
+                view.SummonImage.color = Color.white;
+                view.OrderText.text = $"{index + 1}";
+                view.NameText.text = entry.koreanName;
+                view.StatusText.text = duplicate
+                    ? $"중복 +{result.Essence[index]}"
+                    : "신규";
+                view.StatusText.color = duplicate
+                    ? HeroLogUiTheme.Secondary
+                    : SkillUiTokens.Ready;
+                Color rarityColor =
+                    PetUiVisualFactory.RarityColor(rarity);
+                bool highlighted =
+                    rarity == highestRarity ||
+                    string.Equals(
+                        petCollection.EquippedPetId,
+                        petId,
+                        StringComparison.Ordinal);
+                view.Border.effectColor = highlighted
+                    ? rarityColor
+                    : new Color(
+                        rarityColor.r,
+                        rarityColor.g,
+                        rarityColor.b,
+                        0.58f);
+                view.Border.effectDistance = highlighted
+                    ? new Vector2(2.5f, -2.5f)
+                    : new Vector2(1.5f, -1.5f);
             }
 
-            builder.AppendLine();
-            builder.Append(
+            petGachaRecoveryText.text = recovered
+                ? "중단된 소환 결과를 복구했어요."
+                : string.Empty;
+            petGachaResultText.text =
                 $"새 펫 {newCount} · 중복 {duplicateCount} · " +
-                $"정수 +{essence}");
-            petGachaResultText.text = builder.ToString();
+                $"동행의 정수 +{essence}";
             petGachaResultOverlay.gameObject.SetActive(true);
+            petGachaResultOverlay.SetAsLastSibling();
         }
 
         private void ClosePetGachaResult()
@@ -8007,6 +8569,58 @@ namespace HeroLog.Prototype
             GameObject eventSystemObject = new GameObject("EventSystem");
             eventSystemObject.AddComponent<EventSystem>();
             eventSystemObject.AddComponent<InputSystemUIInputModule>();
+        }
+
+        private sealed class PetCollectionCardView
+        {
+            public PetCollectionCardView(
+                Button button,
+                Image cardImage,
+                Outline border,
+                Image icon,
+                TMP_Text nameText,
+                TMP_Text badgeText)
+            {
+                Button = button;
+                CardImage = cardImage;
+                Border = border;
+                Icon = icon;
+                NameText = nameText;
+                BadgeText = badgeText;
+            }
+
+            public Button Button { get; }
+            public Image CardImage { get; }
+            public Outline Border { get; }
+            public Image Icon { get; }
+            public TMP_Text NameText { get; }
+            public TMP_Text BadgeText { get; }
+        }
+
+        private sealed class PetGachaResultCardView
+        {
+            public PetGachaResultCardView(
+                RectTransform root,
+                Outline border,
+                Image summonImage,
+                TMP_Text orderText,
+                TMP_Text nameText,
+                TMP_Text statusText)
+            {
+                Root = root;
+                Border = border;
+                SummonImage = summonImage;
+                OrderText = orderText;
+                NameText = nameText;
+                StatusText = statusText;
+            }
+
+            public RectTransform Root { get; }
+            public Outline Border { get; }
+            public Image SummonImage { get; }
+            public TMP_Text OrderText { get; }
+            public TMP_Text NameText { get; }
+            public TMP_Text StatusText { get; }
         }
 
         private sealed class SkillCardView

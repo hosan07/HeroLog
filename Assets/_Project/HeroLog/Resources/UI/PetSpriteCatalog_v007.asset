@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c623c507fedb46598a741173c43e15d, type: 3}
+  m_Name: PetSpriteCatalog_v007
+  m_EditorClassIdentifier: HeroLog.Runtime::HeroLog.Pets.PetSpriteCatalog
+  entries:
+  - petId: pet_moss_slime
+    icon: {fileID: 21300000, guid: 47a0d771ea67b446bbd0eda8ed46bc3b, type: 3}
+    summon: {fileID: 21300000, guid: 90cc9fa29e1db46708fbdc12b3f3a2ca, type: 3}
+  - petId: pet_acorn_squirrel
+    icon: {fileID: 21300000, guid: aa28a748afee94d9aa2ba88a1ca49cf8, type: 3}
+    summon: {fileID: 21300000, guid: 0daa190ec07f24cabbb818192ab3bcf8, type: 3}
+  - petId: pet_lantern_owl
+    icon: {fileID: 21300000, guid: 17321640f439946559d29f5feb9d4eed, type: 3}
+    summon: {fileID: 21300000, guid: 145439870a0704ce798275be2ff38cda, type: 3}
+  - petId: pet_shell_turtle
+    icon: {fileID: 21300000, guid: 1bdb417911dfa4d0998a4fc159101bcc, type: 3}
+    summon: {fileID: 21300000, guid: b3ad1b2aa13564f50b0f38b34a836ba7, type: 3}
+  - petId: pet_ember_fox
+    icon: {fileID: 21300000, guid: 8b20212f1f2874a738c9e7965608b6ea, type: 3}
+    summon: {fileID: 21300000, guid: 182bf7afeb5d34e2f97aff76144d5878, type: 3}
+  - petId: pet_moon_cat
+    icon: {fileID: 21300000, guid: 8b87ee73f98194d7eb8939ae3e0c78f0, type: 3}
+    summon: {fileID: 21300000, guid: 68adf3d41280144218463f306045ec66, type: 3}
+  - petId: pet_sun_griffin
+    icon: {fileID: 21300000, guid: 0429a1390b2ef4c41a39bc9cd384075d, type: 3}
+    summon: {fileID: 21300000, guid: 3f7798194d67d4290bc75a32aaabec8a, type: 3}
+  - petId: pet_star_dragon
+    icon: {fileID: 21300000, guid: bd193a4cc2a314aa7bc7929bdbe8ac7e, type: 3}
+    summon: {fileID: 21300000, guid: 5a1428e475e494289b47758f90b438aa, type: 3}

@@ -118,6 +118,17 @@ namespace HeroLog.EditorTools
             string fileName,
             Func<HeroLogPrototypeController, string> prepare)
         {
+            CaptureControllerPreview(
+                CaptureFolderName,
+                fileName,
+                prepare);
+        }
+
+        public static void CaptureControllerPreview(
+            string folderName,
+            string fileName,
+            Func<HeroLogPrototypeController, string> prepare)
+        {
             if (!EditorApplication.isPlaying)
             {
                 throw new InvalidOperationException(
@@ -135,8 +146,17 @@ namespace HeroLog.EditorTools
 
             string state = prepare(controller);
             Canvas.ForceUpdateCanvases();
-            Directory.CreateDirectory(CaptureDirectory);
-            string path = Path.Combine(CaptureDirectory, fileName);
+            string directory = Path.GetFullPath(
+                Path.Combine(
+                    Application.dataPath,
+                    "..",
+                    "..",
+                    "Docs",
+                    "ArtResources",
+                    "PrototypeCaptures",
+                    folderName));
+            Directory.CreateDirectory(directory);
+            string path = Path.Combine(directory, fileName);
             RenderCanvasToPng(path);
             Debug.Log(
                 $"HERO LOG capture saved: {path} ({state})");
