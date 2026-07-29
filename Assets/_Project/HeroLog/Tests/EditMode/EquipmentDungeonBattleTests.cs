@@ -356,7 +356,9 @@ namespace HeroLog.Tests.EditMode
                 out string error);
 
             Assert.That(migrated, Is.True, error);
-            Assert.That(result.schemaVersion, Is.EqualTo(3));
+            Assert.That(
+                result.schemaVersion,
+                Is.EqualTo(HeroLogSaveMigrator.CurrentSchemaVersion));
             Assert.That(result.progress.dungeon.pendingTier, Is.EqualTo(10));
             Assert.That(result.progress.dungeon.pendingStartedAtUtc, Is.Empty);
             Assert.That(result.progress.dungeon.lastResultCode, Is.Empty);

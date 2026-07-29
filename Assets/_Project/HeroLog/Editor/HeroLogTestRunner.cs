@@ -2,6 +2,7 @@ using UnityEditor;
 using UnityEditor.TestTools.TestRunner.Api;
 using UnityEngine;
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace HeroLog.EditorTools
@@ -34,7 +35,8 @@ namespace HeroLog.EditorTools
 
             if (summary.Failed > 0)
             {
-                throw new InvalidOperationException(message);
+                throw new InvalidOperationException(
+                    $"{message}\n{summary.FailureDetails}");
             }
 
             return message;
@@ -81,6 +83,9 @@ namespace HeroLog.EditorTools
 
         private sealed class SummaryCallbacks : ICallbacks
         {
+            private readonly List<string> failures =
+                new List<string>();
+
             public TestSummary Summary { get; private set; }
 
             public void RunStarted(ITestAdaptor testsToRun)
@@ -92,7 +97,8 @@ namespace HeroLog.EditorTools
                 Summary = new TestSummary(
                     result.PassCount,
                     result.FailCount,
-                    result.SkipCount);
+                    result.SkipCount,
+                    string.Join("\n", failures));
             }
 
             public void TestStarted(ITestAdaptor test)
@@ -101,16 +107,27 @@ namespace HeroLog.EditorTools
 
             public void TestFinished(ITestResultAdaptor result)
             {
+                if (result.TestStatus == TestStatus.Failed &&
+                    !result.HasChildren)
+                {
+                    failures.Add(
+                        $"{result.FullName}: {result.Message}");
+                }
             }
         }
 
         private readonly struct TestSummary
         {
-            public TestSummary(int passed, int failed, int skipped)
+            public TestSummary(
+                int passed,
+                int failed,
+                int skipped,
+                string failureDetails)
             {
                 Passed = passed;
                 Failed = failed;
                 Skipped = skipped;
+                FailureDetails = failureDetails ?? string.Empty;
             }
 
             public int Passed { get; }
@@ -118,6 +135,8 @@ namespace HeroLog.EditorTools
             public int Failed { get; }
 
             public int Skipped { get; }
+
+            public string FailureDetails { get; }
         }
     }
 }

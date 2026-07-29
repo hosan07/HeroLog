@@ -4,7 +4,7 @@ namespace HeroLog.Save
 {
     public sealed class HeroLogSaveMigrator
     {
-        public const int CurrentSchemaVersion = 3;
+        public const int CurrentSchemaVersion = 4;
 
         public bool TryMigrate(
             HeroLogSaveData data,
@@ -36,6 +36,9 @@ namespace HeroLog.Save
                         break;
                     case 2:
                         MigrateV2ToV3(migrated);
+                        break;
+                    case 3:
+                        MigrateV3ToV4(migrated);
                         break;
                     default:
                         error =
@@ -124,6 +127,29 @@ namespace HeroLog.Save
             dungeon.pendingStartedAtUtc ??= string.Empty;
             dungeon.lastResultCode ??= string.Empty;
             data.schemaVersion = 3;
+        }
+
+        private static void MigrateV3ToV4(HeroLogSaveData data)
+        {
+            data.progress ??= new HeroLogProgressData();
+            data.progress.pets ??=
+                new HeroLog.Pets.PetSaveData();
+            HeroLog.Pets.PetSaveData pets =
+                data.progress.pets;
+            pets.ownedPets ??=
+                Array.Empty<HeroLog.Pets.OwnedPetSaveRecord>();
+            pets.equippedPetId ??= string.Empty;
+            pets.pendingTransactionId ??= string.Empty;
+            pets.pendingSummonType ??= string.Empty;
+            pets.pendingCatalogVersion ??= string.Empty;
+            pets.pendingSeed ??= string.Empty;
+            pets.pendingResultPetIds ??= Array.Empty<string>();
+            pets.pendingResultWasDuplicate ??= Array.Empty<bool>();
+            pets.pendingResultEssence ??= Array.Empty<int>();
+            pets.pendingCreatedAtUtc ??= string.Empty;
+            pets.lastResultCode ??= string.Empty;
+            pets.recentGachaTransactionIds ??= Array.Empty<string>();
+            data.schemaVersion = 4;
         }
     }
 }

@@ -1,0 +1,29 @@
+{
+  "version": "v001",
+  "unlockStage": 5,
+  "singleCost": 100,
+  "tenCost": 900,
+  "maximumLevel": 60,
+  "epicPity": 50,
+  "legendaryPity": 200,
+  "maximumRecentTransactions": 64,
+  "tutorialFirstPetId": "pet_moss_slime",
+  "pets": [
+    { "petId": "pet_moss_slime", "koreanName": "새싹 슬라임", "rarity": "Common", "baseAttack": 2, "baseHealth": 20, "baseCriticalChance": 0.0 },
+    { "petId": "pet_acorn_squirrel", "koreanName": "도토리 다람쥐", "rarity": "Uncommon", "baseAttack": 3, "baseHealth": 35, "baseCriticalChance": 0.002 },
+    { "petId": "pet_lantern_owl", "koreanName": "초롱 부엉이", "rarity": "Rare", "baseAttack": 5, "baseHealth": 35, "baseCriticalChance": 0.005 },
+    { "petId": "pet_shell_turtle", "koreanName": "방패 거북", "rarity": "Rare", "baseAttack": 4, "baseHealth": 90, "baseCriticalChance": 0.0 },
+    { "petId": "pet_ember_fox", "koreanName": "불꽃 여우", "rarity": "Epic", "baseAttack": 8, "baseHealth": 60, "baseCriticalChance": 0.008 },
+    { "petId": "pet_moon_cat", "koreanName": "달빛 고양이", "rarity": "Epic", "baseAttack": 6, "baseHealth": 90, "baseCriticalChance": 0.012 },
+    { "petId": "pet_sun_griffin", "koreanName": "태양 그리핀", "rarity": "Legendary", "baseAttack": 12, "baseHealth": 120, "baseCriticalChance": 0.015 },
+    { "petId": "pet_star_dragon", "koreanName": "별빛 용", "rarity": "Mythic", "baseAttack": 18, "baseHealth": 160, "baseCriticalChance": 0.02 }
+  ],
+  "rarityRules": [
+    { "rarity": "Common", "probability": 0.48, "duplicateEssence": 10, "growthMultiplier": 1.0 },
+    { "rarity": "Uncommon", "probability": 0.30, "duplicateEssence": 20, "growthMultiplier": 1.1 },
+    { "rarity": "Rare", "probability": 0.16, "duplicateEssence": 50, "growthMultiplier": 1.2 },
+    { "rarity": "Epic", "probability": 0.05, "duplicateEssence": 120, "growthMultiplier": 1.35 },
+    { "rarity": "Legendary", "probability": 0.009, "duplicateEssence": 300, "growthMultiplier": 1.55 },
+    { "rarity": "Mythic", "probability": 0.001, "duplicateEssence": 800, "growthMultiplier": 1.8 }
+  ]
+}

@@ -2,6 +2,7 @@ using System;
 using HeroLog.Acquisition;
 using HeroLog.Combat;
 using HeroLog.Party;
+using HeroLog.Pets;
 using HeroLog.Save;
 using HeroLog.UI;
 using TMPro;
@@ -121,6 +122,7 @@ namespace HeroLog.Prototype
         private PartySurvivalSimulation dungeonPartySurvival;
         private AdventurerParty party;
         private EquipmentAcquisitionService equipmentFlow;
+        private PetCollectionService petCollection;
         private HeroLogSaveStore saveStore;
         private HeroLogSaveCoordinator saveCoordinator;
         private HeroLogSettingsStore settingsStore;
@@ -150,6 +152,20 @@ namespace HeroLog.Prototype
         private TMP_Text growthCriticalText;
         private TMP_Text growthStatusText;
         private TMP_Text growthLevelUpText;
+        private TMP_Text petSummaryText;
+        private TMP_Text petDetailText;
+        private TMP_Text petStatsText;
+        private TMP_Text petStatusText;
+        private Button adventurerGrowthTabButton;
+        private Button petGrowthTabButton;
+        private Button petEquipButton;
+        private Button petLevelUpButton;
+        private Button petSummonSingleButton;
+        private Button petSummonTenButton;
+        private Button petSummonTutorialButton;
+        private RectTransform petGrowthRoot;
+        private RectTransform petGachaResultOverlay;
+        private TMP_Text petGachaResultText;
         private TMP_Text equipmentClassText;
         private TMP_Text equipmentTitleText;
         private TMP_Text equipmentPowerText;
@@ -266,7 +282,11 @@ namespace HeroLog.Prototype
         private bool isEquipmentView;
         private bool isDungeonView;
         private bool recoveredInterruptedDungeonRun;
+        private PetRecoveryStatus startupPetRecoveryStatus;
+        private PetGachaCommitResult startupPetCommitResult;
         private AdventurerClass selectedGrowthClass = AdventurerClass.Archer;
+        private string selectedPetId = string.Empty;
+        private bool isPetGrowthTab;
         private AdventurerClass selectedEquipmentClass =
             AdventurerClass.Archer;
         private int selectedEquipmentItemIndex;
@@ -276,6 +296,9 @@ namespace HeroLog.Prototype
         private readonly Button[] equipmentInventoryButtons = new Button[3];
         private readonly TMP_Text[] equipmentInventoryTexts = new TMP_Text[3];
         private readonly Button[] dungeonSlotButtons = new Button[9];
+        private readonly Button[] petSelectionButtons = new Button[8];
+        private readonly GameObject[] adventurerGrowthObjects =
+            new GameObject[10];
 
         private void Awake()
         {
@@ -338,6 +361,15 @@ namespace HeroLog.Prototype
             diamonds = activeSave.progress.diamonds;
             highestClearedStage =
                 activeSave.progress.highestClearedStage;
+            petCollection = new PetCollectionService(
+                PetGachaGrowthConfig.Load());
+            petCollection.Restore(activeSave.progress.pets);
+            PetRecoveryResult petRecovery =
+                petCollection.RecoverPending();
+            startupPetRecoveryStatus = petRecovery.Status;
+            startupPetCommitResult = petRecovery.CommitResult;
+            diamonds += petRecovery.DiamondRefund;
+            SynchronizePetPartyBonuses();
             dungeonState = activeSave.progress.dungeon ??
                 new DungeonSaveData();
             dungeonBattleConfig =
@@ -442,6 +474,7 @@ namespace HeroLog.Prototype
                 dungeonResultText.text =
                     T(HeroLogTextKey.DungeonInterrupted);
             }
+            ShowStartupPetRecovery();
 
             SaveEquipmentFlowState();
         }
@@ -881,6 +914,11 @@ namespace HeroLog.Prototype
 
             if (totalDamage > 0)
             {
+                PetSnapshot? pet = petCollection?.GetEquippedPet();
+                if (pet.HasValue)
+                {
+                    totalDamage += pet.Value.Attack;
+                }
                 simulation.SetHeroDamage(totalDamage);
             }
         }
@@ -1313,6 +1351,7 @@ namespace HeroLog.Prototype
                 ? T(HeroLogTextKey.WarriorJoined)
                 : F(HeroLogTextKey.BuyWarrior, warrior.PurchaseCost);
             RefreshGrowthInterface();
+            RefreshPetInterface();
             RefreshEquipmentInterface();
             RefreshNavigation();
 
@@ -2197,6 +2236,7 @@ namespace HeroLog.Prototype
                 party = party.CapturePartyState(),
                 equipmentFlow = flow,
                 dungeon = dungeonState,
+                pets = petCollection.Capture(),
                 selectedGrowthClass = selectedGrowthClass.ToString(),
                 selectedEquipmentClass =
                     selectedEquipmentClass.ToString(),
@@ -2278,7 +2318,7 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.BodySize,
                 Coral,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.92f),
+                new Vector2(0.05f, 0.94f),
                 new Vector2(0.45f, 1f),
                 Vector2.zero,
                 Vector2.zero,
@@ -4039,6 +4079,15 @@ namespace HeroLog.Prototype
                 }
             }
 
+            if (damage > 0)
+            {
+                PetSnapshot? pet = petCollection?.GetEquippedPet();
+                if (pet.HasValue)
+                {
+                    damage += pet.Value.Attack;
+                }
+            }
+
             return Mathf.Max(0, damage);
         }
 
@@ -4498,6 +4547,60 @@ namespace HeroLog.Prototype
                 $"forge=promote, gold={gold}, dust={party.ForgeDust}";
         }
 
+        public string ShowPetGrowthPreviewForCapture()
+        {
+            if (saveStatusPanel != null)
+            {
+                saveStatusPanel.gameObject.SetActive(false);
+            }
+            highestClearedStage = Mathf.Max(
+                highestClearedStage,
+                5);
+            ShowGrowthView();
+            SelectGrowthTab(true);
+            return
+                $"petTab={isPetGrowthTab}, " +
+                $"owned={petCollection.OwnedCount}, " +
+                $"tutorial={petCollection.HasCompletedTutorialSummon}";
+        }
+
+        public string ShowPetGachaResultPreviewForCapture()
+        {
+            ShowPetGrowthPreviewForCapture();
+            string[] ids =
+            {
+                "pet_moss_slime",
+                "pet_acorn_squirrel",
+                "pet_lantern_owl",
+                "pet_moss_slime",
+                "pet_shell_turtle",
+                "pet_ember_fox",
+                "pet_acorn_squirrel",
+                "pet_moon_cat",
+                "pet_moss_slime",
+                "pet_lantern_owl"
+            };
+            bool[] duplicates =
+            {
+                false, false, false, true, false,
+                false, true, false, true, true
+            };
+            int[] essence =
+            {
+                0, 0, 0, 10, 0, 0, 20, 0, 10, 50
+            };
+            ShowPetGachaResult(
+                new PetGachaCommitResult(
+                    true,
+                    "capture",
+                    ids,
+                    duplicates,
+                    essence,
+                    90),
+                recovered: false);
+            return "petGachaResult=10, essence=90";
+        }
+
         private void PrepareEquipmentForgePreview(
             int enhancementLevel,
             int promotionFailureCount,
@@ -4646,8 +4749,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.TitleSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.82f),
-                new Vector2(0.95f, 0.94f),
+                new Vector2(0.05f, 0.84f),
+                new Vector2(0.95f, 0.95f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -4663,11 +4766,36 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.LabelSize,
                 HeroLogUiTheme.Secondary,
                 TextAnchor.MiddleRight,
-                new Vector2(0.55f, 0.82f),
-                new Vector2(0.96f, 0.94f),
+                new Vector2(0.55f, 0.84f),
+                new Vector2(0.96f, 0.95f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
+
+            adventurerGrowthTabButton = CreateButton(
+                "AdventurerGrowthTab",
+                growthPanel,
+                "모험가",
+                Gold,
+                Navy,
+                new Vector2(0.04f, 0.73f),
+                new Vector2(0.49f, 0.82f),
+                Vector2.zero,
+                Vector2.zero);
+            petGrowthTabButton = CreateButton(
+                "PetGrowthTab",
+                growthPanel,
+                "펫",
+                HeroLogUiTheme.SurfaceSubtle,
+                Navy,
+                new Vector2(0.51f, 0.73f),
+                new Vector2(0.96f, 0.82f),
+                Vector2.zero,
+                Vector2.zero);
+            adventurerGrowthTabButton.onClick.AddListener(
+                () => SelectGrowthTab(false));
+            petGrowthTabButton.onClick.AddListener(
+                () => SelectGrowthTab(true));
 
             archerGrowthButton = CreateButton(
                 "ArcherGrowthSelect",
@@ -4677,8 +4805,8 @@ namespace HeroLog.Prototype
                     F(HeroLogTextKey.Level, 1),
                 Gold,
                 Navy,
-                new Vector2(0.04f, 0.68f),
-                new Vector2(0.265f, 0.81f),
+                new Vector2(0.04f, 0.59f),
+                new Vector2(0.265f, 0.71f),
                 Vector2.zero,
                 Vector2.zero);
             warriorGrowthButton = CreateButton(
@@ -4689,8 +4817,8 @@ namespace HeroLog.Prototype
                     T(HeroLogTextKey.UnlockRequired),
                 Mint,
                 Navy,
-                new Vector2(0.275f, 0.68f),
-                new Vector2(0.495f, 0.81f),
+                new Vector2(0.275f, 0.59f),
+                new Vector2(0.495f, 0.71f),
                 Vector2.zero,
                 Vector2.zero);
             mageGrowthButton = CreateButton(
@@ -4701,8 +4829,8 @@ namespace HeroLog.Prototype
                     T(HeroLogTextKey.UnlockRequired),
                 HeroLogUiTheme.SurfaceSubtle,
                 Navy,
-                new Vector2(0.505f, 0.68f),
-                new Vector2(0.725f, 0.81f),
+                new Vector2(0.505f, 0.59f),
+                new Vector2(0.725f, 0.71f),
                 Vector2.zero,
                 Vector2.zero);
             rogueGrowthButton = CreateButton(
@@ -4713,8 +4841,8 @@ namespace HeroLog.Prototype
                     T(HeroLogTextKey.UnlockRequired),
                 HeroLogUiTheme.SurfaceSubtle,
                 Navy,
-                new Vector2(0.735f, 0.68f),
-                new Vector2(0.96f, 0.81f),
+                new Vector2(0.735f, 0.59f),
+                new Vector2(0.96f, 0.71f),
                 Vector2.zero,
                 Vector2.zero);
 
@@ -4727,8 +4855,8 @@ namespace HeroLog.Prototype
                 "GrowthHeroCard",
                 growthPanel,
                 HeroLogUiTheme.Surface,
-                new Vector2(0.04f, 0.39f),
-                new Vector2(0.96f, 0.65f),
+                new Vector2(0.04f, 0.31f),
+                new Vector2(0.96f, 0.57f),
                 Vector2.zero,
                 Vector2.zero);
 
@@ -4787,20 +4915,20 @@ namespace HeroLog.Prototype
                 "GrowthAttack",
                 growthPanel,
                 "공격력\n11",
-                new Vector2(0.04f, 0.18f),
-                new Vector2(0.335f, 0.36f));
+                new Vector2(0.04f, 0.12f),
+                new Vector2(0.335f, 0.29f));
             growthHealthText = CreateGrowthStatCard(
                 "GrowthHealth",
                 growthPanel,
                 "최대 HP\n90",
-                new Vector2(0.352f, 0.18f),
-                new Vector2(0.648f, 0.36f));
+                new Vector2(0.352f, 0.12f),
+                new Vector2(0.648f, 0.29f));
             growthCriticalText = CreateGrowthStatCard(
                 "GrowthCritical",
                 growthPanel,
                 "치명타\n8.0%",
-                new Vector2(0.665f, 0.18f),
-                new Vector2(0.96f, 0.36f));
+                new Vector2(0.665f, 0.12f),
+                new Vector2(0.96f, 0.29f));
 
             growthStatusText = CreateText(
                 "GrowthStatus",
@@ -4812,8 +4940,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.04f, 0.05f),
-                new Vector2(0.52f, 0.16f),
+                new Vector2(0.04f, 0.01f),
+                new Vector2(0.52f, 0.1f),
                 new Vector2(4f, 0f),
                 Vector2.zero,
                 FontStyle.Bold);
@@ -4827,15 +4955,623 @@ namespace HeroLog.Prototype
                 F(HeroLogTextKey.Grow, 40),
                 Gold,
                 Navy,
-                new Vector2(0.54f, 0.05f),
-                new Vector2(0.96f, 0.16f),
+                new Vector2(0.54f, 0.01f),
+                new Vector2(0.96f, 0.1f),
                 Vector2.zero,
                 Vector2.zero);
             growthLevelUpText = growthLevelUpButton
                 .GetComponentInChildren<TMP_Text>();
             growthLevelUpButton.onClick.AddListener(TryLevelUpSelected);
 
+            adventurerGrowthObjects[0] =
+                archerGrowthButton.gameObject;
+            adventurerGrowthObjects[1] =
+                warriorGrowthButton.gameObject;
+            adventurerGrowthObjects[2] =
+                mageGrowthButton.gameObject;
+            adventurerGrowthObjects[3] =
+                rogueGrowthButton.gameObject;
+            adventurerGrowthObjects[4] = heroCard.gameObject;
+            adventurerGrowthObjects[5] =
+                growthAttackText.transform.parent.gameObject;
+            adventurerGrowthObjects[6] =
+                growthHealthText.transform.parent.gameObject;
+            adventurerGrowthObjects[7] =
+                growthCriticalText.transform.parent.gameObject;
+            adventurerGrowthObjects[8] =
+                growthStatusText.gameObject;
+            adventurerGrowthObjects[9] =
+                growthLevelUpButton.gameObject;
+
+            BuildPetGrowthPanel();
+            BuildPetGachaResultOverlay();
+
             growthPanel.gameObject.SetActive(false);
+        }
+
+        private void BuildPetGrowthPanel()
+        {
+            petGrowthRoot = CreateImage(
+                "PetGrowthRoot",
+                growthPanel,
+                new Color(0f, 0f, 0f, 0f),
+                new Vector2(0.04f, 0.01f),
+                new Vector2(0.96f, 0.71f),
+                Vector2.zero,
+                Vector2.zero);
+
+            petSummaryText = CreateText(
+                "PetSummary",
+                petGrowthRoot,
+                "아직 함께하는 펫이 없어요",
+                HeroLogUiTheme.LabelSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0f, 0.9f),
+                new Vector2(1f, 1f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            for (int index = 0; index < petSelectionButtons.Length; index++)
+            {
+                int row = index / 4;
+                int column = index % 4;
+                float left = column * 0.25f;
+                float right = left + 0.235f;
+                float top = 0.88f - row * 0.15f;
+                float bottom = top - 0.13f;
+                int selectedIndex = index;
+                petSelectionButtons[index] = CreateButton(
+                    $"PetSelect{index}",
+                    petGrowthRoot,
+                    "-",
+                    HeroLogUiTheme.SurfaceSubtle,
+                    Navy,
+                    new Vector2(left, bottom),
+                    new Vector2(right, top),
+                    Vector2.zero,
+                    Vector2.zero);
+                petSelectionButtons[index].onClick.AddListener(
+                    () => SelectPetAt(selectedIndex));
+            }
+
+            RectTransform detailCard = CreateImage(
+                "PetDetailCard",
+                petGrowthRoot,
+                HeroLogUiTheme.Surface,
+                new Vector2(0f, 0.36f),
+                new Vector2(1f, 0.57f),
+                Vector2.zero,
+                Vector2.zero);
+            petDetailText = CreateText(
+                "PetDetail",
+                detailCard,
+                "숲의 동행을 소환해 보세요",
+                HeroLogUiTheme.SubtitleSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.04f, 0.42f),
+                new Vector2(0.96f, 0.94f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            petStatsText = CreateText(
+                "PetStats",
+                detailCard,
+                "공격 0 · HP 0 · 치명타 0.0% · 전투력 0",
+                HeroLogUiTheme.LabelSize,
+                HeroLogUiTheme.Secondary,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.04f, 0.05f),
+                new Vector2(0.96f, 0.46f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Normal);
+
+            petEquipButton = CreateButton(
+                "PetEquip",
+                petGrowthRoot,
+                "대표 펫으로 장착",
+                Mint,
+                Navy,
+                new Vector2(0f, 0.24f),
+                new Vector2(0.48f, 0.34f),
+                Vector2.zero,
+                Vector2.zero);
+            petLevelUpButton = CreateButton(
+                "PetLevelUp",
+                petGrowthRoot,
+                "레벨업",
+                Gold,
+                Navy,
+                new Vector2(0.52f, 0.24f),
+                new Vector2(1f, 0.34f),
+                Vector2.zero,
+                Vector2.zero);
+            petEquipButton.onClick.AddListener(ToggleSelectedPetEquip);
+            petLevelUpButton.onClick.AddListener(
+                TryLevelUpSelectedPet);
+
+            petStatusText = CreateText(
+                "PetStatus",
+                petGrowthRoot,
+                "새로운 펫을 만나고 중복 펫은 동행의 정수로 바꿔요",
+                HeroLogUiTheme.MicroSize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0f, 0.14f),
+                new Vector2(1f, 0.23f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            petStatusText.enableAutoSizing = true;
+            petStatusText.fontSizeMin = 9f;
+            petStatusText.fontSizeMax = HeroLogUiTheme.LabelSize;
+
+            petSummonSingleButton = CreateButton(
+                "PetSummonSingle",
+                petGrowthRoot,
+                "1회 소환\n다이아 100",
+                Sky,
+                Navy,
+                new Vector2(0f, 0f),
+                new Vector2(0.31f, 0.13f),
+                Vector2.zero,
+                Vector2.zero);
+            petSummonTenButton = CreateButton(
+                "PetSummonTen",
+                petGrowthRoot,
+                "10회 소환\n다이아 900",
+                Gold,
+                Navy,
+                new Vector2(0.345f, 0f),
+                new Vector2(0.655f, 0.13f),
+                Vector2.zero,
+                Vector2.zero);
+            petSummonTutorialButton = CreateButton(
+                "PetSummonTutorial",
+                petGrowthRoot,
+                "첫 10회 무료",
+                Coral,
+                Color.white,
+                new Vector2(0.69f, 0f),
+                new Vector2(1f, 0.13f),
+                Vector2.zero,
+                Vector2.zero);
+            petSummonSingleButton.onClick.AddListener(
+                () => TrySummonPet(PetSummonType.Single));
+            petSummonTenButton.onClick.AddListener(
+                () => TrySummonPet(PetSummonType.Ten));
+            petSummonTutorialButton.onClick.AddListener(
+                () => TrySummonPet(PetSummonType.TutorialTen));
+            petGrowthRoot.gameObject.SetActive(false);
+        }
+
+        private void BuildPetGachaResultOverlay()
+        {
+            petGachaResultOverlay = CreateImage(
+                "PetGachaResultOverlay",
+                growthPanel,
+                new Color32(20, 40, 62, 238),
+                new Vector2(0.03f, 0.03f),
+                new Vector2(0.97f, 0.95f),
+                Vector2.zero,
+                Vector2.zero);
+            petGachaResultText = CreateText(
+                "PetGachaResult",
+                petGachaResultOverlay,
+                "숲의 동행 소환",
+                HeroLogUiTheme.BodySize,
+                Color.white,
+                TextAnchor.UpperLeft,
+                new Vector2(0.06f, 0.16f),
+                new Vector2(0.94f, 0.94f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            petGachaResultText.enableAutoSizing = true;
+            petGachaResultText.fontSizeMin = 9f;
+            petGachaResultText.fontSizeMax = 13f;
+            Button closeButton = CreateButton(
+                "PetGachaClose",
+                petGachaResultOverlay,
+                "확인",
+                Gold,
+                Navy,
+                new Vector2(0.2f, 0.04f),
+                new Vector2(0.8f, 0.13f),
+                Vector2.zero,
+                Vector2.zero);
+            closeButton.onClick.AddListener(ClosePetGachaResult);
+            petGachaResultOverlay.gameObject.SetActive(false);
+        }
+
+        private void SelectGrowthTab(bool petTab)
+        {
+            isPetGrowthTab = petTab;
+            for (int index = 0;
+                 index < adventurerGrowthObjects.Length;
+                 index++)
+            {
+                if (adventurerGrowthObjects[index] != null)
+                {
+                    adventurerGrowthObjects[index].SetActive(!petTab);
+                }
+            }
+
+            petGrowthRoot.gameObject.SetActive(petTab);
+            growthRosterText.gameObject.SetActive(!petTab);
+            adventurerGrowthTabButton.targetGraphic.color =
+                petTab ? HeroLogUiTheme.SurfaceSubtle : Gold;
+            petGrowthTabButton.targetGraphic.color =
+                petTab ? Gold : HeroLogUiTheme.SurfaceSubtle;
+            if (petTab)
+            {
+                RefreshPetInterface();
+            }
+            else
+            {
+                RefreshGrowthInterface();
+            }
+        }
+
+        private void SelectPetAt(int index)
+        {
+            PetSnapshot[] pets = petCollection.GetOwnedPets();
+            if (index < 0 || index >= pets.Length)
+            {
+                return;
+            }
+
+            selectedPetId = pets[index].PetId;
+            RefreshPetInterface();
+        }
+
+        private void RefreshPetInterface()
+        {
+            if (petGrowthRoot == null || petCollection == null)
+            {
+                return;
+            }
+
+            bool unlocked = petCollection.IsFeatureUnlocked(
+                highestClearedStage);
+            PetSnapshot[] pets = petCollection.GetOwnedPets();
+            if (string.IsNullOrEmpty(selectedPetId) &&
+                pets.Length > 0)
+            {
+                selectedPetId = !string.IsNullOrEmpty(
+                    petCollection.EquippedPetId)
+                        ? petCollection.EquippedPetId
+                        : pets[0].PetId;
+            }
+
+            petSummaryText.text = unlocked
+                ? pets.Length == 0
+                    ? $"아직 함께하는 펫이 없어요 · 동행의 정수 " +
+                        $"{petCollection.CompanionEssence:N0}"
+                    : $"보유 {pets.Length} / 8 · 동행의 정수 " +
+                        $"{petCollection.CompanionEssence:N0}"
+                : "스테이지 5를 클리어하면 펫 소환이 열립니다.";
+            for (int index = 0;
+                 index < petSelectionButtons.Length;
+                 index++)
+            {
+                Button button = petSelectionButtons[index];
+                bool hasPet = index < pets.Length;
+                button.gameObject.SetActive(hasPet);
+                if (!hasPet)
+                {
+                    continue;
+                }
+
+                PetSnapshot pet = pets[index];
+                TMP_Text label =
+                    button.GetComponentInChildren<TMP_Text>();
+                label.text =
+                    $"{pet.KoreanName}\nLv.{pet.Level}" +
+                    (pet.IsEquipped ? " · 대표" : string.Empty);
+                button.targetGraphic.color =
+                    pet.PetId == selectedPetId
+                        ? Gold
+                        : pet.IsEquipped
+                            ? Mint
+                            : HeroLogUiTheme.Surface;
+            }
+
+            PetSnapshot? selected = FindSelectedPet(pets);
+            bool hasSelection = selected.HasValue;
+            if (hasSelection)
+            {
+                PetSnapshot pet = selected.Value;
+                petDetailText.text =
+                    $"{GetPetRarityName(pet.Rarity)} · " +
+                    $"{pet.KoreanName}  Lv.{pet.Level} / " +
+                    $"{petCollection.MaximumLevel}";
+                petStatsText.text =
+                    $"공격 {pet.Attack:N0} · HP {pet.MaxHealth:N0} · " +
+                    $"치명타 {pet.CriticalChance * 100f:0.0}% · " +
+                    $"전투력 {pet.CombatPower:N0}";
+                petEquipButton.GetComponentInChildren<TMP_Text>().text =
+                    pet.IsEquipped
+                        ? "대표 펫 해제"
+                        : "대표 펫으로 장착";
+                petEquipButton.interactable = true;
+                petLevelUpButton.interactable =
+                    pet.Level < petCollection.MaximumLevel;
+                petLevelUpButton.GetComponentInChildren<TMP_Text>().text =
+                    pet.Level >= petCollection.MaximumLevel
+                        ? "최대 레벨"
+                        : $"레벨업\n골드 " +
+                            $"{PetCollectionService.GetLevelUpGoldCost(pet.Level):N0} " +
+                            $"· 정수 " +
+                            $"{PetCollectionService.GetLevelUpEssenceCost(pet.Level):N0}";
+            }
+            else
+            {
+                petDetailText.text = "숲의 동행을 소환해 보세요";
+                petStatsText.text =
+                    "공격 0 · HP 0 · 치명타 0.0% · 전투력 0";
+                petEquipButton.interactable = false;
+                petLevelUpButton.interactable = false;
+            }
+
+            petSummonSingleButton.interactable = unlocked;
+            petSummonTenButton.interactable = unlocked;
+            petSummonTutorialButton.interactable =
+                unlocked &&
+                !petCollection.HasCompletedTutorialSummon;
+            petSummonTutorialButton.gameObject.SetActive(
+                !petCollection.HasCompletedTutorialSummon);
+        }
+
+        private PetSnapshot? FindSelectedPet(PetSnapshot[] pets)
+        {
+            for (int index = 0; index < pets.Length; index++)
+            {
+                if (pets[index].PetId == selectedPetId)
+                {
+                    return pets[index];
+                }
+            }
+
+            return null;
+        }
+
+        private void ToggleSelectedPetEquip()
+        {
+            if (string.IsNullOrEmpty(selectedPetId))
+            {
+                return;
+            }
+
+            PetSnapshot selected =
+                petCollection.GetPet(selectedPetId);
+            if (selected.IsEquipped)
+            {
+                petCollection.Unequip();
+                petStatusText.text = "대표 펫을 해제했어요";
+            }
+            else
+            {
+                PetEquipStatus status =
+                    petCollection.TryEquip(selectedPetId);
+                if (status != PetEquipStatus.Success)
+                {
+                    return;
+                }
+
+                petStatusText.text =
+                    $"{selected.KoreanName}이(가) 파티와 함께해요";
+            }
+
+            SynchronizePetPartyBonuses();
+            SaveEquipmentFlowState();
+            RefreshInterface();
+        }
+
+        private void TryLevelUpSelectedPet()
+        {
+            if (string.IsNullOrEmpty(selectedPetId))
+            {
+                return;
+            }
+
+            PetGrowthResult result =
+                petCollection.TryLevelUp(selectedPetId, gold);
+            if (!result.Succeeded)
+            {
+                petStatusText.text = result.Status switch
+                {
+                    PetGrowthStatus.InsufficientGold =>
+                        "골드가 부족해요",
+                    PetGrowthStatus.InsufficientEssence =>
+                        "동행의 정수가 부족해요",
+                    PetGrowthStatus.MaximumLevel =>
+                        "최대 레벨이에요",
+                    _ => "펫 성장 상태를 확인해 주세요"
+                };
+                return;
+            }
+
+            gold = result.RemainingGold;
+            PetSnapshot pet =
+                petCollection.GetPet(selectedPetId);
+            petStatusText.text =
+                $"{pet.KoreanName}이(가) 레벨 {pet.Level}이 되었어요";
+            SynchronizePetPartyBonuses();
+            SaveEquipmentFlowState();
+            RefreshInterface();
+        }
+
+        private void TrySummonPet(PetSummonType summonType)
+        {
+            string transactionId =
+                $"pet:{Guid.NewGuid():N}";
+            PetSummonBeginResult begin =
+                petCollection.TryBeginSummon(
+                    summonType,
+                    diamonds,
+                    highestClearedStage,
+                    saveCoordinator.CurrentData.progress.localPlayerId,
+                    transactionId,
+                    DateTimeOffset.UtcNow);
+            if (!begin.Succeeded)
+            {
+                petStatusText.text = begin.Status switch
+                {
+                    PetSummonStatus.Locked =>
+                        "스테이지 5를 클리어하면 펫 소환이 열립니다.",
+                    PetSummonStatus.InsufficientDiamonds =>
+                        "다이아가 부족해요",
+                    PetSummonStatus.TutorialAlreadyCompleted =>
+                        "첫 무료 10회 소환을 이미 완료했어요",
+                    _ => "소환 상태를 확인해 주세요"
+                };
+                return;
+            }
+
+            diamonds = begin.RemainingDiamonds;
+            if (!SaveEquipmentFlowState())
+            {
+                petStatusText.text =
+                    "소환 준비를 저장하지 못했어요. 다시 시도해 주세요.";
+                return;
+            }
+
+            PetGachaCommitResult commit =
+                petCollection.CommitPending();
+            if (!commit.Succeeded)
+            {
+                petStatusText.text = "소환 결과를 확인하지 못했어요.";
+                return;
+            }
+
+            SynchronizePetPartyBonuses();
+            SaveEquipmentFlowState();
+            ShowPetGachaResult(commit, recovered: false);
+            RefreshInterface();
+        }
+
+        private void ShowPetGachaResult(
+            PetGachaCommitResult result,
+            bool recovered)
+        {
+            if (petGachaResultOverlay == null ||
+                result.PetIds == null)
+            {
+                return;
+            }
+
+            int newCount = 0;
+            int duplicateCount = 0;
+            int essence = 0;
+            System.Text.StringBuilder builder =
+                new System.Text.StringBuilder();
+            builder.AppendLine("숲의 동행 소환");
+            if (recovered)
+            {
+                builder.AppendLine(
+                    "중단된 소환 결과를 복구했어요.");
+            }
+
+            builder.AppendLine();
+            for (int index = 0; index < result.PetIds.Length; index++)
+            {
+                PetCatalogEntry entry =
+                    PetGachaGrowthConfig.Load().GetPet(
+                        result.PetIds[index]);
+                if (result.WasDuplicate[index])
+                {
+                    duplicateCount++;
+                    essence += result.Essence[index];
+                    builder.AppendLine(
+                        $"{index + 1}. 중복 {entry.koreanName} · " +
+                        $"동행의 정수 +{result.Essence[index]}");
+                }
+                else
+                {
+                    newCount++;
+                    builder.AppendLine(
+                        $"{index + 1}. 새로운 동행! {entry.koreanName}");
+                }
+            }
+
+            builder.AppendLine();
+            builder.Append(
+                $"새 펫 {newCount} · 중복 {duplicateCount} · " +
+                $"정수 +{essence}");
+            petGachaResultText.text = builder.ToString();
+            petGachaResultOverlay.gameObject.SetActive(true);
+        }
+
+        private void ClosePetGachaResult()
+        {
+            petGachaResultOverlay.gameObject.SetActive(false);
+            petCollection.ClearCommittedResult();
+            SaveEquipmentFlowState();
+            RefreshPetInterface();
+        }
+
+        private void ShowStartupPetRecovery()
+        {
+            if (startupPetRecoveryStatus ==
+                PetRecoveryStatus.Committed)
+            {
+                isPetGrowthTab = true;
+                ShowPetGachaResult(
+                    startupPetCommitResult,
+                    recovered: true);
+                return;
+            }
+
+            if (startupPetRecoveryStatus ==
+                PetRecoveryStatus.Refunded &&
+                saveToastText != null)
+            {
+                saveToastText.text =
+                    "소환을 완료하지 못해 사용한 다이아를 돌려드렸어요.";
+                saveToastText.transform.parent.gameObject.SetActive(true);
+            }
+        }
+
+        private void SynchronizePetPartyBonuses()
+        {
+            PetSnapshot? equipped =
+                petCollection?.GetEquippedPet();
+            if (equipped.HasValue)
+            {
+                PetSnapshot pet = equipped.Value;
+                party.SetEquippedPetBonuses(
+                    pet.CombatPower,
+                    pet.Attack,
+                    pet.MaxHealth,
+                    pet.CriticalChance);
+            }
+            else
+            {
+                party.SetEquippedPetBonuses(0, 0, 0, 0f);
+            }
+
+            if (partySurvival != null)
+            {
+                SynchronizePartySurvival();
+            }
+        }
+
+        private static string GetPetRarityName(PetRarity rarity)
+        {
+            return rarity switch
+            {
+                PetRarity.Common => "커먼",
+                PetRarity.Uncommon => "언커먼",
+                PetRarity.Rare => "레어",
+                PetRarity.Epic => "에픽",
+                PetRarity.Legendary => "레전더리",
+                PetRarity.Mythic => "신화",
+                _ => rarity.ToString()
+            };
         }
 
         private TMP_Text CreateGrowthStatCard(
@@ -4889,6 +5625,7 @@ namespace HeroLog.Prototype
             growthStatusText.text = F(
                 HeroLogTextKey.GrowthAppliedToSelected,
                 GetClassDisplayName(selectedGrowthClass));
+            SelectGrowthTab(isPetGrowthTab);
             RefreshInterface();
         }
 

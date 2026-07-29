@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using HeroLog.Acquisition;
 using HeroLog.Party;
+using HeroLog.Pets;
 using UnityEngine;
 
 namespace HeroLog.Save
@@ -88,7 +89,8 @@ namespace HeroLog.Save
 
             if (!ValidateParty(progress.party, out error) ||
                 !ValidateEquipment(progress.equipmentFlow, out error) ||
-                !ValidateDungeon(progress.dungeon, out error))
+                !ValidateDungeon(progress.dungeon, out error) ||
+                !ValidatePets(progress.pets, out error))
             {
                 return false;
             }
@@ -222,6 +224,62 @@ namespace HeroLog.Save
                 (dungeon.resultCommitted && !dungeon.entryConsumed))
             {
                 error = "장비 던전 상태가 올바르지 않습니다.";
+                return false;
+            }
+
+            error = string.Empty;
+            return true;
+        }
+
+        private static bool ValidatePets(
+            PetSaveData pets,
+            out string error)
+        {
+            if (pets == null ||
+                pets.ownedPets == null ||
+                pets.companionEssence < 0 ||
+                pets.pullsSinceEpicOrHigher < 0 ||
+                pets.pullsSinceLegendaryOrHigher < 0 ||
+                pets.recentGachaTransactionIds == null ||
+                pets.recentGachaTransactionIds.Length > 64 ||
+                !HasUniqueNonEmpty(
+                    pets.recentGachaTransactionIds))
+            {
+                error = "펫 저장 데이터가 올바르지 않습니다.";
+                return false;
+            }
+
+            PetGachaGrowthConfig config;
+            try
+            {
+                config = PetGachaGrowthConfig.Load();
+            }
+            catch (Exception)
+            {
+                error = "펫 카탈로그를 불러올 수 없습니다.";
+                return false;
+            }
+
+            HashSet<string> ownedIds =
+                new HashSet<string>(StringComparer.Ordinal);
+            for (int index = 0; index < pets.ownedPets.Length; index++)
+            {
+                OwnedPetSaveRecord record = pets.ownedPets[index];
+                if (record == null ||
+                    !config.TryGetPet(record.petId, out _) ||
+                    !ownedIds.Add(record.petId) ||
+                    record.level < 1 ||
+                    record.level > config.maximumLevel)
+                {
+                    error = "펫 보유 목록 또는 레벨이 올바르지 않습니다.";
+                    return false;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(pets.equippedPetId) &&
+                !ownedIds.Contains(pets.equippedPetId))
+            {
+                error = "대표 펫이 보유 목록에 없습니다.";
                 return false;
             }
 

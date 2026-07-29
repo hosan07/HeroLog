@@ -185,6 +185,10 @@ namespace HeroLog.Party
 
         private readonly Dictionary<AdventurerClass, AdventurerState> states;
         private readonly AdventurerEquipment equipment;
+        private int equippedPetCombatPower;
+        private int equippedPetAttack;
+        private int equippedPetMaxHealth;
+        private float equippedPetCriticalChance;
 
         public AdventurerParty()
         {
@@ -287,7 +291,10 @@ namespace HeroLog.Party
                     }
                 }
 
-                return total;
+                return total +
+                    (GetDeployedCount() > 0
+                        ? equippedPetCombatPower
+                        : 0);
             }
         }
 
@@ -306,8 +313,24 @@ namespace HeroLog.Party
                     }
                 }
 
-                return total;
+                return total +
+                    (GetDeployedCount() > 0
+                        ? equippedPetAttack
+                        : 0);
             }
+        }
+
+        public void SetEquippedPetBonuses(
+            int combatPower,
+            int attack,
+            int maxHealth,
+            float criticalChance)
+        {
+            equippedPetCombatPower = Math.Max(0, combatPower);
+            equippedPetAttack = Math.Max(0, attack);
+            equippedPetMaxHealth = Math.Max(0, maxHealth);
+            equippedPetCriticalChance =
+                Math.Max(0f, criticalChance);
         }
 
         public bool IsUnlocked(AdventurerClass adventurerClass)
@@ -361,7 +384,29 @@ namespace HeroLog.Party
                     nameof(adventurerClass));
             }
 
-            return state.ToSnapshot(equipment.GetBonuses(adventurerClass));
+            int deployedCount = GetDeployedCount();
+            int healthBonus = 0;
+            float criticalBonus = 0f;
+            if (state.IsDeployed && deployedCount > 0)
+            {
+                int priorityIndex =
+                    GetPetDistributionPriority(adventurerClass);
+                healthBonus =
+                    equippedPetMaxHealth / deployedCount;
+                if (priorityIndex <
+                    equippedPetMaxHealth % deployedCount)
+                {
+                    healthBonus++;
+                }
+
+                criticalBonus =
+                    equippedPetCriticalChance / deployedCount;
+            }
+
+            return state.ToSnapshot(
+                equipment.GetBonuses(adventurerClass),
+                healthBonus,
+                criticalBonus);
         }
 
         public EquipmentItemSnapshot[] GetOwnedEquipment(
@@ -765,7 +810,9 @@ namespace HeroLog.Party
             }
 
             public AdventurerSnapshot ToSnapshot(
-                EquipmentBonuses equipmentBonuses)
+                EquipmentBonuses equipmentBonuses,
+                int petMaxHealth,
+                float petCriticalChance)
             {
                 return new AdventurerSnapshot(
                     Class,
@@ -773,8 +820,12 @@ namespace HeroLog.Party
                     CombatPower + equipmentBonuses.CombatPower,
                     AttackDamage + equipmentBonuses.AttackDamage,
                     Level,
-                    MaxHealth + equipmentBonuses.MaxHealth,
-                    CriticalChance + equipmentBonuses.CriticalChance,
+                    MaxHealth +
+                        equipmentBonuses.MaxHealth +
+                        petMaxHealth,
+                    CriticalChance +
+                        equipmentBonuses.CriticalChance +
+                        petCriticalChance,
                     LevelUpCost,
                     equipmentBonuses.CombatPower,
                     equipmentBonuses.AttackDamage,
@@ -785,6 +836,50 @@ namespace HeroLog.Party
                     IsDeployed,
                     FormationPosition);
             }
+        }
+
+        private int GetDeployedCount()
+        {
+            int count = 0;
+            foreach (AdventurerState state in states.Values)
+            {
+                if (state.IsDeployed)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        private int GetPetDistributionPriority(
+            AdventurerClass target)
+        {
+            AdventurerClass[] priority =
+            {
+                AdventurerClass.Warrior,
+                AdventurerClass.Rogue,
+                AdventurerClass.Archer,
+                AdventurerClass.Mage
+            };
+            int deployedIndex = 0;
+            for (int index = 0; index < priority.Length; index++)
+            {
+                AdventurerClass adventurerClass = priority[index];
+                if (!states[adventurerClass].IsDeployed)
+                {
+                    continue;
+                }
+
+                if (adventurerClass == target)
+                {
+                    return deployedIndex;
+                }
+
+                deployedIndex++;
+            }
+
+            return int.MaxValue;
         }
 
         private static PartyFormationPosition DefaultFormation(
