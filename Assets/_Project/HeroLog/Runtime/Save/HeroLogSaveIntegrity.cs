@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
 using HeroLog.Acquisition;
+using HeroLog.Missions;
 using HeroLog.Party;
 using HeroLog.Pets;
 using HeroLog.Skills;
@@ -92,7 +93,8 @@ namespace HeroLog.Save
                 !ValidateEquipment(progress.equipmentFlow, out error) ||
                 !ValidateDungeon(progress.dungeon, out error) ||
                 !ValidatePets(progress.pets, out error) ||
-                !ValidateSkills(progress.skills, out error))
+                !ValidateSkills(progress.skills, out error) ||
+                !ValidateMissions(progress.missions, out error))
             {
                 return false;
             }
@@ -283,6 +285,94 @@ namespace HeroLog.Save
             {
                 error = "대표 펫이 보유 목록에 없습니다.";
                 return false;
+            }
+
+            error = string.Empty;
+            return true;
+        }
+
+        private static bool ValidateMissions(
+            MissionSaveData missions,
+            out string error)
+        {
+            if (missions == null ||
+                missions.dailyProgress == null ||
+                missions.claimedDailyMissionIds == null ||
+                missions.claimedDailyMilestoneIds == null ||
+                missions.achievementProgress == null ||
+                missions.claimedAchievementTierIds == null ||
+                missions.recentEventIds == null ||
+                missions.recentClaimTransactionIds == null ||
+                missions.recentEventIds.Length > 128 ||
+                missions.recentClaimTransactionIds.Length > 64 ||
+                !HasUniqueNonEmpty(missions.claimedDailyMissionIds) ||
+                !HasUniqueNonEmpty(missions.claimedDailyMilestoneIds) ||
+                !HasUniqueNonEmpty(
+                    missions.claimedAchievementTierIds) ||
+                !HasUniqueNonEmpty(missions.recentEventIds) ||
+                !HasUniqueNonEmpty(
+                    missions.recentClaimTransactionIds))
+            {
+                error = "일일 임무·업적 저장 목록이 올바르지 않습니다.";
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(
+                    missions.dailyDayKeyUtc) &&
+                !DateTime.TryParseExact(
+                    missions.dailyDayKeyUtc,
+                    "yyyy-MM-dd",
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None,
+                    out _))
+            {
+                error = "일일 임무 UTC 날짜가 올바르지 않습니다.";
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(missions.lastSeenAtUtc) &&
+                !DateTimeOffset.TryParse(
+                    missions.lastSeenAtUtc,
+                    out _))
+            {
+                error = "일일 임무 마지막 시간이 올바르지 않습니다.";
+                return false;
+            }
+
+            HashSet<string> dailyIds =
+                new HashSet<string>(StringComparer.Ordinal);
+            for (int index = 0;
+                 index < missions.dailyProgress.Length;
+                 index++)
+            {
+                MissionProgressSaveRecord record =
+                    missions.dailyProgress[index];
+                if (record == null ||
+                    string.IsNullOrWhiteSpace(record.missionId) ||
+                    !dailyIds.Add(record.missionId) ||
+                    record.value < 0)
+                {
+                    error = "일일 임무 진행도가 올바르지 않습니다.";
+                    return false;
+                }
+            }
+
+            HashSet<string> counterIds =
+                new HashSet<string>(StringComparer.Ordinal);
+            for (int index = 0;
+                 index < missions.achievementProgress.Length;
+                 index++)
+            {
+                AchievementProgressSaveRecord record =
+                    missions.achievementProgress[index];
+                if (record == null ||
+                    string.IsNullOrWhiteSpace(record.counterId) ||
+                    !counterIds.Add(record.counterId) ||
+                    record.value < 0)
+                {
+                    error = "업적 누적 진행도가 올바르지 않습니다.";
+                    return false;
+                }
             }
 
             error = string.Empty;

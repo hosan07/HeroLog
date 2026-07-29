@@ -375,6 +375,16 @@ namespace HeroLog.Party
 
         public int ForgeDust { get; private set; }
 
+        public void GrantForgeDust(int amount)
+        {
+            if (amount <= 0)
+            {
+                return;
+            }
+
+            ForgeDust = checked(ForgeDust + amount);
+        }
+
         public AdventurerEquipment()
         {
             forgeConfig = EquipmentForgeConfig.Load();

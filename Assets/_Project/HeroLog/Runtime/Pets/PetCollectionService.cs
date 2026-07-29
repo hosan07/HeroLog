@@ -280,6 +280,17 @@ namespace HeroLog.Pets
         public int MaximumLevel => config.maximumLevel;
         public int UnlockStage => config.unlockStage;
 
+        public void GrantCompanionEssence(int amount)
+        {
+            if (amount <= 0)
+            {
+                return;
+            }
+
+            state.companionEssence =
+                checked(state.companionEssence + amount);
+        }
+
         public bool IsFeatureUnlocked(int highestClearedStage)
         {
             return highestClearedStage >= config.unlockStage;

@@ -1,6 +1,7 @@
 using System;
 using HeroLog.Acquisition;
 using HeroLog.Combat;
+using HeroLog.Missions;
 using HeroLog.Party;
 using HeroLog.Pets;
 using HeroLog.Save;
@@ -119,6 +120,7 @@ namespace HeroLog.Prototype
         private PartySurvivalSimulation partySurvival;
         private EquipmentDungeonBattleConfig dungeonBattleConfig;
         private EquipmentDungeonBattleSimulation dungeonBattle;
+        private DailyMissionAchievementService missions;
         private AdventurerSkillLoadoutService skillLoadouts;
         private EquipmentDungeonRunPolicy dungeonRunPolicy;
         private PartySurvivalSimulation dungeonPartySurvival;
@@ -179,6 +181,26 @@ namespace HeroLog.Prototype
         private RectTransform petGachaResultOverlay;
         private TMP_Text petGachaResultText;
         private TMP_Text petGachaRecoveryText;
+        private Button missionEntryButton;
+        private TMP_Text missionEntryBadgeText;
+        private RectTransform missionOverlay;
+        private RectTransform missionDailyRoot;
+        private RectTransform missionAchievementRoot;
+        private Button missionDailyTabButton;
+        private Button missionAchievementTabButton;
+        private TMP_Text missionActivityText;
+        private TMP_Text missionStatusText;
+        private Button missionClaimAllButton;
+        private MissionDailyRowView[] missionDailyRows =
+            Array.Empty<MissionDailyRowView>();
+        private MissionMilestoneView[] missionMilestones =
+            Array.Empty<MissionMilestoneView>();
+        private MissionAchievementRowView[] missionAchievementRows =
+            Array.Empty<MissionAchievementRowView>();
+        private Button[] missionAchievementFilterButtons =
+            Array.Empty<Button>();
+        private string missionAchievementFilter = "all";
+        private bool isMissionAchievementTab;
         private TMP_Text equipmentClassText;
         private TMP_Text equipmentTitleText;
         private TMP_Text equipmentPowerText;
@@ -280,6 +302,8 @@ namespace HeroLog.Prototype
         private int highestClearedStage;
         private bool resetConfirmationArmed;
         private float lastLifecycleSaveRealtime = -10f;
+        private float missionPartialSaveElapsed;
+        private bool hasUnsavedMissionProgress;
         private float attackPulse;
         private float projectileProgress = 1f;
         private int projectileTargetId;
@@ -433,6 +457,11 @@ namespace HeroLog.Prototype
             diamonds = activeSave.progress.diamonds;
             highestClearedStage =
                 activeSave.progress.highestClearedStage;
+            missions = new DailyMissionAchievementService(
+                DailyMissionAchievementConfig.Load());
+            missions.Restore(
+                activeSave.progress.missions,
+                DateTimeOffset.UtcNow);
             petConfig = PetGachaGrowthConfig.Load();
             petSpriteCatalog = PetSpriteCatalog.Load();
             dungeonArtCatalog = EquipmentDungeonArtCatalog.Load();
@@ -443,6 +472,20 @@ namespace HeroLog.Prototype
             startupPetRecoveryStatus = petRecovery.Status;
             startupPetCommitResult = petRecovery.CommitResult;
             diamonds += petRecovery.DiamondRefund;
+            if (startupPetCommitResult.Succeeded)
+            {
+                RecordMissionEvent(
+                    "pet_summon_committed",
+                    1,
+                    startupPetCommitResult.TransactionId,
+                    eventWillBeSavedAtomically: true);
+                RecordMissionEvent(
+                    "unique_pets_owned",
+                    petCollection.OwnedCount,
+                    $"unique-pets:{startupPetCommitResult.TransactionId}",
+                    eventWillBeSavedAtomically: true,
+                    useMaximum: true);
+            }
             SynchronizePetPartyBonuses();
             dungeonState = activeSave.progress.dungeon ??
                 new DungeonSaveData();
@@ -501,6 +544,11 @@ namespace HeroLog.Prototype
                 if (hasOfflineReward)
                 {
                     gold += offlineReward.Gold;
+                    RecordMissionEvent(
+                        "offline_reward_claimed",
+                        1,
+                        transactionId,
+                        eventWillBeSavedAtomically: true);
                 }
             }
 
@@ -649,6 +697,10 @@ namespace HeroLog.Prototype
 
             if (result.DefeatedMonsters > 0)
             {
+                RecordMissionEvent(
+                    "monster_killed",
+                    result.DefeatedMonsters,
+                    $"main-kill:{Guid.NewGuid():N}");
                 gold += result.DefeatedMonsters * (5 + simulation.Stage * 2);
                 saveCoordinator.MarkDirty();
                 statusText.text = result.StageAdvanced
@@ -670,6 +722,14 @@ namespace HeroLog.Prototype
 
                 if (equipmentStateChanged || result.StageAdvanced)
                 {
+                    if (result.StageAdvanced)
+                    {
+                        RecordMissionEvent(
+                            "main_stage_cleared",
+                            1,
+                            $"main-stage:{Guid.NewGuid():N}",
+                            eventWillBeSavedAtomically: true);
+                    }
                     highestClearedStage = Mathf.Max(
                         highestClearedStage,
                         simulation.Stage - 1);
@@ -727,6 +787,18 @@ namespace HeroLog.Prototype
                 CaptureProgressData(),
                 DateTimeOffset.UtcNow);
             HandleSaveWriteResult(periodicSave);
+            if (periodicSave.Succeeded)
+            {
+                ClearMissionSaveSchedule();
+            }
+            else if (hasUnsavedMissionProgress)
+            {
+                missionPartialSaveElapsed += deltaTime;
+                if (missionPartialSaveElapsed >= 10f)
+                {
+                    SaveEquipmentFlowState();
+                }
+            }
         }
 
         private void EnsureBossBattleStarted()
@@ -801,6 +873,21 @@ namespace HeroLog.Prototype
 
         private void HandleBossVictory()
         {
+            RecordMissionEvent(
+                "monster_killed",
+                1,
+                $"boss-kill:{Guid.NewGuid():N}",
+                eventWillBeSavedAtomically: true);
+            RecordMissionEvent(
+                "boss_defeated",
+                1,
+                $"boss-defeat:{Guid.NewGuid():N}",
+                eventWillBeSavedAtomically: true);
+            RecordMissionEvent(
+                "main_stage_cleared",
+                1,
+                $"boss-stage-clear:{Guid.NewGuid():N}",
+                eventWillBeSavedAtomically: true);
             bool isFirstClear =
                 !equipmentFlow.HasClaimedBossFirstClear(
                     bossBattle.StageId);
@@ -1538,6 +1625,7 @@ namespace HeroLog.Prototype
             RefreshPetInterface();
             RefreshEquipmentInterface();
             RefreshNavigation();
+            RefreshMissionInterface();
             RefreshSkillBar(
                 battleSkillButtons,
                 battleSkillTexts,
@@ -1753,6 +1841,7 @@ namespace HeroLog.Prototype
             safeAreaObject.AddComponent<SafeAreaFitter>();
 
             BuildHeader(safeArea);
+            BuildMissionEntry(safeArea);
             BuildBattlefield(safeArea);
             BuildGrowthPanel(safeArea);
             BuildEquipmentPanel(safeArea);
@@ -1761,8 +1850,927 @@ namespace HeroLog.Prototype
             BuildDungeonBattlePanel(safeArea);
             BuildSkillInterfaces(safeArea);
             BuildBottomNavigation(safeArea);
+            BuildMissionOverlay(safeArea);
             BuildOfflinePanel(safeArea);
             BuildSaveStatusInterface(safeArea);
+        }
+
+        private void BuildMissionEntry(RectTransform safeArea)
+        {
+            missionEntryButton = CreateButton(
+                "MissionEntry",
+                safeArea,
+                "오늘 할 일",
+                Cream,
+                Navy,
+                new Vector2(0.68f, 0.785f),
+                new Vector2(0.96f, 0.83f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedButton(missionEntryButton, Cream);
+            missionEntryButton.onClick.AddListener(ShowMissionOverlay);
+            RectTransform badge = CreateImage(
+                "ClaimableBadge",
+                missionEntryButton.transform,
+                Coral,
+                new Vector2(0.82f, 0.62f),
+                new Vector2(1f, 1f),
+                Vector2.zero,
+                Vector2.zero);
+            badge.GetComponent<Image>().sprite =
+                SkillUiVisualFactory.Circle;
+            badge.GetComponent<Image>().preserveAspect = true;
+            missionEntryBadgeText = CreateText(
+                "Value",
+                badge,
+                "0",
+                HeroLogUiTheme.MicroSize,
+                Color.white,
+                TextAnchor.MiddleCenter,
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+        }
+
+        private void BuildMissionOverlay(RectTransform safeArea)
+        {
+            missionOverlay = CreateImage(
+                "MissionOverlay",
+                safeArea,
+                new Color32(18, 31, 46, 220),
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero);
+            missionOverlay.GetComponent<Image>().raycastTarget = true;
+            RectTransform card = CreateImage(
+                "MissionCard",
+                missionOverlay,
+                Cream,
+                new Vector2(0.055f, 0.055f),
+                new Vector2(0.945f, 0.94f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                card,
+                Cream,
+                Navy,
+                addShadow: true);
+
+            CreateText(
+                "MissionEyebrow",
+                card,
+                "HERO LOG MISSIONS",
+                HeroLogUiTheme.MicroSize,
+                Gold,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.06f, 0.91f),
+                new Vector2(0.72f, 0.97f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            CreateText(
+                "MissionTitle",
+                card,
+                "오늘의 모험 기록",
+                HeroLogUiTheme.TitleSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.06f, 0.845f),
+                new Vector2(0.78f, 0.92f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            CreateText(
+                "MissionReset",
+                card,
+                "매일 UTC 00:00에 새 임무로 바뀝니다.",
+                HeroLogUiTheme.MicroSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.06f, 0.805f),
+                new Vector2(0.82f, 0.85f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Normal);
+            Button close = CreateButton(
+                "MissionClose",
+                card,
+                "×",
+                Color.white,
+                Navy,
+                new Vector2(0.85f, 0.88f),
+                new Vector2(0.95f, 0.95f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedButton(close, Color.white);
+            close.onClick.AddListener(HideMissionOverlay);
+
+            missionDailyTabButton = CreateButton(
+                "MissionDailyTab",
+                card,
+                "일일 임무",
+                Cream,
+                Navy,
+                new Vector2(0.06f, 0.735f),
+                new Vector2(0.5f, 0.8f),
+                Vector2.zero,
+                new Vector2(-3f, 0f));
+            missionAchievementTabButton = CreateButton(
+                "MissionAchievementTab",
+                card,
+                "업적",
+                HeroLogUiTheme.SurfaceSubtle,
+                Navy,
+                new Vector2(0.5f, 0.735f),
+                new Vector2(0.94f, 0.8f),
+                new Vector2(3f, 0f),
+                Vector2.zero);
+            StyleRoundedButton(missionDailyTabButton, Cream);
+            StyleRoundedButton(
+                missionAchievementTabButton,
+                HeroLogUiTheme.SurfaceSubtle);
+            missionDailyTabButton.onClick.AddListener(
+                () => SelectMissionTab(false));
+            missionAchievementTabButton.onClick.AddListener(
+                () => SelectMissionTab(true));
+
+            missionDailyRoot = CreateImage(
+                "MissionDailyRoot",
+                card,
+                Color.clear,
+                new Vector2(0.04f, 0.04f),
+                new Vector2(0.96f, 0.72f),
+                Vector2.zero,
+                Vector2.zero);
+            missionAchievementRoot = CreateImage(
+                "MissionAchievementRoot",
+                card,
+                Color.clear,
+                new Vector2(0.04f, 0.04f),
+                new Vector2(0.96f, 0.72f),
+                Vector2.zero,
+                Vector2.zero);
+
+            BuildMissionDailyContent();
+            BuildMissionAchievementContent();
+            missionOverlay.gameObject.SetActive(false);
+        }
+
+        private void BuildMissionDailyContent()
+        {
+            RectTransform activityCard = CreateImage(
+                "MissionActivityCard",
+                missionDailyRoot,
+                new Color32(246, 247, 218, 255),
+                new Vector2(0.02f, 0.72f),
+                new Vector2(0.98f, 0.98f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                activityCard,
+                new Color32(246, 247, 218, 255),
+                new Color32(220, 211, 169, 255),
+                addShadow: false);
+            missionActivityText = CreateText(
+                "ActivityText",
+                activityCard,
+                "활동 점수 0 / 100",
+                HeroLogUiTheme.BodySize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.04f, 0.73f),
+                new Vector2(0.96f, 0.96f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            missionMilestones =
+                new MissionMilestoneView[
+                    missions.Config.activityMilestones.Length];
+            for (int index = 0;
+                 index < missionMilestones.Length;
+                 index++)
+            {
+                int captured = index;
+                float min = 0.04f + index * 0.235f;
+                Button button = CreateButton(
+                    $"MissionMilestone{index}",
+                    activityCard,
+                    missions.Config.activityMilestones[index]
+                        .requiredPoints.ToString(),
+                    Color.white,
+                    Navy,
+                    new Vector2(min, 0.08f),
+                    new Vector2(min + 0.205f, 0.64f),
+                    Vector2.zero,
+                    Vector2.zero);
+                StyleRoundedButton(button, Color.white);
+                button.onClick.AddListener(
+                    () => TryClaimMissionMilestone(
+                        missions.Config.activityMilestones[captured]
+                            .milestoneId));
+                missionMilestones[index] =
+                    new MissionMilestoneView(button);
+            }
+
+            RectTransform listContent = CreateMissionScrollContent(
+                "MissionDailyList",
+                missionDailyRoot,
+                new Vector2(0.02f, 0.13f),
+                new Vector2(0.98f, 0.69f),
+                missions.Config.dailyMissions.Length * 68f);
+            missionDailyRows =
+                new MissionDailyRowView[
+                    missions.Config.dailyMissions.Length];
+            for (int index = 0;
+                 index < missionDailyRows.Length;
+                 index++)
+            {
+                int captured = index;
+                DailyMissionDefinition definition =
+                    missions.Config.dailyMissions[index];
+                RectTransform row = CreateImage(
+                    $"DailyMissionRow{index}",
+                    listContent,
+                    Color.white,
+                    new Vector2(0f, 1f),
+                    new Vector2(1f, 1f),
+                    new Vector2(4f, -index * 68f - 64f),
+                    new Vector2(-4f, -index * 68f));
+                StyleRoundedPanel(
+                    row,
+                    Color.white,
+                    new Color32(218, 211, 193, 255),
+                    addShadow: false);
+                TMP_Text name = CreateText(
+                    "Name",
+                    row,
+                    definition.koreanName,
+                    HeroLogUiTheme.BodySize,
+                    Navy,
+                    TextAnchor.MiddleLeft,
+                    new Vector2(0.04f, 0.5f),
+                    new Vector2(0.68f, 0.92f),
+                    Vector2.zero,
+                    Vector2.zero,
+                    FontStyle.Bold);
+                TMP_Text progress = CreateText(
+                    "Progress",
+                    row,
+                    $"0 / {definition.target}",
+                    HeroLogUiTheme.MicroSize,
+                    Navy,
+                    TextAnchor.MiddleLeft,
+                    new Vector2(0.04f, 0.08f),
+                    new Vector2(0.7f, 0.5f),
+                    Vector2.zero,
+                    Vector2.zero,
+                    FontStyle.Normal);
+                Button claim = CreateButton(
+                    "Claim",
+                    row,
+                    "진행 중",
+                    HeroLogUiTheme.SurfaceSubtle,
+                    Navy,
+                    new Vector2(0.72f, 0.18f),
+                    new Vector2(0.97f, 0.82f),
+                    Vector2.zero,
+                    Vector2.zero);
+                StyleRoundedButton(
+                    claim,
+                    HeroLogUiTheme.SurfaceSubtle);
+                claim.onClick.AddListener(
+                    () => TryClaimDailyMission(
+                        missions.Config.dailyMissions[captured].missionId));
+                missionDailyRows[index] =
+                    new MissionDailyRowView(
+                        row.GetComponent<Image>(),
+                        name,
+                        progress,
+                        claim);
+            }
+
+            missionClaimAllButton = CreateButton(
+                "MissionClaimAll",
+                missionDailyRoot,
+                "모두 받기",
+                Gold,
+                Navy,
+                new Vector2(0.02f, 0.025f),
+                new Vector2(0.98f, 0.11f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedButton(missionClaimAllButton, Gold);
+            missionClaimAllButton.onClick.AddListener(
+                TryClaimAllDailyMissions);
+            missionStatusText = CreateText(
+                "MissionStatus",
+                missionDailyRoot,
+                "완료했지만 받지 않은 일일 보상은 초기화 시 사라집니다.",
+                HeroLogUiTheme.MicroSize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.02f, 0f),
+                new Vector2(0.98f, 0.035f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Normal);
+        }
+
+        private void BuildMissionAchievementContent()
+        {
+            string[] filterIds =
+            {
+                "all",
+                "combat",
+                "growth",
+                "equipment",
+                "companion"
+            };
+            string[] filterLabels =
+            {
+                "전체",
+                "전투",
+                "성장",
+                "장비",
+                "동행"
+            };
+            missionAchievementFilterButtons =
+                new Button[filterIds.Length];
+            for (int index = 0; index < filterIds.Length; index++)
+            {
+                int captured = index;
+                float min = 0.01f + index * 0.198f;
+                Button button = CreateButton(
+                    $"MissionFilter{filterIds[index]}",
+                    missionAchievementRoot,
+                    filterLabels[index],
+                    index == 0 ? Navy : HeroLogUiTheme.SurfaceSubtle,
+                    index == 0 ? Color.white : Navy,
+                    new Vector2(min, 0.88f),
+                    new Vector2(min + 0.18f, 0.97f),
+                    Vector2.zero,
+                    Vector2.zero);
+                StyleRoundedButton(
+                    button,
+                    index == 0
+                        ? Navy
+                        : HeroLogUiTheme.SurfaceSubtle);
+                button.onClick.AddListener(
+                    () => SelectMissionAchievementFilter(
+                        filterIds[captured]));
+                missionAchievementFilterButtons[index] = button;
+            }
+
+            RectTransform listContent = CreateMissionScrollContent(
+                "MissionAchievementList",
+                missionAchievementRoot,
+                new Vector2(0.01f, 0.02f),
+                new Vector2(0.99f, 0.86f),
+                missions.Config.achievementSeries.Length * 70f);
+            missionAchievementRows =
+                new MissionAchievementRowView[
+                    missions.Config.achievementSeries.Length];
+            for (int index = 0;
+                 index < missionAchievementRows.Length;
+                 index++)
+            {
+                int captured = index;
+                AchievementSeriesDefinition definition =
+                    missions.Config.achievementSeries[index];
+                RectTransform row = CreateImage(
+                    $"AchievementRow{index}",
+                    listContent,
+                    Color.white,
+                    new Vector2(0f, 1f),
+                    new Vector2(1f, 1f),
+                    new Vector2(4f, -index * 70f - 65f),
+                    new Vector2(-4f, -index * 70f));
+                StyleRoundedPanel(
+                    row,
+                    Color.white,
+                    new Color32(218, 211, 193, 255),
+                    addShadow: false);
+                TMP_Text name = CreateText(
+                    "Name",
+                    row,
+                    definition.koreanName,
+                    HeroLogUiTheme.BodySize,
+                    Navy,
+                    TextAnchor.MiddleLeft,
+                    new Vector2(0.04f, 0.52f),
+                    new Vector2(0.68f, 0.92f),
+                    Vector2.zero,
+                    Vector2.zero,
+                    FontStyle.Bold);
+                TMP_Text progress = CreateText(
+                    "Progress",
+                    row,
+                    "0 / 0",
+                    HeroLogUiTheme.MicroSize,
+                    Navy,
+                    TextAnchor.MiddleLeft,
+                    new Vector2(0.04f, 0.08f),
+                    new Vector2(0.7f, 0.52f),
+                    Vector2.zero,
+                    Vector2.zero,
+                    FontStyle.Normal);
+                Button claim = CreateButton(
+                    "Claim",
+                    row,
+                    "진행 중",
+                    HeroLogUiTheme.SurfaceSubtle,
+                    Navy,
+                    new Vector2(0.72f, 0.18f),
+                    new Vector2(0.97f, 0.82f),
+                    Vector2.zero,
+                    Vector2.zero);
+                StyleRoundedButton(
+                    claim,
+                    HeroLogUiTheme.SurfaceSubtle);
+                claim.onClick.AddListener(
+                    () => TryClaimCurrentAchievement(captured));
+                missionAchievementRows[index] =
+                    new MissionAchievementRowView(
+                        row,
+                        name,
+                        progress,
+                        claim);
+            }
+        }
+
+        private RectTransform CreateMissionScrollContent(
+            string name,
+            Transform parent,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            float contentHeight)
+        {
+            RectTransform viewport = CreateImage(
+                name + "Viewport",
+                parent,
+                Color.clear,
+                anchorMin,
+                anchorMax,
+                Vector2.zero,
+                Vector2.zero);
+            viewport.gameObject.AddComponent<RectMask2D>();
+            RectTransform content = CreateImage(
+                name + "Content",
+                viewport,
+                Color.clear,
+                new Vector2(0f, 1f),
+                new Vector2(1f, 1f),
+                Vector2.zero,
+                Vector2.zero);
+            content.pivot = new Vector2(0.5f, 1f);
+            content.sizeDelta = new Vector2(0f, contentHeight);
+            ScrollRect scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = viewport;
+            scroll.content = content;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 24f;
+            return content;
+        }
+
+        private void ShowMissionOverlay()
+        {
+            DailyRefreshResult refresh = missions.RefreshDaily(
+                DateTimeOffset.UtcNow,
+                missions.IsDailyUnlocked(highestClearedStage));
+            missionOverlay.gameObject.SetActive(true);
+            missionOverlay.SetAsLastSibling();
+            if (refresh.Reset)
+            {
+                SetMissionStatus("새로운 일일 임무가 시작됐어요.");
+                SaveEquipmentFlowState();
+            }
+            else if (refresh.ClockRollbackDetected)
+            {
+                SetMissionStatus(
+                    "기기 시간이 이전 기록보다 느립니다. " +
+                    "시간이 정상화될 때까지 초기화를 기다립니다.");
+            }
+            else if (missions.IsDailyUnlocked(highestClearedStage))
+            {
+                SetMissionStatus(
+                    "완료했지만 받지 않은 일일 보상은 초기화 시 사라집니다.");
+            }
+
+            RefreshMissionInterface();
+        }
+
+        private void HideMissionOverlay()
+        {
+            missionOverlay.gameObject.SetActive(false);
+        }
+
+        private void SelectMissionTab(bool achievement)
+        {
+            isMissionAchievementTab = achievement;
+            RefreshMissionInterface();
+        }
+
+        private void SelectMissionAchievementFilter(string filter)
+        {
+            missionAchievementFilter =
+                string.IsNullOrWhiteSpace(filter) ? "all" : filter;
+            RefreshMissionInterface();
+        }
+
+        private void TryClaimDailyMission(string missionId)
+        {
+            CommitMissionClaim(
+                () => missions.ClaimDailyMission(
+                    missionId,
+                    highestClearedStage,
+                    DateTimeOffset.UtcNow),
+                "일일 임무 보상을 받았어요.");
+        }
+
+        private void TryClaimMissionMilestone(string milestoneId)
+        {
+            CommitMissionClaim(
+                () => missions.ClaimActivityMilestone(
+                    milestoneId,
+                    highestClearedStage,
+                    DateTimeOffset.UtcNow),
+                "활동 보상을 받았어요.");
+        }
+
+        private void TryClaimAllDailyMissions()
+        {
+            CommitMissionClaim(
+                () => missions.ClaimAllDaily(
+                    highestClearedStage,
+                    DateTimeOffset.UtcNow),
+                "받을 수 있는 일일 보상을 모두 받았어요.");
+        }
+
+        private void TryClaimCurrentAchievement(int seriesIndex)
+        {
+            if (seriesIndex < 0 ||
+                seriesIndex >= missions.Config.achievementSeries.Length)
+            {
+                return;
+            }
+
+            AchievementSeriesDefinition series =
+                missions.Config.achievementSeries[seriesIndex];
+            AchievementTierDefinition tier =
+                GetDisplayedAchievementTier(series);
+            if (tier == null)
+            {
+                SetMissionStatus("모든 단계를 완료했어요.");
+                return;
+            }
+
+            string tierId = series.GetTierId(tier.tier);
+            CommitMissionClaim(
+                () => missions.ClaimAchievement(tierId),
+                "업적 보상을 받았어요.");
+        }
+
+        private bool CommitMissionClaim(
+            Func<MissionClaimResult> claim,
+            string successMessage)
+        {
+            MissionSaveData missionBefore = missions.Capture();
+            AdventurerPartySaveData partyBefore =
+                party.CapturePartyState();
+            PetSaveData petsBefore = petCollection.Capture();
+            int goldBefore = gold;
+            int diamondsBefore = diamonds;
+
+            MissionClaimResult result = claim();
+            if (!result.Succeeded)
+            {
+                SetMissionStatus(MissionClaimFailureMessage(result.Status));
+                RefreshMissionInterface();
+                return false;
+            }
+
+            ApplyMissionRewards(result.Rewards);
+            if (!SaveEquipmentFlowState())
+            {
+                gold = goldBefore;
+                diamonds = diamondsBefore;
+                party.RestorePartyState(partyBefore);
+                petCollection.Restore(petsBefore);
+                missions.Restore(
+                    missionBefore,
+                    DateTimeOffset.UtcNow);
+                SynchronizePetPartyBonuses();
+                SynchronizePartySurvival();
+                SetMissionStatus(
+                    "보상 저장에 실패했습니다. 재화는 지급되지 않았어요.");
+                RefreshInterface();
+                return false;
+            }
+
+            SetMissionStatus(successMessage);
+            RefreshInterface();
+            return true;
+        }
+
+        private void ApplyMissionRewards(MissionRewardBundle rewards)
+        {
+            gold = checked(gold + rewards.Gold);
+            diamonds = checked(diamonds + rewards.Diamonds);
+            party.GrantForgeDust(rewards.EnhancementDust);
+            petCollection.GrantCompanionEssence(
+                rewards.CompanionEssence);
+        }
+
+        private void SetMissionStatus(string message)
+        {
+            if (missionStatusText != null)
+            {
+                missionStatusText.text = message;
+            }
+
+            if (saveToastText != null)
+            {
+                saveToastText.text = message;
+            }
+        }
+
+        private static string MissionClaimFailureMessage(
+            MissionClaimStatus status)
+        {
+            return status switch
+            {
+                MissionClaimStatus.Locked =>
+                    "스테이지 3을 클리어하면 오늘 할 일이 열립니다.",
+                MissionClaimStatus.NotComplete =>
+                    "아직 목표를 달성하지 못했어요.",
+                MissionClaimStatus.AlreadyClaimed =>
+                    "이미 받은 보상입니다.",
+                _ => "보상 정보를 확인할 수 없습니다."
+            };
+        }
+
+        private void RefreshMissionInterface()
+        {
+            if (missions == null || missionEntryButton == null)
+            {
+                return;
+            }
+
+            bool unlocked =
+                missions.IsDailyUnlocked(highestClearedStage);
+            int claimable = missions.GetClaimableCount(
+                highestClearedStage);
+            TMP_Text entryText = missionEntryButton
+                .GetComponentInChildren<TMP_Text>();
+            entryText.text = unlocked ? "오늘 할 일" : "오늘 할 일 · 잠김";
+            missionEntryButton.targetGraphic.color =
+                unlocked ? Cream : HeroLogUiTheme.SurfaceSubtle;
+            missionEntryBadgeText.transform.parent.gameObject.SetActive(
+                unlocked && claimable > 0);
+            missionEntryBadgeText.text =
+                Mathf.Min(99, claimable).ToString();
+
+            if (missionOverlay == null ||
+                !missionOverlay.gameObject.activeSelf)
+            {
+                return;
+            }
+
+            missionDailyRoot.gameObject.SetActive(
+                !isMissionAchievementTab);
+            missionAchievementRoot.gameObject.SetActive(
+                isMissionAchievementTab);
+            missionDailyTabButton.targetGraphic.color =
+                isMissionAchievementTab
+                    ? HeroLogUiTheme.SurfaceSubtle
+                    : Cream;
+            missionAchievementTabButton.targetGraphic.color =
+                isMissionAchievementTab
+                    ? Cream
+                    : HeroLogUiTheme.SurfaceSubtle;
+
+            if (!unlocked)
+            {
+                SetMissionStatus(
+                    "스테이지 3을 클리어하면 오늘 할 일이 열립니다.");
+            }
+
+            RefreshDailyMissionRows(unlocked);
+            RefreshAchievementRows();
+        }
+
+        private void RefreshDailyMissionRows(bool unlocked)
+        {
+            missionActivityText.text = unlocked
+                ? $"활동 점수  {missions.ActivityPoints} / 100"
+                : "잠금 · 스테이지 3을 클리어하면 열립니다.";
+            for (int index = 0;
+                 index < missionMilestones.Length;
+                 index++)
+            {
+                DailyActivityMilestoneDefinition definition =
+                    missions.Config.activityMilestones[index];
+                bool claimed =
+                    missions.IsMilestoneClaimed(definition.milestoneId);
+                bool canClaim =
+                    unlocked &&
+                    !claimed &&
+                    missions.ActivityPoints >= definition.requiredPoints;
+                Button button = missionMilestones[index].Button;
+                button.interactable = canClaim;
+                button.targetGraphic.color = claimed
+                    ? new Color32(220, 232, 222, 255)
+                    : canClaim
+                        ? Gold
+                        : Color.white;
+                button.GetComponentInChildren<TMP_Text>().text =
+                    claimed
+                        ? $"{definition.requiredPoints}\n받음"
+                        : $"{definition.requiredPoints}\n" +
+                            RewardText(definition.rewards);
+            }
+
+            bool anyClaimable = false;
+            for (int index = 0;
+                 index < missionDailyRows.Length;
+                 index++)
+            {
+                DailyMissionDefinition definition =
+                    missions.Config.dailyMissions[index];
+                MissionDailyRowView view = missionDailyRows[index];
+                long value = missions.GetDailyProgress(
+                    definition.missionId);
+                bool claimed = missions.IsDailyMissionClaimed(
+                    definition.missionId);
+                bool complete = value >= definition.target;
+                bool canClaim = unlocked && complete && !claimed;
+                anyClaimable |= canClaim;
+                view.ProgressText.text =
+                    $"{Math.Min(value, definition.target)} / " +
+                    $"{definition.target} · " +
+                    RewardText(definition.rewards);
+                view.ClaimButton.interactable = canClaim;
+                view.ClaimButton.targetGraphic.color = claimed
+                    ? new Color32(219, 235, 224, 255)
+                    : canClaim
+                        ? Gold
+                        : HeroLogUiTheme.SurfaceSubtle;
+                view.ClaimButton.GetComponentInChildren<TMP_Text>().text =
+                    claimed
+                        ? "받음"
+                        : canClaim
+                            ? "보상 받기"
+                            : complete
+                                ? "완료"
+                                : "진행 중";
+                view.Background.color = claimed
+                    ? new Color32(240, 249, 242, 255)
+                    : canClaim
+                        ? new Color32(255, 248, 218, 255)
+                        : Color.white;
+            }
+
+            missionClaimAllButton.interactable =
+                unlocked && (anyClaimable || HasClaimableMilestone());
+            missionClaimAllButton.targetGraphic.color =
+                missionClaimAllButton.interactable
+                    ? Gold
+                    : HeroLogUiTheme.SurfaceSubtle;
+        }
+
+        private bool HasClaimableMilestone()
+        {
+            for (int index = 0;
+                 index < missions.Config.activityMilestones.Length;
+                 index++)
+            {
+                DailyActivityMilestoneDefinition milestone =
+                    missions.Config.activityMilestones[index];
+                if (!missions.IsMilestoneClaimed(
+                        milestone.milestoneId) &&
+                    missions.ActivityPoints >= milestone.requiredPoints)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void RefreshAchievementRows()
+        {
+            string[] filterIds =
+            {
+                "all",
+                "combat",
+                "growth",
+                "equipment",
+                "companion"
+            };
+            for (int index = 0;
+                 index < missionAchievementFilterButtons.Length;
+                 index++)
+            {
+                bool selected =
+                    filterIds[index] == missionAchievementFilter;
+                missionAchievementFilterButtons[index]
+                    .targetGraphic.color = selected
+                        ? Navy
+                        : HeroLogUiTheme.SurfaceSubtle;
+                missionAchievementFilterButtons[index]
+                    .GetComponentInChildren<TMP_Text>().color =
+                        selected ? Color.white : Navy;
+            }
+
+            for (int index = 0;
+                 index < missionAchievementRows.Length;
+                 index++)
+            {
+                AchievementSeriesDefinition series =
+                    missions.Config.achievementSeries[index];
+                MissionAchievementRowView view =
+                    missionAchievementRows[index];
+                bool visible =
+                    missionAchievementFilter == "all" ||
+                    missionAchievementFilter == series.category;
+                view.Root.gameObject.SetActive(visible);
+                AchievementTierDefinition tier =
+                    GetDisplayedAchievementTier(series);
+                long value = missions.GetAchievementProgress(
+                    series.counterId);
+                if (tier == null)
+                {
+                    view.ProgressText.text = "모든 단계 완료";
+                    view.ClaimButton.interactable = false;
+                    view.ClaimButton.targetGraphic.color =
+                        new Color32(219, 235, 224, 255);
+                    view.ClaimButton.GetComponentInChildren<TMP_Text>().text =
+                        "완료";
+                    continue;
+                }
+
+                string tierId = series.GetTierId(tier.tier);
+                bool canClaim = value >= tier.target &&
+                    !missions.IsAchievementClaimed(tierId);
+                view.NameText.text =
+                    $"{series.koreanName}  ·  단계 {tier.tier}";
+                view.ProgressText.text =
+                    $"{Math.Min(value, tier.target)} / {tier.target}" +
+                    $" · 다이아 {tier.diamonds}";
+                view.ClaimButton.interactable = canClaim;
+                view.ClaimButton.targetGraphic.color =
+                    canClaim ? Gold : HeroLogUiTheme.SurfaceSubtle;
+                view.ClaimButton.GetComponentInChildren<TMP_Text>().text =
+                    canClaim ? "보상 받기" : "진행 중";
+            }
+        }
+
+        private AchievementTierDefinition GetDisplayedAchievementTier(
+            AchievementSeriesDefinition series)
+        {
+            for (int index = 0; index < series.tiers.Length; index++)
+            {
+                AchievementTierDefinition tier = series.tiers[index];
+                if (!missions.IsAchievementClaimed(
+                        series.GetTierId(tier.tier)))
+                {
+                    return tier;
+                }
+            }
+
+            return null;
+        }
+
+        private static string RewardText(
+            MissionRewardDefinition[] rewards)
+        {
+            if (rewards == null || rewards.Length == 0)
+            {
+                return string.Empty;
+            }
+
+            string[] values = new string[rewards.Length];
+            for (int index = 0; index < rewards.Length; index++)
+            {
+                MissionRewardDefinition reward = rewards[index];
+                string name = reward.currency switch
+                {
+                    "gold" => "골드",
+                    "diamonds" => "다이아",
+                    "enhancement_dust" => "강화 가루",
+                    "companion_essence" => "동행의 정수",
+                    _ => reward.currency
+                };
+                values[index] = $"{name} {reward.amount:N0}";
+            }
+
+            return string.Join(" · ", values);
         }
 
         private void BuildSaveStatusInterface(RectTransform safeArea)
@@ -2444,6 +3452,14 @@ namespace HeroLog.Prototype
             }
 
             SynchronizePartySurvival();
+            if (result.Item.Rarity >= EquipmentRarity.Rare)
+            {
+                RecordMissionEvent(
+                    "rare_equipment_obtained",
+                    1,
+                    $"rare-equipment:{result.Item.Id}",
+                    eventWillBeSavedAtomically: true);
+            }
             return true;
         }
 
@@ -2474,7 +3490,59 @@ namespace HeroLog.Prototype
                 PlayerPrefs.Save();
             }
 
+            if (result.Succeeded)
+            {
+                ClearMissionSaveSchedule();
+            }
+
             return result.Succeeded;
+        }
+
+        private MissionEventResult RecordMissionEvent(
+            string eventType,
+            long amount,
+            string eventId,
+            bool eventWillBeSavedAtomically = false,
+            bool useMaximum = false)
+        {
+            if (missions == null)
+            {
+                return default;
+            }
+
+            MissionEventResult result = missions.RecordEvent(
+                eventType,
+                amount,
+                eventId,
+                DateTimeOffset.UtcNow,
+                missions.IsDailyUnlocked(highestClearedStage),
+                useMaximum);
+            if (!result.Applied && !result.DailyReset)
+            {
+                return result;
+            }
+
+            saveCoordinator?.MarkDirty();
+            if (!hasUnsavedMissionProgress)
+            {
+                missionPartialSaveElapsed = 0f;
+            }
+            hasUnsavedMissionProgress = true;
+            if (!eventWillBeSavedAtomically &&
+                (result.DailyCompleted ||
+                    result.AchievementReached ||
+                    result.DailyReset))
+            {
+                SaveEquipmentFlowState();
+            }
+
+            return result;
+        }
+
+        private void ClearMissionSaveSchedule()
+        {
+            hasUnsavedMissionProgress = false;
+            missionPartialSaveElapsed = 0f;
         }
 
         private void OnApplicationPause(bool isPaused)
@@ -2490,6 +3558,26 @@ namespace HeroLog.Prototype
             if (!hasFocus)
             {
                 FlushLifecycleSave();
+                return;
+            }
+
+            if (missions != null)
+            {
+                DailyRefreshResult refresh = missions.RefreshDaily(
+                    DateTimeOffset.UtcNow,
+                    missions.IsDailyUnlocked(highestClearedStage));
+                if (refresh.Reset)
+                {
+                    SetMissionStatus(
+                        "새로운 일일 임무가 시작됐어요.");
+                    SaveEquipmentFlowState();
+                }
+                else if (refresh.ClockRollbackDetected)
+                {
+                    SetMissionStatus(
+                        "기기 시간이 이전 기록보다 느립니다. " +
+                        "시간이 정상화될 때까지 초기화를 기다립니다.");
+                }
             }
         }
 
@@ -2541,6 +3629,7 @@ namespace HeroLog.Prototype
                 dungeon = dungeonState,
                 pets = petCollection.Capture(),
                 skills = skillLoadouts.Capture(),
+                missions = missions.Capture(),
                 selectedGrowthClass = selectedGrowthClass.ToString(),
                 selectedEquipmentClass =
                     selectedEquipmentClass.ToString(),
@@ -3266,6 +4355,11 @@ namespace HeroLog.Prototype
             if (result.Enhanced)
             {
                 gold = result.RemainingGold;
+                RecordMissionEvent(
+                    "equipment_enhanced",
+                    1,
+                    $"forge-enhance:{Guid.NewGuid():N}",
+                    eventWillBeSavedAtomically: true);
                 equipmentForgeStatusText.text =
                     T(HeroLogTextKey.ForgeEnhanceSuccess);
                 ShowForgeEffect(2);
@@ -4865,6 +5959,13 @@ namespace HeroLog.Prototype
                 dungeonBattle.Advance(
                     deltaTime,
                     GetAliveDungeonPartyDamage());
+            if (step.EnemiesDefeated > 0)
+            {
+                RecordMissionEvent(
+                    "monster_killed",
+                    step.EnemiesDefeated,
+                    $"dungeon-kill:{Guid.NewGuid():N}");
+            }
             if (step.PartyAttackCount > 0)
             {
                 dungeonBattleMonsterImage.rectTransform.localScale =
@@ -4971,6 +6072,11 @@ namespace HeroLog.Prototype
                 DateTimeOffset.UtcNow);
             if (resultCode == EquipmentDungeonRunPolicy.ClearResult)
             {
+                RecordMissionEvent(
+                    "equipment_dungeon_cleared",
+                    1,
+                    $"dungeon-clear:{transactionId}",
+                    eventWillBeSavedAtomically: true);
                 PlayDungeonClearVfx();
                 if (rewardGranted)
                 {
@@ -5462,6 +6568,107 @@ namespace HeroLog.Prototype
             offlinePanel?.gameObject.SetActive(false);
             petGachaResultOverlay?.gameObject.SetActive(false);
             skillInfoOverlay?.gameObject.SetActive(false);
+        }
+
+        public string ShowMissionLockedPreviewForCapture()
+        {
+            HideTransientPanelsForCapture();
+            highestClearedStage = 2;
+            missions.Restore(
+                new MissionSaveData(),
+                DateTimeOffset.UtcNow);
+            isMissionAchievementTab = false;
+            ShowMissionOverlay();
+            return "missions=locked,stage=2";
+        }
+
+        public string ShowMissionDailyPreviewForCapture()
+        {
+            PrepareMissionCaptureProgress();
+            isMissionAchievementTab = false;
+            ShowMissionOverlay();
+            return
+                $"missions=daily,activity={missions.ActivityPoints}," +
+                $"claimable={missions.GetClaimableCount(highestClearedStage)}";
+        }
+
+        public string ShowMissionAchievementPreviewForCapture()
+        {
+            PrepareMissionCaptureProgress();
+            isMissionAchievementTab = true;
+            missionAchievementFilter = "all";
+            ShowMissionOverlay();
+            return
+                $"missions=achievement,claimable=" +
+                $"{missions.GetClaimableCount(highestClearedStage)}";
+        }
+
+        private void PrepareMissionCaptureProgress()
+        {
+            HideTransientPanelsForCapture();
+            highestClearedStage = 10;
+            DateTimeOffset now = DateTimeOffset.UtcNow;
+            missions.Restore(new MissionSaveData(), now);
+            RecordMissionCaptureEvent(
+                "monster_killed",
+                850,
+                "capture:monster");
+            RecordMissionCaptureEvent(
+                "main_stage_cleared",
+                9,
+                "capture:stage");
+            RecordMissionCaptureEvent(
+                "boss_defeated",
+                1,
+                "capture:boss");
+            RecordMissionCaptureEvent(
+                "equipment_dungeon_cleared",
+                7,
+                "capture:dungeon");
+            RecordMissionCaptureEvent(
+                "equipment_enhanced",
+                18,
+                "capture:enhance");
+            RecordMissionCaptureEvent(
+                "rare_equipment_obtained",
+                12,
+                "capture:rare");
+            RecordMissionCaptureEvent(
+                "unique_pets_owned",
+                6,
+                "capture:pets",
+                useMaximum: true);
+            RecordMissionCaptureEvent(
+                "growth_level_up",
+                18,
+                "capture:growth");
+            RecordMissionCaptureEvent(
+                "offline_reward_claimed",
+                1,
+                "capture:offline");
+            missions.ClaimDailyMission(
+                "daily_main_stage_clear_5",
+                highestClearedStage,
+                now);
+            missions.ClaimDailyMission(
+                "daily_offline_claim_1",
+                highestClearedStage,
+                now);
+        }
+
+        private void RecordMissionCaptureEvent(
+            string eventType,
+            long amount,
+            string eventId,
+            bool useMaximum = false)
+        {
+            missions.RecordEvent(
+                eventType,
+                amount,
+                eventId,
+                DateTimeOffset.UtcNow,
+                dailyUnlocked: true,
+                useMaximum);
         }
 
         public void ShowOfflinePreviewForCapture()
@@ -7450,6 +8657,11 @@ namespace HeroLog.Prototype
             gold = result.RemainingGold;
             PetSnapshot pet =
                 petCollection.GetPet(selectedPetId);
+            RecordMissionEvent(
+                "growth_level_up",
+                1,
+                $"pet-level:{selectedPetId}:{pet.Level}:{Guid.NewGuid():N}",
+                eventWillBeSavedAtomically: true);
             petStatusText.text =
                 $"{pet.KoreanName}이(가) 레벨 {pet.Level}이 되었어요";
             SynchronizePetPartyBonuses();
@@ -7501,6 +8713,17 @@ namespace HeroLog.Prototype
             }
 
             SynchronizePetPartyBonuses();
+            RecordMissionEvent(
+                "pet_summon_committed",
+                1,
+                transactionId,
+                eventWillBeSavedAtomically: true);
+            RecordMissionEvent(
+                "unique_pets_owned",
+                petCollection.OwnedCount,
+                $"unique-pets:{transactionId}",
+                eventWillBeSavedAtomically: true,
+                useMaximum: true);
             SaveEquipmentFlowState();
             ShowPetGachaResult(commit, recovered: false);
             RefreshInterface();
@@ -7790,6 +9013,12 @@ namespace HeroLog.Prototype
             gold = result.RemainingGold;
             AdventurerSnapshot after =
                 party.GetSnapshot(selectedGrowthClass);
+            RecordMissionEvent(
+                "growth_level_up",
+                1,
+                $"adventurer-level:{selectedGrowthClass}:{after.Level}:" +
+                $"{Guid.NewGuid():N}",
+                eventWillBeSavedAtomically: true);
             SynchronizePartySurvival();
             growthStatusText.text =
                 $"{GetClassDisplayName(selectedGrowthClass)} " +
@@ -8785,6 +10014,56 @@ namespace HeroLog.Prototype
             GameObject eventSystemObject = new GameObject("EventSystem");
             eventSystemObject.AddComponent<EventSystem>();
             eventSystemObject.AddComponent<InputSystemUIInputModule>();
+        }
+
+        private sealed class MissionDailyRowView
+        {
+            public MissionDailyRowView(
+                Image background,
+                TMP_Text nameText,
+                TMP_Text progressText,
+                Button claimButton)
+            {
+                Background = background;
+                NameText = nameText;
+                ProgressText = progressText;
+                ClaimButton = claimButton;
+            }
+
+            public Image Background { get; }
+            public TMP_Text NameText { get; }
+            public TMP_Text ProgressText { get; }
+            public Button ClaimButton { get; }
+        }
+
+        private sealed class MissionMilestoneView
+        {
+            public MissionMilestoneView(Button button)
+            {
+                Button = button;
+            }
+
+            public Button Button { get; }
+        }
+
+        private sealed class MissionAchievementRowView
+        {
+            public MissionAchievementRowView(
+                RectTransform root,
+                TMP_Text nameText,
+                TMP_Text progressText,
+                Button claimButton)
+            {
+                Root = root;
+                NameText = nameText;
+                ProgressText = progressText;
+                ClaimButton = claimButton;
+            }
+
+            public RectTransform Root { get; }
+            public TMP_Text NameText { get; }
+            public TMP_Text ProgressText { get; }
+            public Button ClaimButton { get; }
         }
 
         private sealed class PetCollectionCardView

@@ -4,7 +4,7 @@ namespace HeroLog.Save
 {
     public sealed class HeroLogSaveMigrator
     {
-        public const int CurrentSchemaVersion = 5;
+        public const int CurrentSchemaVersion = 6;
 
         public bool TryMigrate(
             HeroLogSaveData data,
@@ -42,6 +42,9 @@ namespace HeroLog.Save
                         break;
                     case 4:
                         MigrateV4ToV5(migrated);
+                        break;
+                    case 5:
+                        MigrateV5ToV6(migrated);
                         break;
                     default:
                         error =
@@ -164,6 +167,128 @@ namespace HeroLog.Save
                 Array.Empty<
                     HeroLog.Skills.AdventurerSkillLoadoutSaveRecord>();
             data.schemaVersion = 5;
+        }
+
+        private static void MigrateV5ToV6(HeroLogSaveData data)
+        {
+            data.progress ??= new HeroLogProgressData();
+            HeroLog.Missions.MissionSaveData missions =
+                data.progress.missions ??
+                new HeroLog.Missions.MissionSaveData();
+            data.progress.missions = missions;
+            DateTimeOffset now = DateTimeOffset.UtcNow;
+            missions.dailyDayKeyUtc =
+                now.UtcDateTime.ToString("yyyy-MM-dd");
+            missions.lastSeenAtUtc =
+                now.UtcDateTime.ToString("O");
+            missions.dailyProgress =
+                Array.Empty<HeroLog.Missions.MissionProgressSaveRecord>();
+            missions.claimedDailyMissionIds = Array.Empty<string>();
+            missions.claimedDailyMilestoneIds = Array.Empty<string>();
+            missions.claimedAchievementTierIds = Array.Empty<string>();
+            missions.recentEventIds = Array.Empty<string>();
+            missions.recentClaimTransactionIds = Array.Empty<string>();
+            missions.achievementProgress =
+                BuildAchievementSeed(data.progress);
+            data.schemaVersion = 6;
+        }
+
+        private static HeroLog.Missions.AchievementProgressSaveRecord[]
+            BuildAchievementSeed(HeroLogProgressData progress)
+        {
+            long mainStage = Math.Max(
+                0,
+                progress.highestClearedStage);
+            long boss = progress.bossRewardStageIds != null &&
+                progress.bossRewardStageIds.Length > 0
+                    ? 1
+                    : 0;
+            long dungeon =
+                string.Equals(
+                    progress.dungeon?.lastResultCode,
+                    EquipmentDungeonRunPolicy.ClearResult,
+                    StringComparison.Ordinal)
+                    ? 1
+                    : 0;
+            long enhancement = 0;
+            long rareEquipment = 0;
+            HeroLog.Party.EquipmentOwnedSaveRecord[] items =
+                progress.equipmentFlow?.equipment?.ownedItems;
+            if (items != null)
+            {
+                for (int index = 0; index < items.Length; index++)
+                {
+                    HeroLog.Party.EquipmentOwnedSaveRecord item =
+                        items[index];
+                    if (item == null)
+                    {
+                        continue;
+                    }
+
+                    enhancement += Math.Max(
+                        0,
+                        item.enhancementLevel);
+                    if (Enum.TryParse(
+                            item.rarity,
+                            ignoreCase: false,
+                            out HeroLog.Party.EquipmentRarity rarity) &&
+                        rarity >= HeroLog.Party.EquipmentRarity.Rare)
+                    {
+                        rareEquipment++;
+                    }
+                }
+            }
+
+            long uniquePets =
+                progress.pets?.ownedPets?.Length ?? 0;
+            long growth = 0;
+            HeroLog.Party.AdventurerProgressSaveRecord[] adventurers =
+                progress.party?.adventurers;
+            if (adventurers != null)
+            {
+                for (int index = 0;
+                     index < adventurers.Length;
+                     index++)
+                {
+                    growth += Math.Max(
+                        0,
+                        (adventurers[index]?.level ?? 1) - 1);
+                }
+            }
+
+            HeroLog.Pets.OwnedPetSaveRecord[] pets =
+                progress.pets?.ownedPets;
+            if (pets != null)
+            {
+                for (int index = 0; index < pets.Length; index++)
+                {
+                    growth += Math.Max(
+                        0,
+                        (pets[index]?.level ?? 1) - 1);
+                }
+            }
+
+            return new[]
+            {
+                Seed("monster_killed", 0),
+                Seed("main_stage_cleared", mainStage),
+                Seed("boss_defeated", boss),
+                Seed("equipment_dungeon_cleared", dungeon),
+                Seed("equipment_enhanced", enhancement),
+                Seed("rare_equipment_obtained", rareEquipment),
+                Seed("unique_pets_owned", uniquePets),
+                Seed("growth_level_up", growth)
+            };
+        }
+
+        private static HeroLog.Missions.AchievementProgressSaveRecord
+            Seed(string counterId, long value)
+        {
+            return new HeroLog.Missions.AchievementProgressSaveRecord
+            {
+                counterId = counterId,
+                value = Math.Max(0, value)
+            };
         }
     }
 }

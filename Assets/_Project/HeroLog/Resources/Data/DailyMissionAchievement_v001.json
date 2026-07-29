@@ -1,0 +1,190 @@
+{
+  "version": "v001",
+  "unlockStage": 3,
+  "resetTimeZone": "UTC",
+  "resetHour": 0,
+  "maximumRecentEventIds": 128,
+  "maximumRecentClaimTransactionIds": 64,
+  "progressSaveIntervalSeconds": 10,
+  "dailyMissions": [
+    {
+      "missionId": "daily_monster_kill_30",
+      "koreanName": "몬스터 30마리 처치",
+      "eventType": "monster_killed",
+      "target": 30,
+      "activityPoints": 15,
+      "rewards": [{ "currency": "gold", "amount": 1000 }]
+    },
+    {
+      "missionId": "daily_main_stage_clear_5",
+      "koreanName": "메인 스테이지 5회 완료",
+      "eventType": "main_stage_cleared",
+      "target": 5,
+      "activityPoints": 15,
+      "rewards": [{ "currency": "gold", "amount": 1000 }]
+    },
+    {
+      "missionId": "daily_boss_defeat_1",
+      "koreanName": "보스 1회 격파",
+      "eventType": "boss_defeated",
+      "target": 1,
+      "activityPoints": 20,
+      "rewards": [{ "currency": "diamonds", "amount": 10 }]
+    },
+    {
+      "missionId": "daily_equipment_dungeon_clear_1",
+      "koreanName": "장비 던전 1회 정복",
+      "eventType": "equipment_dungeon_cleared",
+      "target": 1,
+      "activityPoints": 20,
+      "rewards": [{ "currency": "enhancement_dust", "amount": 50 }]
+    },
+    {
+      "missionId": "daily_equipment_enhance_3",
+      "koreanName": "장비 3회 강화",
+      "eventType": "equipment_enhanced",
+      "target": 3,
+      "activityPoints": 15,
+      "rewards": [{ "currency": "enhancement_dust", "amount": 30 }]
+    },
+    {
+      "missionId": "daily_growth_levelup_1",
+      "koreanName": "모험가 또는 펫 1회 레벨업",
+      "eventType": "growth_level_up",
+      "target": 1,
+      "activityPoints": 15,
+      "rewards": [{ "currency": "gold", "amount": 1500 }]
+    },
+    {
+      "missionId": "daily_offline_claim_1",
+      "koreanName": "오프라인 보상 1회 받기",
+      "eventType": "offline_reward_claimed",
+      "target": 1,
+      "activityPoints": 10,
+      "rewards": [{ "currency": "gold", "amount": 1000 }]
+    },
+    {
+      "missionId": "daily_pet_summon_1",
+      "koreanName": "펫 1회 소환",
+      "eventType": "pet_summon_committed",
+      "target": 1,
+      "activityPoints": 10,
+      "rewards": [{ "currency": "companion_essence", "amount": 20 }]
+    }
+  ],
+  "activityMilestones": [
+    {
+      "milestoneId": "daily_activity_20",
+      "requiredPoints": 20,
+      "rewards": [{ "currency": "gold", "amount": 1000 }]
+    },
+    {
+      "milestoneId": "daily_activity_50",
+      "requiredPoints": 50,
+      "rewards": [{ "currency": "enhancement_dust", "amount": 30 }]
+    },
+    {
+      "milestoneId": "daily_activity_80",
+      "requiredPoints": 80,
+      "rewards": [{ "currency": "diamonds", "amount": 20 }]
+    },
+    {
+      "milestoneId": "daily_activity_100",
+      "requiredPoints": 100,
+      "rewards": [
+        { "currency": "diamonds", "amount": 30 },
+        { "currency": "companion_essence", "amount": 50 }
+      ]
+    }
+  ],
+  "achievementSeries": [
+    {
+      "seriesId": "achievement_monster_kill",
+      "koreanName": "몬스터 사냥 기록",
+      "counterId": "monster_killed",
+      "category": "combat",
+      "tiers": [
+        { "tier": 1, "target": 100, "diamonds": 20 },
+        { "tier": 2, "target": 1000, "diamonds": 50 },
+        { "tier": 3, "target": 10000, "diamonds": 100 }
+      ]
+    },
+    {
+      "seriesId": "achievement_main_stage_clear",
+      "koreanName": "메인 스테이지 기록",
+      "counterId": "main_stage_cleared",
+      "category": "combat",
+      "tiers": [
+        { "tier": 1, "target": 10, "diamonds": 20 },
+        { "tier": 2, "target": 50, "diamonds": 50 },
+        { "tier": 3, "target": 100, "diamonds": 100 }
+      ]
+    },
+    {
+      "seriesId": "achievement_boss_defeat",
+      "koreanName": "보스 격파 기록",
+      "counterId": "boss_defeated",
+      "category": "combat",
+      "tiers": [
+        { "tier": 1, "target": 1, "diamonds": 30 },
+        { "tier": 2, "target": 10, "diamonds": 60 },
+        { "tier": 3, "target": 50, "diamonds": 120 }
+      ]
+    },
+    {
+      "seriesId": "achievement_equipment_dungeon_clear",
+      "koreanName": "장비 유적 정복 기록",
+      "counterId": "equipment_dungeon_cleared",
+      "category": "combat",
+      "tiers": [
+        { "tier": 1, "target": 1, "diamonds": 30 },
+        { "tier": 2, "target": 10, "diamonds": 60 },
+        { "tier": 3, "target": 50, "diamonds": 120 }
+      ]
+    },
+    {
+      "seriesId": "achievement_equipment_enhance",
+      "koreanName": "장비 강화 기록",
+      "counterId": "equipment_enhanced",
+      "category": "equipment",
+      "tiers": [
+        { "tier": 1, "target": 10, "diamonds": 20 },
+        { "tier": 2, "target": 50, "diamonds": 50 },
+        { "tier": 3, "target": 200, "diamonds": 100 }
+      ]
+    },
+    {
+      "seriesId": "achievement_rare_equipment_obtain",
+      "koreanName": "레어 이상 장비 획득 기록",
+      "counterId": "rare_equipment_obtained",
+      "category": "equipment",
+      "tiers": [
+        { "tier": 1, "target": 10, "diamonds": 20 },
+        { "tier": 2, "target": 50, "diamonds": 50 },
+        { "tier": 3, "target": 200, "diamonds": 100 }
+      ]
+    },
+    {
+      "seriesId": "achievement_pet_unique",
+      "koreanName": "펫 도감 기록",
+      "counterId": "unique_pets_owned",
+      "category": "companion",
+      "tiers": [
+        { "tier": 1, "target": 1, "diamonds": 20 },
+        { "tier": 2, "target": 4, "diamonds": 50 },
+        { "tier": 3, "target": 8, "diamonds": 100 }
+      ]
+    },
+    {
+      "seriesId": "achievement_growth_levelup",
+      "koreanName": "성장 기록",
+      "counterId": "growth_level_up",
+      "category": "growth",
+      "tiers": [
+        { "tier": 1, "target": 10, "diamonds": 20 },
+        { "tier": 2, "target": 50, "diamonds": 50 },
+        { "tier": 3, "target": 200, "diamonds": 100 }
+      ]
+    }
+  ]
+}

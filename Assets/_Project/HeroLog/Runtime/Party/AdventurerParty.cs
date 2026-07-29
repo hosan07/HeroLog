@@ -343,6 +343,11 @@ namespace HeroLog.Party
 
         public int ForgeDust => equipment.ForgeDust;
 
+        public void GrantForgeDust(int amount)
+        {
+            equipment.GrantForgeDust(amount);
+        }
+
         public AdventurerClass[] GetUnlockedClasses()
         {
             List<AdventurerClass> result =
