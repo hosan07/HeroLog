@@ -251,6 +251,7 @@ namespace HeroLog.Prototype
         private TMP_Text offlineExperienceText;
         private TMP_Text offlineEquipmentText;
         private TMP_Text offlineDismantleText;
+        private TMP_Text offlineSmartDropText;
         private TMP_Text archerHealthText;
         private TMP_Text warriorHealthText;
         private TMP_Text mageHealthText;
@@ -314,6 +315,7 @@ namespace HeroLog.Prototype
         private Button dungeonResultPrimaryButton;
         private Button goldMineConfirmCancelButton;
         private Button goldMineConfirmAcceptButton;
+        private Button offlineClaimButton;
         private RectTransform battlefieldRoot;
         private RectTransform topResourceBarRoot;
         private RectTransform bottomNavigationRoot;
@@ -325,6 +327,12 @@ namespace HeroLog.Prototype
         private RectTransform equipmentForgeOverlay;
         private RectTransform dungeonPanel;
         private RectTransform goldMinePreviewCard;
+        private RectTransform goldMineCheckpointRoot;
+        private readonly TMP_Text[] goldMineCheckpointTexts =
+            new TMP_Text[3];
+        private RectTransform goldMineSafetyCard;
+        private TMP_Text goldMineSafetyText;
+        private RectTransform dungeonSelectionResultCard;
         private RectTransform dungeonBattlePanel;
         private RectTransform dungeonBattleResultCard;
         private RectTransform dungeonBattleHeaderCard;
@@ -339,6 +347,7 @@ namespace HeroLog.Prototype
         private TMP_Text dungeonResultDescriptionText;
         private TMP_Text dungeonResultRewardText;
         private RectTransform offlinePanel;
+        private RectTransform offlineOverlay;
         private RectTransform saveStatusPanel;
         private TMP_Text saveStatusTitleText;
         private TMP_Text saveStatusDescriptionText;
@@ -2421,17 +2430,23 @@ namespace HeroLog.Prototype
                     party.TotalCombatPower,
                     gold,
                     diamonds);
+            MainCombatPresentation mainCombat =
+                HeroLogMainOfflineGoldMineVisualSync.GetMainCombat(
+                    simulation.Stage,
+                    simulation.KillsInStage + 1,
+                    simulation.KillsRequiredForStage,
+                    simulation.TotalKills);
             stageText.text = topBar.PartyMeta;
             partyNameText.text = "바람결 원정대";
             if (locationText != null)
             {
                 locationText.text = isWindDesertStage
-                    ? T(HeroLogTextKey.ChapterWindDesert)
+                    ? mainCombat.Chapter
                     : isCrystalCaveStage
                         ? T(HeroLogTextKey.ChapterCrystalCave)
-                    : isForestStage
-                        ? T(HeroLogTextKey.ChapterForest)
-                        : T(HeroLogTextKey.ChapterMeadow);
+                        : isForestStage
+                            ? T(HeroLogTextKey.ChapterForest)
+                            : T(HeroLogTextKey.ChapterMeadow);
             }
 
             ApplyBackgroundSprite(backgroundTileA);
@@ -2439,14 +2454,8 @@ namespace HeroLog.Prototype
             progressText.text = isBossPresentation
                 ? F(HeroLogTextKey.Stage, CurrentStageId()) +
                     "  ·  BOSS"
-                : F(HeroLogTextKey.Stage, CurrentStageId()) +
-                    "  ·  " +
-                    F(
-                        HeroLogTextKey.Wave,
-                        simulation.KillsInStage + 1,
-                        simulation.KillsRequiredForStage) +
-                    "  ·  " +
-                    F(HeroLogTextKey.TotalDefeats, simulation.TotalKills);
+                : mainCombat.Stage;
+            statusText.text = mainCombat.BattleState;
             bossTimerText.gameObject.SetActive(isBossPresentation);
             if (isBossPresentation)
             {
@@ -2467,6 +2476,8 @@ namespace HeroLog.Prototype
             AdventurerSnapshot warrior =
                 party.GetSnapshot(AdventurerClass.Warrior);
             warriorPurchaseButton.interactable = !warrior.IsUnlocked;
+            warriorPurchaseButton.gameObject.SetActive(
+                !warrior.IsUnlocked);
             warriorPurchaseButton.targetGraphic.color = warrior.IsUnlocked
                 ? new Color32(166, 205, 171, 255)
                 : Gold;
@@ -2504,8 +2515,13 @@ namespace HeroLog.Prototype
             }
 
             BattleMonsterSnapshot target = simulation.CurrentTarget;
+            string targetName = isWindDesertStage
+                ? "사막 도굴꾼"
+                : isCrystalCaveStage
+                    ? "수정 동굴 마물"
+                    : "오른쪽 적";
             monsterHealthText.text =
-                $"오른쪽 적  {target.Health}/{target.MaxHealth}";
+                $"{targetName}  {target.Health}/{target.MaxHealth}";
             monsterHealthFill.fillAmount = target.HealthRatio;
         }
 
@@ -2622,11 +2638,16 @@ namespace HeroLog.Prototype
             }
             if (statusText != null)
             {
-                statusText.gameObject.SetActive(visible);
+                statusText.gameObject.SetActive(
+                    visible && !isBossPresentationVisible());
             }
             if (warriorPurchaseButton != null)
             {
-                warriorPurchaseButton.gameObject.SetActive(visible);
+                warriorPurchaseButton.gameObject.SetActive(
+                    visible &&
+                    party != null &&
+                    !party.IsUnlocked(AdventurerClass.Warrior) &&
+                    !isBossPresentationVisible());
             }
             if (battleDropLogText != null)
             {
@@ -5372,10 +5393,10 @@ namespace HeroLog.Prototype
                     T(HeroLogTextKey.BossSafeReturn),
                 HeroLogUiTheme.CaptionSize,
                 Navy,
-                TextAnchor.MiddleLeft,
-                new Vector2(0f, 0.12f),
-                new Vector2(0.54f, 0.22f),
-                new Vector2(12f, 0f),
+                TextAnchor.MiddleCenter,
+                new Vector2(0.03f, 0.755f),
+                new Vector2(0.97f, 0.795f),
+                Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
 
@@ -7791,7 +7812,7 @@ namespace HeroLog.Prototype
                 "GoldMinePreviewCard",
                 dungeonPanel,
                 new Color32(46, 50, 44, 245),
-                new Vector2(0.05f, 0.36f),
+                new Vector2(0.05f, 0.315f),
                 new Vector2(0.95f, 0.64f),
                 Vector2.zero,
                 Vector2.zero);
@@ -7809,10 +7830,11 @@ namespace HeroLog.Prototype
                 "GoldMineCart",
                 goldMinePreviewCard,
                 Color.white,
-                new Vector2(0.62f, 0.08f),
-                new Vector2(0.98f, 0.92f),
+                new Vector2(0.78f, 0.5f),
+                new Vector2(0.78f, 0.5f),
                 Vector2.zero,
                 Vector2.zero);
+            mineIcon.sizeDelta = Vector2.one * 140f;
             goldMinePreviewIcon = mineIcon.GetComponent<Image>();
             goldMinePreviewIcon.sprite =
                 goldMineArtCatalog.EntryIcon;
@@ -7832,6 +7854,72 @@ namespace HeroLog.Prototype
                 FontStyle.Bold);
             goldMinePreviewCard.gameObject.SetActive(false);
 
+            goldMineCheckpointRoot = CreateImage(
+                "GoldMineCheckpointRoot",
+                dungeonPanel,
+                new Color(0f, 0f, 0f, 0f),
+                new Vector2(0.05f, 0.215f),
+                new Vector2(0.95f, 0.30f),
+                Vector2.zero,
+                Vector2.zero);
+            for (int index = 0;
+                 index < goldMineCheckpointTexts.Length;
+                 index++)
+            {
+                float left = index / 3f;
+                float right = (index + 1) / 3f;
+                RectTransform checkpoint = CreateImage(
+                    $"GoldMineCheckpoint{index + 1}",
+                    goldMineCheckpointRoot,
+                    HeroLogUiTokens.Cream,
+                    new Vector2(left, 0f),
+                    new Vector2(right, 1f),
+                    new Vector2(index == 0 ? 0f : 4f, 0f),
+                    new Vector2(index == 2 ? 0f : -4f, 0f));
+                StyleRoundedPanel(
+                    checkpoint,
+                    HeroLogUiTokens.Cream,
+                    HeroLogUiTokens.Line,
+                    addShadow: false);
+                goldMineCheckpointTexts[index] = CreateText(
+                    "CheckpointCopy",
+                    checkpoint,
+                    $"구역 {index + 1}",
+                    HeroLogUiTheme.CaptionSize,
+                    HeroLogUiTokens.Ink,
+                    TextAnchor.MiddleCenter,
+                    Vector2.zero,
+                    Vector2.one,
+                    new Vector2(3f, 3f),
+                    new Vector2(-3f, -3f),
+                    FontStyle.Bold);
+            }
+            goldMineCheckpointRoot.gameObject.SetActive(false);
+
+            goldMineSafetyCard = CreateImage(
+                "GoldMineSafetyCard",
+                dungeonPanel,
+                HeroLogUiTokens.Paper,
+                new Vector2(0.05f, 0.118f),
+                new Vector2(0.95f, 0.205f),
+                Vector2.zero,
+                Vector2.zero);
+            StylePaperCard(goldMineSafetyCard, important: false);
+            goldMineSafetyText = CreateText(
+                "GoldMineSafetyText",
+                goldMineSafetyCard,
+                "완료한 구역까지 보상 저장\n" +
+                "시간 종료·전멸·중단도 마지막 체크포인트 골드를 정산합니다.",
+                HeroLogUiTheme.CaptionSize,
+                HeroLogUiTokens.Secondary,
+                TextAnchor.MiddleCenter,
+                Vector2.zero,
+                Vector2.one,
+                new Vector2(8f, 4f),
+                new Vector2(-8f, -4f),
+                FontStyle.Bold);
+            goldMineSafetyCard.gameObject.SetActive(false);
+
             dungeonRuleText = CreateText(
                 "DungeonRewardRule",
                 dungeonPanel,
@@ -7839,8 +7927,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.CaptionSize,
                 HeroLogUiTheme.Secondary,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.05f, 0.19f),
-                new Vector2(0.95f, 0.245f),
+                new Vector2(0.05f, 0.228f),
+                new Vector2(0.95f, 0.275f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -7848,10 +7936,11 @@ namespace HeroLog.Prototype
                 "DungeonResultCard",
                 dungeonPanel,
                 Color.white,
-                new Vector2(0.05f, 0.09f),
-                new Vector2(0.95f, 0.185f),
+                new Vector2(0.05f, 0.118f),
+                new Vector2(0.95f, 0.215f),
                 Vector2.zero,
                 Vector2.zero);
+            dungeonSelectionResultCard = resultCard;
             StyleRoundedPanel(
                 resultCard,
                 Color.white,
@@ -8341,6 +8430,118 @@ namespace HeroLog.Prototype
                 ConfirmGoldMineEntry);
             StyleRoundedButton(goldMineConfirmAcceptButton, Gold);
             goldMineConfirmOverlay.gameObject.SetActive(false);
+        }
+
+        private void ApplyDungeonBattleContentLayout(bool goldMine)
+        {
+            if (dungeonBattlePanel == null)
+            {
+                return;
+            }
+
+            if (!goldMine)
+            {
+                dungeonBattlePanel.anchorMin =
+                    new Vector2(0.04f, 0.15f);
+                dungeonBattlePanel.anchorMax =
+                    new Vector2(0.96f, 0.82f);
+                dungeonBattlePanel.offsetMin = Vector2.zero;
+                dungeonBattlePanel.offsetMax = Vector2.zero;
+                SetNormalizedRect(
+                    dungeonBattleHeaderCard,
+                    new Vector2(0.04f, 0.87f),
+                    new Vector2(0.96f, 0.98f));
+                SetNormalizedRect(
+                    dungeonBattleEnemyCard,
+                    new Vector2(0.04f, 0.48f),
+                    new Vector2(0.96f, 0.85f));
+                SetNormalizedRect(
+                    dungeonBattlePartyCard,
+                    new Vector2(0.04f, 0.31f),
+                    new Vector2(0.96f, 0.47f));
+                SetNormalizedRect(
+                    dungeonBattleResultCard,
+                    new Vector2(0.04f, 0.265f),
+                    new Vector2(0.96f, 0.31f));
+                SetNormalizedRect(
+                    dungeonSkillSection,
+                    new Vector2(0.02f, 0.04f),
+                    new Vector2(0.98f, 0.255f));
+                return;
+            }
+
+            dungeonBattlePanel.anchorMin = Vector2.zero;
+            dungeonBattlePanel.anchorMax = Vector2.one;
+            dungeonBattlePanel.offsetMin = new Vector2(
+                HeroLogUiTokens.ContentHorizontalPadding,
+                AppSafeAreaScaffold.BottomNavigationHeight +
+                AppSafeAreaScaffold.SectionGap);
+            dungeonBattlePanel.offsetMax = new Vector2(
+                -HeroLogUiTokens.ContentHorizontalPadding,
+                -AppSafeAreaScaffold.TopBarHeight -
+                AppSafeAreaScaffold.SectionGap);
+            SetTopAnchoredRect(
+                dungeonBattleHeaderCard,
+                0f,
+                64f,
+                0f);
+            SetTopAnchoredRect(
+                dungeonBattleEnemyCard,
+                72f,
+                300f,
+                0f);
+            SetTopAnchoredRect(
+                dungeonBattlePartyCard,
+                380f,
+                86f,
+                0f);
+            SetTopAnchoredRect(
+                dungeonBattleResultCard,
+                474f,
+                44f,
+                0f);
+            SetTopAnchoredRect(
+                dungeonSkillSection,
+                526f,
+                AppSafeAreaScaffold.CombatDockHeight,
+                0f);
+        }
+
+        private static void SetNormalizedRect(
+            RectTransform rect,
+            Vector2 anchorMin,
+            Vector2 anchorMax)
+        {
+            if (rect == null)
+            {
+                return;
+            }
+
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+
+        private static void SetTopAnchoredRect(
+            RectTransform rect,
+            float top,
+            float height,
+            float horizontalInset)
+        {
+            if (rect == null)
+            {
+                return;
+            }
+
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(
+                horizontalInset,
+                -top - height);
+            rect.offsetMax = new Vector2(
+                -horizontalInset,
+                -top);
         }
 
         private void BuildSkillInterfaces(RectTransform safeArea)
@@ -8896,6 +9097,7 @@ namespace HeroLog.Prototype
                     GetDeployedAdventurerSnapshots());
             dungeonBattle.Start(entry.Tier);
             isGoldMineBattleActive = false;
+            ApplyDungeonBattleContentLayout(goldMine: false);
             dungeonBattleBackgroundImage.sprite =
                 dungeonArtCatalog.BattleBackground;
             dungeonBattleEyebrowText.text =
@@ -8996,6 +9198,7 @@ namespace HeroLog.Prototype
             goldMineBattle.Start(entry.Tier);
             skillLoadouts.ResetRuntime();
             isGoldMineBattleActive = true;
+            ApplyDungeonBattleContentLayout(goldMine: true);
             dungeonBattleBackgroundImage.sprite =
                 goldMineArtCatalog.BattleBackground;
             dungeonBattleEyebrowText.text = "골드 광산 · DAILY DUNGEON";
@@ -9013,6 +9216,7 @@ namespace HeroLog.Prototype
             dungeonBattlePanel.gameObject.SetActive(true);
             battleSkillSection?.gameObject.SetActive(false);
             dungeonBattlePanel.SetAsLastSibling();
+            bottomNavigationRoot?.gameObject.SetActive(true);
             BringShellToFront();
             RefreshNavigation();
             RefreshDungeonBattleInterface();
@@ -9308,29 +9512,53 @@ namespace HeroLog.Prototype
                 isGoldMineSelected);
             goldMinePreviewCard.gameObject.SetActive(
                 isGoldMineSelected);
+            goldMineCheckpointRoot?.gameObject.SetActive(
+                isGoldMineSelected);
+            goldMineSafetyCard?.gameObject.SetActive(
+                isGoldMineSelected);
+            dungeonRuleText?.gameObject.SetActive(
+                !isGoldMineSelected);
+            dungeonSelectionResultCard?.gameObject.SetActive(
+                !isGoldMineSelected);
             dungeonTitleText.text = isGoldMineSelected
                 ? "골드 광산"
                 : HeroLogDungeonMissionVisualSync
                     .EquipmentDungeonTitle;
             dungeonSelectionText.text = isGoldMineSelected
-                ? "3개 채굴 구역을 돌파하고 골드를 확보하세요."
+                ? "SCHEMA v7"
                 : $"유적 단계 {tier}";
             if (isGoldMineSelected)
             {
+                GoldMineSelectionPresentation presentation =
+                    HeroLogMainOfflineGoldMineVisualSync
+                        .GetGoldMineSelection(
+                            goldMineBattleConfig,
+                            goldMineTier,
+                            goldMineState.remainingEntries);
                 goldMinePreviewText.text =
-                    $"GOLD MINE · TIER {goldMineTier}\n" +
+                    $"GOLD MINE · TIER {presentation.Tier}\n" +
                     "황금빛 채굴 원정\n" +
-                    $"총 {goldMineBattleConfig.GetRewardGold(goldMineTier):N0} 골드";
-                dungeonRuleText.text = isGoldMineUnlocked
-                    ? $"완료 구역 보상 25% · 30% · 45%  |  " +
-                        $"총 {goldMineBattleConfig.GetRewardGold(goldMineTier):N0} 골드"
-                    : "메인 스테이지 15를 클리어하면 골드 광산이 열립니다.";
+                    $"광산 단계 {presentation.Tier} · 권장 전투력 " +
+                    $"{presentation.RecommendedPower:N0}\n" +
+                    $"총 {presentation.TotalGold:N0} 골드";
+                for (int index = 0;
+                     index < goldMineCheckpointTexts.Length;
+                     index++)
+                {
+                    goldMineCheckpointTexts[index].text =
+                        presentation.Checkpoints[index];
+                }
+                goldMineSafetyText.text = isGoldMineUnlocked
+                    ? "완료한 구역까지 보상 저장\n" +
+                        "시간 종료·전멸·중단도 마지막 체크포인트 " +
+                        "골드를 정산합니다."
+                    : "메인 스테이지 15를 클리어하면 " +
+                        "골드 광산이 열립니다.";
                 dungeonTicketText.text =
-                    $"오늘 남은 횟수 {goldMineState.remainingEntries}/" +
-                    $"{goldMineBattleConfig.dailyEntryMaximum}";
+                    $"오늘 남은 횟수 {presentation.RemainingEntries} / " +
+                    $"{presentation.EntryMaximum}";
                 dungeonTierText.text =
-                    $"광산 단계 {goldMineTier} · 권장 " +
-                    $"{goldMineBattleConfig.GetRecommendedPartyPower(goldMineTier):N0}";
+                    $"광산 단계 {presentation.Tier}";
                 dungeonEnterButton
                     .GetComponentInChildren<TMP_Text>().text =
                     "광산 입장";
@@ -9706,6 +9934,16 @@ namespace HeroLog.Prototype
                 return;
             }
 
+            if (isGoldMineBattleActive && !expanded)
+            {
+                SetTopAnchoredRect(
+                    dungeonBattleResultCard,
+                    474f,
+                    44f,
+                    0f);
+                return;
+            }
+
             dungeonBattleResultCard.anchorMin = new Vector2(
                 0.04f,
                 expanded ? 0.15f : 0.265f);
@@ -9742,9 +9980,26 @@ namespace HeroLog.Prototype
             int waveIndex = isGoldMineBattleActive
                 ? goldMineBattle.WaveIndex
                 : dungeonBattle.WaveIndex;
+            EquipmentDungeonWaveConfig wave =
+                isGoldMineBattleActive
+                    ? goldMineBattle.CurrentWave
+                    : dungeonBattle.CurrentWave;
             int seconds = Mathf.CeilToInt(remainingTime);
+            GoldMineBattlePresentation goldMinePresentation =
+                isGoldMineBattleActive
+                    ? HeroLogMainOfflineGoldMineVisualSync
+                        .GetGoldMineBattle(
+                            waveNumber,
+                            goldMineState.pendingClearedWave,
+                            goldMineState.pendingCheckpointGold,
+                            remainingTime,
+                            wave,
+                            enemiesRemaining,
+                            currentHealth,
+                            maximumHealth)
+                    : default;
             dungeonBattleTimerText.text = isGoldMineBattleActive
-                ? $"남은 시간 {seconds}초"
+                ? goldMinePresentation.Timer
                 : F(
                     HeroLogTextKey.DungeonTimer,
                     seconds / 60,
@@ -9758,8 +10013,7 @@ namespace HeroLog.Prototype
                         .EquipmentDungeonTitle;
             dungeonBattleWaveText.text =
                 isGoldMineBattleActive
-                    ? $"채굴 구역 {waveNumber}/3 · 확보 " +
-                        $"{goldMineState.pendingCheckpointGold:N0}"
+                    ? goldMinePresentation.Header
                     : waveNumber == 3
                     ? T(HeroLogTextKey.DungeonBossWave) +
                         " · " +
@@ -9770,19 +10024,17 @@ namespace HeroLog.Prototype
                         HeroLogTextKey.DungeonWave,
                         waveNumber);
 
-            EquipmentDungeonWaveConfig wave =
-                isGoldMineBattleActive
-                    ? goldMineBattle.CurrentWave
-                    : dungeonBattle.CurrentWave;
             bool equipmentBoss =
                 !isGoldMineBattleActive && waveNumber == 3;
-            dungeonBattleEnemyText.text = equipmentBoss
-                ? $"마지막 수호자\n" +
-                    $"HP {currentHealth:N0} / {maximumHealth:N0}"
-                : $"{wave.monsterName} · 남은 적 " +
-                    $"{enemiesRemaining}/{wave.count}\n" +
-                    $"HP {currentHealth:N0}/" +
-                    $"{maximumHealth:N0}";
+            dungeonBattleEnemyText.text = isGoldMineBattleActive
+                ? goldMinePresentation.Actor
+                : equipmentBoss
+                    ? $"마지막 수호자\n" +
+                        $"HP {currentHealth:N0} / {maximumHealth:N0}"
+                    : $"{wave.monsterName} · 남은 적 " +
+                        $"{enemiesRemaining}/{wave.count}\n" +
+                        $"HP {currentHealth:N0}/" +
+                        $"{maximumHealth:N0}";
             dungeonBattleEnemyFill.fillAmount =
                 maximumHealth <= 0
                     ? 0f
@@ -9833,6 +10085,11 @@ namespace HeroLog.Prototype
                         .GetDungeonBattleReward(
                             GetSlotDisplayName(
                                 equipmentFlow.SelectedDungeonSlot));
+            }
+            else
+            {
+                dungeonBattleResultText.text =
+                    goldMinePresentation.Checkpoint;
             }
         }
 
@@ -9983,37 +10240,66 @@ namespace HeroLog.Prototype
 
         private void BuildOfflinePanel(RectTransform safeArea)
         {
-            offlinePanel = CreateImage(
-                "OfflineRewardPanel",
+            offlineOverlay = CreateImage(
+                "OfflineRewardOverlay",
                 safeArea,
-                new Color32(255, 252, 239, 255),
-                new Vector2(0.06f, 0.18f),
-                new Vector2(0.94f, 0.86f),
+                new Color32(24, 34, 48, 179),
+                Vector2.zero,
+                Vector2.one,
                 Vector2.zero,
                 Vector2.zero);
+            offlineOverlay.GetComponent<Image>().raycastTarget = true;
+            offlinePanel = CreateImage(
+                "OfflineRewardPanel",
+                offlineOverlay,
+                HeroLogUiTokens.Paper,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            offlinePanel.sizeDelta = new Vector2(
+                HeroLogMainOfflineGoldMineVisualSync.OfflineModalWidth,
+                576f);
             offlinePanel.GetComponent<Image>().raycastTarget = true;
+            StyleRoundedPanel(
+                offlinePanel,
+                HeroLogUiTokens.Paper,
+                HeroLogUiTokens.Ink,
+                addShadow: true);
 
             CreateText(
                 "OfflineEyebrow",
                 offlinePanel,
                 "WELCOME BACK",
-                HeroLogUiTheme.LabelSize,
+                HeroLogUiTheme.CaptionSize,
                 Coral,
-                TextAnchor.MiddleCenter,
-                new Vector2(0.08f, 0.89f),
-                new Vector2(0.92f, 0.97f),
+                TextAnchor.MiddleLeft,
+                new Vector2(0.06f, 0.91f),
+                new Vector2(0.70f, 0.97f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
+            Button closeButton = CreateButton(
+                "OfflineClose",
+                offlinePanel,
+                "×",
+                HeroLogUiTokens.Paper,
+                HeroLogUiTokens.Ink,
+                new Vector2(1f, 1f),
+                new Vector2(1f, 1f),
+                new Vector2(-56f, -56f),
+                new Vector2(-12f, -12f));
+            StyleSecondaryButton(closeButton);
+            closeButton.onClick.AddListener(HideOfflineReward);
             CreateText(
                 "OfflineTitle",
                 offlinePanel,
                 T(HeroLogTextKey.OfflineTitle),
                 HeroLogUiTheme.TitleSize,
                 Navy,
-                TextAnchor.MiddleCenter,
-                new Vector2(0.07f, 0.78f),
-                new Vector2(0.93f, 0.9f),
+                TextAnchor.MiddleLeft,
+                new Vector2(0.06f, 0.81f),
+                new Vector2(0.90f, 0.90f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -10023,9 +10309,9 @@ namespace HeroLog.Prototype
                 F(HeroLogTextKey.OfflineDescription, 0, 0),
                 HeroLogUiTheme.BodySize,
                 HeroLogUiTheme.Secondary,
-                TextAnchor.MiddleCenter,
-                new Vector2(0.08f, 0.69f),
-                new Vector2(0.92f, 0.79f),
+                TextAnchor.MiddleLeft,
+                new Vector2(0.06f, 0.73f),
+                new Vector2(0.94f, 0.81f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Normal);
@@ -10033,57 +10319,80 @@ namespace HeroLog.Prototype
             offlineGoldText = CreateOfflineRewardCard(
                 "OfflineGold",
                 offlinePanel,
+                "G",
+                HeroLogUiTokens.Action,
                 "골드 0",
-                new Vector2(0.08f, 0.55f),
-                new Vector2(0.48f, 0.68f));
+                new Vector2(0.06f, 0.56f),
+                new Vector2(0.49f, 0.71f));
             offlineExperienceText = CreateOfflineRewardCard(
                 "OfflineExperience",
                 offlinePanel,
+                "XP",
+                HeroLogUiTokens.Sky,
                 "경험치 0",
-                new Vector2(0.52f, 0.55f),
-                new Vector2(0.92f, 0.68f));
+                new Vector2(0.51f, 0.56f),
+                new Vector2(0.94f, 0.71f));
             offlineEquipmentText = CreateOfflineRewardCard(
                 "OfflineEquipment",
                 offlinePanel,
+                "EQ",
+                HeroLogUiTokens.Violet,
                 "장비 0개",
-                new Vector2(0.08f, 0.39f),
-                new Vector2(0.48f, 0.52f));
+                new Vector2(0.06f, 0.39f),
+                new Vector2(0.49f, 0.54f));
             offlineDismantleText = CreateOfflineRewardCard(
                 "OfflineDismantle",
                 offlinePanel,
+                "FX",
+                HeroLogUiTokens.Success,
                 "자동 분해 0개",
-                new Vector2(0.52f, 0.39f),
-                new Vector2(0.92f, 0.52f));
+                new Vector2(0.51f, 0.39f),
+                new Vector2(0.94f, 0.54f));
 
-            CreateText(
+            offlineSmartDropText = CreateText(
                 "OfflineSmartDrop",
                 offlinePanel,
-                "스마트 드롭 적용 · 최대 12시간",
+                "스마트 드롭 적용\n출전 직업 장비 0개 · 다른 보유 직업 장비 0개",
                 HeroLogUiTheme.CaptionSize,
                 HeroLogUiTheme.Secondary,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.08f, 0.29f),
-                new Vector2(0.92f, 0.38f),
+                new Vector2(0.06f, 0.26f),
+                new Vector2(0.94f, 0.37f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
-            Button claimButton = CreateButton(
+            offlineClaimButton = CreateButton(
                 "OfflineClaim",
                 offlinePanel,
                 T(HeroLogTextKey.ClaimOfflineRecord),
                 Gold,
                 Navy,
-                new Vector2(0.16f, 0.1f),
-                new Vector2(0.84f, 0.24f),
+                new Vector2(0.06f, 0.115f),
+                new Vector2(0.94f, 0.205f),
                 Vector2.zero,
                 Vector2.zero);
-            claimButton.onClick.AddListener(HideOfflineReward);
-            offlinePanel.gameObject.SetActive(false);
+            StylePrimaryButton(offlineClaimButton);
+            offlineClaimButton.onClick.AddListener(HideOfflineReward);
+            CreateText(
+                "OfflineCapNote",
+                offlinePanel,
+                "최대 12시간까지 자동 사냥 보상이 쌓입니다.",
+                HeroLogUiTheme.CaptionSize,
+                HeroLogUiTokens.Secondary,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.04f),
+                new Vector2(0.94f, 0.10f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            offlineOverlay.gameObject.SetActive(false);
         }
 
         private TMP_Text CreateOfflineRewardCard(
             string name,
             Transform parent,
+            string iconLabel,
+            Color iconColor,
             string value,
             Vector2 anchorMin,
             Vector2 anchorMax)
@@ -10096,16 +10405,44 @@ namespace HeroLog.Prototype
                 anchorMax,
                 Vector2.zero,
                 Vector2.zero);
+            StylePaperCard(card, important: false);
+            RectTransform iconTile = CreateImage(
+                "Icon",
+                card,
+                iconColor,
+                new Vector2(0f, 0.5f),
+                new Vector2(0f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            iconTile.sizeDelta = Vector2.one * 40f;
+            iconTile.anchoredPosition = new Vector2(26f, 0f);
+            StyleRoundedPanel(
+                iconTile,
+                iconColor,
+                HeroLogUiTokens.Ink,
+                addShadow: false);
+            CreateText(
+                "IconLabel",
+                iconTile,
+                iconLabel,
+                HeroLogUiTheme.LabelSize,
+                HeroLogUiTokens.Ink,
+                TextAnchor.MiddleCenter,
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
             return CreateText(
                 "Value",
                 card,
                 value,
                 HeroLogUiTheme.BodySize,
                 Navy,
-                TextAnchor.MiddleCenter,
-                Vector2.zero,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.36f, 0f),
                 Vector2.one,
-                new Vector2(6f, 4f),
+                new Vector2(3f, 4f),
                 new Vector2(-6f, -4f),
                 FontStyle.Bold);
         }
@@ -10113,35 +10450,24 @@ namespace HeroLog.Prototype
         private void ShowOfflineReward(
             OfflineEquipmentReward reward)
         {
-            int hours = (int)reward.AppliedElapsed.TotalHours;
-            int minutes = reward.AppliedElapsed.Minutes;
-            offlineDescriptionText.text = F(
-                HeroLogTextKey.OfflineDescription,
-                hours,
-                minutes);
-            offlineGoldText.text = F(
-                HeroLogTextKey.OfflineGold,
-                reward.Gold);
-            offlineExperienceText.text = F(
-                HeroLogTextKey.OfflineExperience,
-                reward.Experience);
-            offlineEquipmentText.text = reward.HasRepresentativeItem
-                ? $"{F(HeroLogTextKey.OfflineEquipment, reward.KeptEquipmentCount)}\n" +
-                    GetEquipmentDisplayName(reward.RepresentativeItem)
-                : F(
-                    HeroLogTextKey.OfflineEquipment,
-                    reward.KeptEquipmentCount);
-            offlineDismantleText.text = F(
-                HeroLogTextKey.OfflineAutoDismantle,
-                reward.AutoDismantledCount,
-                reward.GainedForgeDust);
-            offlinePanel.gameObject.SetActive(true);
-            offlinePanel.SetAsLastSibling();
+            OfflineRewardPresentation presentation =
+                HeroLogMainOfflineGoldMineVisualSync.GetOfflineReward(
+                    reward,
+                    party.GetDeployedClasses());
+            offlineDescriptionText.text =
+                $"꺼져 있는 동안 {presentation.Duration}의 기록이 쌓였습니다.";
+            offlineGoldText.text = presentation.Gold;
+            offlineExperienceText.text = presentation.Experience;
+            offlineEquipmentText.text = presentation.Equipment;
+            offlineDismantleText.text = presentation.Dismantle;
+            offlineSmartDropText.text = presentation.SmartDrop;
+            offlineOverlay.gameObject.SetActive(true);
+            offlineOverlay.SetAsLastSibling();
         }
 
         private void HideOfflineReward()
         {
-            offlinePanel.gameObject.SetActive(false);
+            offlineOverlay.gameObject.SetActive(false);
             SaveEquipmentFlowState();
         }
 
@@ -10266,6 +10592,7 @@ namespace HeroLog.Prototype
             isEquipmentView = false;
             isDungeonView = true;
             isGoldMineBattleActive = false;
+            ApplyDungeonBattleContentLayout(goldMine: false);
             dungeonPartySurvival =
                 new PartySurvivalSimulation(
                     PartySurvivalConfigData.Load(),
@@ -10394,20 +10721,29 @@ namespace HeroLog.Prototype
                     int.MaxValue);
             }
             goldMineBattle.Advance(0.8f, 0);
+            while (goldMineBattle.WaveIndex == 1 &&
+                goldMineBattle.IsRunning)
+            {
+                goldMineBattle.Advance(
+                    0.55f,
+                    int.MaxValue);
+            }
+            goldMineBattle.Advance(0.8f, 0);
             goldMineState.pendingRunId =
                 "capture:gold-mine";
             goldMineState.pendingTier = 3;
             goldMineState.pendingStartedAtUtc =
                 DateTimeOffset.UtcNow.UtcDateTime.ToString("O");
-            goldMineState.pendingClearedWave = 1;
+            goldMineState.pendingClearedWave = 2;
             goldMineState.pendingCheckpointGold =
-                goldMineBattleConfig.GetCheckpointGold(3, 1);
+                goldMineBattleConfig.GetCheckpointGold(3, 2);
             isGoldMineBattleActive = true;
+            ApplyDungeonBattleContentLayout(goldMine: true);
             dungeonBattleBackgroundImage.sprite =
                 goldMineArtCatalog.BattleBackground;
             dungeonBattleEyebrowText.text = "골드 광산 · DAILY DUNGEON";
             dungeonBattleResultText.text =
-                "채굴 구역 1/3 확보 · 확보한 골드 3,000";
+                "채굴 구역 2/3 완료 · 확보한 골드 6,600";
             HideDungeonClearVfx();
             dungeonSkillSection?.gameObject.SetActive(true);
             SetDungeonResultCardExpanded(false);
@@ -10420,10 +10756,11 @@ namespace HeroLog.Prototype
             dungeonPanel.gameObject.SetActive(false);
             dungeonBattlePanel.gameObject.SetActive(true);
             dungeonBattlePanel.SetAsLastSibling();
+            bottomNavigationRoot?.gameObject.SetActive(true);
             BringShellToFront();
             RefreshNavigation();
             RefreshDungeonBattleInterface();
-            return "gold-mine=battle,tier=3,wave=2,secured=3000";
+            return "gold-mine=battle,tier=3,wave=3,secured=6600";
         }
 
         public string ShowGoldMinePartialResultPreviewForCapture()
@@ -10482,7 +10819,7 @@ namespace HeroLog.Prototype
             bossBattle.Reset();
             ClearCombatResult();
             saveStatusPanel?.gameObject.SetActive(false);
-            offlinePanel?.gameObject.SetActive(false);
+            offlineOverlay?.gameObject.SetActive(false);
             petGachaResultOverlay?.gameObject.SetActive(false);
             missionOverlay?.gameObject.SetActive(false);
             skillInfoOverlay?.gameObject.SetActive(false);
@@ -10829,13 +11166,11 @@ namespace HeroLog.Prototype
                     .MissionClaimFeedback +
                 "\n골드 1,000";
             PlayMissionClaimVfx();
-            SetMissionStatus(
-                HeroLogDungeonMissionVisualSync
-                    .MissionClaimFeedback +
-                "\n골드 1,000");
+            missionStatusText.text = string.Empty;
+            missionClaimAllButton?.transform.SetAsLastSibling();
             AdvanceMissionClaimVfx(
                 3f / MissionArtCatalog.ClaimFramesPerSecond);
-            return "missions=claim-feedback,frame=3";
+            return "missions=claim-feedback,frame=3,instances=1";
         }
 
         private void NormalizeMissionOverlayForCapture()
@@ -10964,13 +11299,25 @@ namespace HeroLog.Prototype
                 useMaximum);
         }
 
-        public void ShowOfflinePreviewForCapture()
+        public string ShowOfflinePreviewForCapture()
         {
+            HideTransientPanelsForCapture();
+            SetRogueCaptureState(
+                isUnlocked: true,
+                level: 15);
+            gold = 53172;
+            diamonds = 320;
+            simulation.RestoreStage(41);
+            ShowAdventureView();
             OfflineEquipmentReward reward =
                 equipmentFlow.CalculateOfflineReward(
-                    "2-3",
+                    "5-1",
                     TimeSpan.FromHours(4.3d));
             ShowOfflineReward(reward);
+            return
+                $"offline=4h18m,gold={reward.Gold}," +
+                $"equipment={reward.KeptEquipmentCount}," +
+                $"dismantled={reward.AutoDismantledCount}";
         }
 
         public string ShowEquipmentForgeEnhancementPreviewForCapture()
@@ -10999,9 +11346,9 @@ namespace HeroLog.Prototype
             {
                 saveStatusPanel.gameObject.SetActive(false);
             }
-            if (offlinePanel != null)
+            if (offlineOverlay != null)
             {
-                offlinePanel.gameObject.SetActive(false);
+                offlineOverlay.gameObject.SetActive(false);
             }
             highestClearedStage = 10;
             RestorePetCaptureState(levelTwo: false);
@@ -11019,9 +11366,9 @@ namespace HeroLog.Prototype
             {
                 saveStatusPanel.gameObject.SetActive(false);
             }
-            if (offlinePanel != null)
+            if (offlineOverlay != null)
             {
-                offlinePanel.gameObject.SetActive(false);
+                offlineOverlay.gameObject.SetActive(false);
             }
             highestClearedStage = 4;
             selectedPetId = string.Empty;
@@ -11079,7 +11426,7 @@ namespace HeroLog.Prototype
             activePetViewSnapshot = CapturePetViewSnapshot(pet);
             ShowGrowthView();
             SelectGrowthTab(true);
-            offlinePanel?.gameObject.SetActive(false);
+            offlineOverlay?.gameObject.SetActive(false);
             combatResultOverlayRoot?.gameObject.SetActive(false);
             petGachaResultOverlay?.gameObject.SetActive(false);
             petStatusText.text = "레벨업 완료";
@@ -11149,9 +11496,9 @@ namespace HeroLog.Prototype
             {
                 saveStatusPanel.gameObject.SetActive(false);
             }
-            if (offlinePanel != null)
+            if (offlineOverlay != null)
             {
-                offlinePanel.gameObject.SetActive(false);
+                offlineOverlay.gameObject.SetActive(false);
             }
             ShowAdventureView();
             skillLoadouts.ResetRuntime();
@@ -11262,9 +11609,9 @@ namespace HeroLog.Prototype
             {
                 skillInfoOverlay.gameObject.SetActive(false);
             }
-            if (offlinePanel != null)
+            if (offlineOverlay != null)
             {
-                offlinePanel.gameObject.SetActive(false);
+                offlineOverlay.gameObject.SetActive(false);
             }
             ShowGrowthView();
             SelectGrowthTab(false);
@@ -11442,7 +11789,7 @@ namespace HeroLog.Prototype
 
         private void PrepareCombatPreviewForCapture()
         {
-            offlinePanel?.gameObject.SetActive(false);
+            offlineOverlay?.gameObject.SetActive(false);
             saveStatusPanel?.gameObject.SetActive(false);
             missionOverlay?.gameObject.SetActive(false);
             petGachaResultOverlay?.gameObject.SetActive(false);
@@ -11788,7 +12135,7 @@ namespace HeroLog.Prototype
                 growthPanel,
                 new Color(0f, 0f, 0f, 0f),
                 new Vector2(0.04f, 0.025f),
-                new Vector2(0.96f, 0.55f),
+                new Vector2(0.96f, 0.60f),
                 Vector2.zero,
                 Vector2.zero);
             growthSkillEquippedText = CreateText(
@@ -11919,7 +12266,7 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0f, 0.69f),
+                new Vector2(0f, 0.705f),
                 new Vector2(0.72f, 0.76f),
                 Vector2.zero,
                 Vector2.zero,
@@ -11931,7 +12278,7 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.MicroSize,
                 HeroLogUiTheme.Secondary,
                 TextAnchor.MiddleRight,
-                new Vector2(0.60f, 0.69f),
+                new Vector2(0.60f, 0.705f),
                 new Vector2(1f, 0.76f),
                 Vector2.zero,
                 Vector2.zero,
@@ -11940,11 +12287,11 @@ namespace HeroLog.Prototype
             for (int index = 0; index < growthSkillButtons.Length; index++)
             {
                 int skillIndex = index;
-                float top = 0.69f - index * 0.20f;
+                float top = 0.705f - index * 0.155f;
                 GrowthSkillCardView card = CreateGrowthSkillCard(
                     $"GrowthSkill{index + 1}",
                     growthSkillRoot,
-                    new Vector2(0f, top - 0.19f),
+                    new Vector2(0f, top - 0.14f),
                     new Vector2(1f, top),
                     index);
                 growthSkillCardViews[index] = card;
@@ -11958,9 +12305,12 @@ namespace HeroLog.Prototype
                 growthSkillRoot,
                 new Color32(239, 234, 214, 255),
                 new Vector2(0f, 0f),
-                new Vector2(1f, 0.205f),
+                new Vector2(1f, 0f),
                 Vector2.zero,
-                Vector2.zero);
+                new Vector2(
+                    0f,
+                    HeroLogMainOfflineGoldMineVisualSync
+                        .SkillComparePanelHeight));
             StyleRoundedPanel(
                 growthSkillComparePanel,
                 new Color32(239, 234, 214, 255),
@@ -11973,10 +12323,10 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.035f, 0.43f),
-                new Vector2(0.965f, 0.96f),
                 Vector2.zero,
-                Vector2.zero,
+                new Vector2(1f, 0f),
+                new Vector2(12f, 58f),
+                new Vector2(-12f, 86f),
                 FontStyle.Bold);
             growthSkillCompareText.enableAutoSizing = true;
             growthSkillCompareText.fontSizeMin = 7;
@@ -11988,10 +12338,10 @@ namespace HeroLog.Prototype
                 "전투 스킬로 장착",
                 Gold,
                 Navy,
-                new Vector2(0.035f, 0.05f),
-                new Vector2(0.965f, 0.43f),
                 Vector2.zero,
-                Vector2.zero);
+                new Vector2(1f, 0f),
+                new Vector2(12f, 8f),
+                new Vector2(-12f, 52f));
             StyleRoundedButton(growthSkillEquipButton, Gold);
             growthSkillEquipButton.onClick.AddListener(
                 TryEquipSelectedGrowthSkill);
