@@ -110,9 +110,13 @@ namespace HeroLog.Skills
             {
                 AdventurerSkillDefinition[] mageSkills =
                     MageAdventurerConfig.Load().skills;
+                AdventurerSkillDefinition[] rogueSkills =
+                    RogueAdventurerConfig.Load().skills;
                 AdventurerSkillDefinition[] combined =
                     new AdventurerSkillDefinition[
-                        config.skills.Length + mageSkills.Length];
+                        config.skills.Length +
+                        mageSkills.Length +
+                        rogueSkills.Length];
                 Array.Copy(
                     config.skills,
                     combined,
@@ -123,6 +127,12 @@ namespace HeroLog.Skills
                     combined,
                     config.skills.Length,
                     mageSkills.Length);
+                Array.Copy(
+                    rogueSkills,
+                    0,
+                    combined,
+                    config.skills.Length + mageSkills.Length,
+                    rogueSkills.Length);
                 config.skills = combined;
             }
             config?.Validate();
@@ -202,7 +212,7 @@ namespace HeroLog.Skills
         {
             if (string.IsNullOrWhiteSpace(version) ||
                 skills == null ||
-                skills.Length != 9)
+                skills.Length != 12)
             {
                 throw new InvalidOperationException(
                     "대표 전투 스킬 설정이 올바르지 않습니다.");
@@ -246,12 +256,14 @@ namespace HeroLog.Skills
             if (GetSkills(AdventurerClass.Warrior).Length != 3 ||
                 GetSkills(AdventurerClass.Archer).Length != 3 ||
                 GetSkills(AdventurerClass.Mage).Length != 3 ||
+                GetSkills(AdventurerClass.Rogue).Length != 3 ||
                 GetDefaultSkill(AdventurerClass.Warrior) == null ||
                 GetDefaultSkill(AdventurerClass.Archer) == null ||
-                GetDefaultSkill(AdventurerClass.Mage) == null)
+                GetDefaultSkill(AdventurerClass.Mage) == null ||
+                GetDefaultSkill(AdventurerClass.Rogue) == null)
             {
                 throw new InvalidOperationException(
-                    "전사·궁수·마법사 기본 스킬 구성이 올바르지 않습니다.");
+                    "전사·궁수·마법사·도적 기본 스킬 구성이 올바르지 않습니다.");
             }
         }
     }

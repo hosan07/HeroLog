@@ -456,9 +456,9 @@ namespace HeroLog.Combat
             return adventurerClass switch
             {
                 AdventurerClass.Warrior => 0,
-                AdventurerClass.Archer => 1,
-                AdventurerClass.Mage => 2,
-                AdventurerClass.Rogue => 3,
+                AdventurerClass.Rogue => 1,
+                AdventurerClass.Archer => 2,
+                AdventurerClass.Mage => 3,
                 _ => 4
             };
         }

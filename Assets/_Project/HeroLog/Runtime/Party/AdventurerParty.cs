@@ -195,6 +195,8 @@ namespace HeroLog.Party
         {
             MageAdventurerConfig mageConfig =
                 MageAdventurerConfig.Load();
+            RogueAdventurerConfig rogueConfig =
+                RogueAdventurerConfig.Load();
             equipment = new AdventurerEquipment();
             states = new Dictionary<AdventurerClass, AdventurerState>
             {
@@ -260,16 +262,25 @@ namespace HeroLog.Party
                     AdventurerClass.Rogue,
                     new AdventurerState(
                         AdventurerClass.Rogue,
-                        purchaseCost: 720,
-                        baseCombatPower: 3200,
-                        combatPowerPerLevel: 400,
-                        baseAttackDamage: 18,
-                        attackDamagePerLevel: 4,
-                        baseMaxHealth: 85,
-                        maxHealthPerLevel: 11,
-                        baseCriticalChance: 0.12f,
-                        criticalChancePerLevel: 0.006f,
-                        baseLevelUpCost: 120,
+                        purchaseCost: rogueConfig.unlock.goldCost,
+                        baseCombatPower:
+                            rogueConfig.growth.baseCombatPower,
+                        combatPowerPerLevel:
+                            rogueConfig.growth.combatPowerPerLevel,
+                        baseAttackDamage:
+                            rogueConfig.growth.baseAttackDamage,
+                        attackDamagePerLevel:
+                            rogueConfig.growth.attackDamagePerLevel,
+                        baseMaxHealth:
+                            rogueConfig.growth.baseMaxHealth,
+                        maxHealthPerLevel:
+                            rogueConfig.growth.maxHealthPerLevel,
+                        baseCriticalChance:
+                            rogueConfig.growth.baseCriticalChance,
+                        criticalChancePerLevel:
+                            rogueConfig.growth.criticalChancePerLevel,
+                        baseLevelUpCost:
+                            rogueConfig.growth.baseLevelUpGoldCost,
                         levelUpCostPerLevel: 60)
                 }
             };
@@ -694,6 +705,49 @@ namespace HeroLog.Party
                 availableGold);
         }
 
+        public AdventurerPurchaseResult TryRecruitRogue(
+            int highestClearedStage,
+            int availableGold)
+        {
+            if (availableGold < 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(availableGold));
+            }
+
+            AdventurerState rogue = states[AdventurerClass.Rogue];
+            if (rogue.IsUnlocked)
+            {
+                return new AdventurerPurchaseResult(
+                    AdventurerPurchaseStatus.AlreadyOwned,
+                    0,
+                    availableGold);
+            }
+
+            RogueAdventurerConfig config =
+                RogueAdventurerConfig.Load();
+            if (highestClearedStage <
+                config.unlock.requiredHighestStage)
+            {
+                return new AdventurerPurchaseResult(
+                    AdventurerPurchaseStatus.StageRequirementNotMet,
+                    0,
+                    availableGold);
+            }
+
+            if (!IsUnlocked(AdventurerClass.Mage))
+            {
+                return new AdventurerPurchaseResult(
+                    AdventurerPurchaseStatus.PreviousClassRequired,
+                    0,
+                    availableGold);
+            }
+
+            return TryPurchase(
+                AdventurerClass.Rogue,
+                availableGold);
+        }
+
         public AdventurerGrowthResult TryLevelUp(
             AdventurerClass adventurerClass,
             int availableGold)
@@ -926,9 +980,9 @@ namespace HeroLog.Party
             AdventurerClass[] priority =
             {
                 AdventurerClass.Warrior,
+                AdventurerClass.Rogue,
                 AdventurerClass.Archer,
-                AdventurerClass.Mage,
-                AdventurerClass.Rogue
+                AdventurerClass.Mage
             };
             int deployedIndex = 0;
             for (int index = 0; index < priority.Length; index++)

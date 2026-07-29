@@ -14,6 +14,7 @@ namespace HeroLog.UI
         ChapterForest,
         ChapterMeadow,
         ChapterCrystalCave,
+        ChapterWindDesert,
         Stage,
         AutoBattle,
         Wave,
@@ -161,6 +162,8 @@ namespace HeroLog.UI
                 [HeroLogTextKey.ChapterMeadow] = "1장 · 햇살 가득 들판",
                 [HeroLogTextKey.ChapterCrystalCave] =
                     "3장 · 수정 동굴",
+                [HeroLogTextKey.ChapterWindDesert] =
+                    "5장 · 바람 사막",
                 [HeroLogTextKey.Stage] = "스테이지 {0}",
                 [HeroLogTextKey.AutoBattle] = "자동 전투",
                 [HeroLogTextKey.Wave] = "웨이브 {0} / {1}",

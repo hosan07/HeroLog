@@ -580,9 +580,9 @@ namespace HeroLog.Skills
             float multiplier = 1f;
             AdventurerSkillDefinition guard =
                 GetActiveSkill(
-                    AdventurerClass.Warrior,
+                    target,
                     AdventurerSkillEffectType.SelfDamageReduction);
-            if (target == AdventurerClass.Warrior && guard != null)
+            if (guard != null)
             {
                 multiplier *= 1f - guard.damageReduction;
             }

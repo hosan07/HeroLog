@@ -213,7 +213,7 @@ namespace HeroLog.Tests
                 party.GetOwnedEquipment(
                     AdventurerClass.Warrior).Length,
                 Is.Zero);
-            Assert.That(party.GetEquipmentCatalog().Length, Is.EqualTo(27));
+            Assert.That(party.GetEquipmentCatalog().Length, Is.EqualTo(36));
         }
 
         [Test]

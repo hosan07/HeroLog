@@ -30,9 +30,13 @@ namespace HeroLog.Party
 
             EquipmentBalanceRecord[] mageRecords =
                 MageAdventurerConfig.Load().GetEquipmentRecords();
+            EquipmentBalanceRecord[] rogueRecords =
+                RogueAdventurerConfig.Load().GetEquipmentRecords();
             EquipmentBalanceRecord[] combined =
                 new EquipmentBalanceRecord[
-                    document.items.Length + mageRecords.Length];
+                    document.items.Length +
+                    mageRecords.Length +
+                    rogueRecords.Length];
             Array.Copy(
                 document.items,
                 combined,
@@ -43,6 +47,12 @@ namespace HeroLog.Party
                 combined,
                 document.items.Length,
                 mageRecords.Length);
+            Array.Copy(
+                rogueRecords,
+                0,
+                combined,
+                document.items.Length + mageRecords.Length,
+                rogueRecords.Length);
             return combined;
         }
     }

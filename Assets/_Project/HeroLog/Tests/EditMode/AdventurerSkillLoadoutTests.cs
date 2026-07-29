@@ -17,9 +17,9 @@ namespace HeroLog.Tests.EditMode
         }
 
         [Test]
-        public void Config_ContainsInitialAndMageSkills()
+        public void Config_ContainsAllFourAdventurerSkillSets()
         {
-            Assert.That(config.skills, Has.Length.EqualTo(9));
+            Assert.That(config.skills, Has.Length.EqualTo(12));
             Assert.That(
                 config.GetSkill("warrior_whirlwind").level,
                 Is.EqualTo(3));
@@ -31,6 +31,10 @@ namespace HeroLog.Tests.EditMode
                 config.GetSkill("warrior_taunt")
                     .effectDurationSeconds,
                 Is.EqualTo(6f));
+            Assert.That(
+                config.GetSkill("rogue_shadow_assault")
+                    .damageMultiplier,
+                Is.EqualTo(2.4f).Within(0.001f));
         }
 
         [Test]
