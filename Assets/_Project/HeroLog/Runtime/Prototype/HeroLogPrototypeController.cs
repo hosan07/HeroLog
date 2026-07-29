@@ -294,6 +294,10 @@ namespace HeroLog.Prototype
         private Button dungeonBattleReturnButton;
         private Button dungeonBattleRetryButton;
         private Button combatResultCtaButton;
+        private Button dungeonResultSecondaryButton;
+        private Button dungeonResultPrimaryButton;
+        private Button goldMineConfirmCancelButton;
+        private Button goldMineConfirmAcceptButton;
         private RectTransform battlefieldRoot;
         private RectTransform battleStatusHeaderRoot;
         private RectTransform combatResultOverlayRoot;
@@ -305,6 +309,15 @@ namespace HeroLog.Prototype
         private RectTransform goldMinePreviewCard;
         private RectTransform dungeonBattlePanel;
         private RectTransform dungeonBattleResultCard;
+        private RectTransform dungeonBattleHeaderCard;
+        private RectTransform dungeonBattleEnemyCard;
+        private RectTransform dungeonBattlePartyCard;
+        private RectTransform dungeonResultOverlay;
+        private RectTransform goldMineConfirmOverlay;
+        private Image dungeonResultRewardIcon;
+        private TMP_Text dungeonResultTitleText;
+        private TMP_Text dungeonResultDescriptionText;
+        private TMP_Text dungeonResultRewardText;
         private RectTransform offlinePanel;
         private RectTransform saveStatusPanel;
         private TMP_Text saveStatusTitleText;
@@ -398,6 +411,16 @@ namespace HeroLog.Prototype
         private float combatResultHoldRemaining;
         private readonly CombatResultTransitionTracker combatResultTransitions =
             new CombatResultTransitionTracker();
+        private readonly TransactionalConfirmationState
+            goldMineEntryConfirmation =
+                new TransactionalConfirmationState();
+        private readonly ResultVfxGate dungeonResultVfxGate =
+            new ResultVfxGate();
+        private readonly ResultVfxGate goldMineResultVfxGate =
+            new ResultVfxGate();
+        private PetViewSnapshot? activePetViewSnapshot;
+        private DungeonResultSnapshot? activeDungeonResultSnapshot;
+        private GoldMineResultSnapshot? activeGoldMineResultSnapshot;
         private bool recoveredInterruptedDungeonRun;
         private GoldMineSettlementResult startupGoldMineRecovery;
         private PetRecoveryStatus startupPetRecoveryStatus;
@@ -2843,6 +2866,7 @@ namespace HeroLog.Prototype
             BuildEquipmentForgeOverlay(safeArea);
             BuildDungeonPanel(safeArea);
             BuildDungeonBattlePanel(safeArea);
+            BuildStepBResultInterfaces(safeArea);
             BuildSkillInterfaces(safeArea);
             BuildBottomNavigation(safeArea);
             BuildCombatResultInterfaces(safeArea);
@@ -7148,7 +7172,7 @@ namespace HeroLog.Prototype
                 Vector2.zero);
             dungeonShade.GetComponent<Image>().raycastTarget = false;
 
-            RectTransform headerCard = CreateImage(
+            dungeonBattleHeaderCard = CreateImage(
                 "DungeonBattleHeaderCard",
                 dungeonBattlePanel,
                 new Color32(255, 253, 246, 235),
@@ -7156,6 +7180,7 @@ namespace HeroLog.Prototype
                 new Vector2(0.96f, 0.98f),
                 Vector2.zero,
                 Vector2.zero);
+            RectTransform headerCard = dungeonBattleHeaderCard;
             StyleRoundedPanel(
                 headerCard,
                 new Color32(255, 253, 246, 235),
@@ -7198,7 +7223,7 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 FontStyle.Bold);
 
-            RectTransform enemyCard = CreateImage(
+            dungeonBattleEnemyCard = CreateImage(
                 "DungeonEnemyCard",
                 dungeonBattlePanel,
                 new Color32(255, 255, 255, 42),
@@ -7206,6 +7231,7 @@ namespace HeroLog.Prototype
                 new Vector2(0.96f, 0.80f),
                 Vector2.zero,
                 Vector2.zero);
+            RectTransform enemyCard = dungeonBattleEnemyCard;
             StyleRoundedPanel(
                 enemyCard,
                 new Color32(255, 255, 255, 42),
@@ -7257,7 +7283,7 @@ namespace HeroLog.Prototype
             dungeonBattleEnemyFill.fillMethod =
                 Image.FillMethod.Horizontal;
 
-            RectTransform partyCard = CreateImage(
+            dungeonBattlePartyCard = CreateImage(
                 "DungeonPartyCard",
                 dungeonBattlePanel,
                 new Color32(255, 253, 246, 235),
@@ -7265,6 +7291,7 @@ namespace HeroLog.Prototype
                 new Vector2(0.96f, 0.43f),
                 Vector2.zero,
                 Vector2.zero);
+            RectTransform partyCard = dungeonBattlePartyCard;
             StyleRoundedPanel(
                 partyCard,
                 new Color32(255, 253, 246, 235),
@@ -7351,6 +7378,214 @@ namespace HeroLog.Prototype
             dungeonBattleReturnButton.gameObject.SetActive(false);
             dungeonBattleRetryButton.gameObject.SetActive(false);
             dungeonBattlePanel.gameObject.SetActive(false);
+        }
+
+        private void BuildStepBResultInterfaces(RectTransform safeArea)
+        {
+            dungeonResultOverlay = CreateImage(
+                "DungeonResultOverlay",
+                dungeonBattlePanel,
+                new Color32(24, 34, 48, 179),
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero);
+            dungeonResultOverlay.GetComponent<Image>().raycastTarget =
+                true;
+            RectTransform resultCard = CreateImage(
+                "DungeonResultCardP0",
+                dungeonResultOverlay,
+                HeroLogUiTheme.Surface,
+                new Vector2(0.03f, 0.18f),
+                new Vector2(0.97f, 0.74f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                resultCard,
+                HeroLogUiTheme.Surface,
+                Navy,
+                addShadow: true);
+            dungeonResultTitleText = CreateText(
+                "DungeonResultTitleP0",
+                resultCard,
+                "유적 정복!",
+                HeroLogUiTheme.TitleSize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.05f, 0.80f),
+                new Vector2(0.95f, 0.95f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            dungeonResultDescriptionText = CreateText(
+                "DungeonResultDescriptionP0",
+                resultCard,
+                "선택한 신발 장비 1개 확정",
+                HeroLogUiTheme.BodySize,
+                HeroLogUiTheme.Secondary,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.05f, 0.69f),
+                new Vector2(0.95f, 0.81f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            RectTransform rewardCard = CreateImage(
+                "DungeonResultRewardCardP0",
+                resultCard,
+                HeroLogUiTheme.SurfaceSubtle,
+                new Vector2(0.04f, 0.40f),
+                new Vector2(0.96f, 0.66f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                rewardCard,
+                HeroLogUiTheme.SurfaceSubtle,
+                new Color32(35, 49, 73, 90),
+                addShadow: false);
+            RectTransform rewardIcon = CreateImage(
+                "DungeonResultRewardIconP0",
+                rewardCard,
+                Color.white,
+                new Vector2(0.02f, 0.5f),
+                new Vector2(0.02f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            rewardIcon.sizeDelta = new Vector2(52f, 52f);
+            rewardIcon.anchoredPosition = new Vector2(32f, 0f);
+            dungeonResultRewardIcon =
+                rewardIcon.GetComponent<Image>();
+            dungeonResultRewardIcon.preserveAspect = true;
+            dungeonResultRewardText = CreateText(
+                "DungeonResultRewardTextP0",
+                rewardCard,
+                "레어 · 구름 워커\n신발 장비 획득",
+                HeroLogUiTheme.BodySize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.22f, 0.08f),
+                new Vector2(0.96f, 0.92f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            dungeonResultSecondaryButton = CreateButton(
+                "DungeonResultSecondaryP0",
+                resultCard,
+                "던전 선택으로",
+                HeroLogUiTheme.SurfaceSubtle,
+                Navy,
+                new Vector2(0.04f, 0.08f),
+                new Vector2(0.47f, 0.29f),
+                Vector2.zero,
+                Vector2.zero);
+            dungeonResultSecondaryButton.onClick.AddListener(
+                ReturnToDungeonSelection);
+            StyleRoundedButton(
+                dungeonResultSecondaryButton,
+                HeroLogUiTheme.SurfaceSubtle);
+            dungeonResultPrimaryButton = CreateButton(
+                "DungeonResultPrimaryP0",
+                resultCard,
+                "다시 도전",
+                Gold,
+                Navy,
+                new Vector2(0.51f, 0.08f),
+                new Vector2(0.96f, 0.29f),
+                Vector2.zero,
+                Vector2.zero);
+            dungeonResultPrimaryButton.onClick.AddListener(
+                RetryEquipmentDungeon);
+            StyleRoundedButton(dungeonResultPrimaryButton, Gold);
+            dungeonResultOverlay.gameObject.SetActive(false);
+
+            goldMineConfirmOverlay = CreateImage(
+                "GoldMineConfirmOverlay",
+                safeArea,
+                new Color32(24, 34, 48, 179),
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero);
+            goldMineConfirmOverlay.GetComponent<Image>().raycastTarget =
+                true;
+            RectTransform confirmCard = CreateImage(
+                "GoldMineConfirmCard",
+                goldMineConfirmOverlay,
+                HeroLogUiTheme.Surface,
+                new Vector2(0.05f, 0.31f),
+                new Vector2(0.95f, 0.68f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                confirmCard,
+                HeroLogUiTheme.Surface,
+                Navy,
+                addShadow: true);
+            RectTransform mineIcon = CreateImage(
+                "GoldMineConfirmIcon",
+                confirmCard,
+                Color.white,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            mineIcon.sizeDelta = new Vector2(68f, 68f);
+            mineIcon.anchoredPosition = new Vector2(0f, 55f);
+            Image mineIconImage = mineIcon.GetComponent<Image>();
+            mineIconImage.sprite = goldMineArtCatalog.EntryIcon;
+            mineIconImage.preserveAspect = true;
+            CreateText(
+                "GoldMineConfirmTitle",
+                confirmCard,
+                "골드 광산에 입장할까요?",
+                HeroLogUiTheme.SubtitleSize,
+                Navy,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.05f, 0.43f),
+                new Vector2(0.95f, 0.59f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            CreateText(
+                "GoldMineConfirmDescription",
+                confirmCard,
+                "오늘 입장 횟수 1회를 사용합니다.",
+                HeroLogUiTheme.BodySize,
+                HeroLogUiTheme.Secondary,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.05f, 0.31f),
+                new Vector2(0.95f, 0.44f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Normal);
+            goldMineConfirmCancelButton = CreateButton(
+                "GoldMineConfirmCancel",
+                confirmCard,
+                "취소",
+                HeroLogUiTheme.SurfaceSubtle,
+                Navy,
+                new Vector2(0.05f, 0.06f),
+                new Vector2(0.40f, 0.25f),
+                Vector2.zero,
+                Vector2.zero);
+            goldMineConfirmCancelButton.onClick.AddListener(
+                CancelGoldMineEntryConfirmation);
+            StyleRoundedButton(
+                goldMineConfirmCancelButton,
+                HeroLogUiTheme.SurfaceSubtle);
+            goldMineConfirmAcceptButton = CreateButton(
+                "GoldMineConfirmAccept",
+                confirmCard,
+                "광산 입장",
+                Gold,
+                Navy,
+                new Vector2(0.43f, 0.06f),
+                new Vector2(0.95f, 0.25f),
+                Vector2.zero,
+                Vector2.zero);
+            goldMineConfirmAcceptButton.onClick.AddListener(
+                ConfirmGoldMineEntry);
+            StyleRoundedButton(goldMineConfirmAcceptButton, Gold);
+            goldMineConfirmOverlay.gameObject.SetActive(false);
         }
 
         private void BuildSkillInterfaces(RectTransform safeArea)
@@ -7792,6 +8027,7 @@ namespace HeroLog.Prototype
             battleSkillSection?.gameObject.SetActive(false);
             growthPanel.gameObject.SetActive(false);
             equipmentPanel.gameObject.SetActive(false);
+            dungeonBattlePanel.gameObject.SetActive(false);
             dungeonPanel.gameObject.SetActive(true);
             RefreshDungeonInterface();
             RefreshInterface();
@@ -7829,7 +8065,7 @@ namespace HeroLog.Prototype
         {
             if (isGoldMineSelected)
             {
-                RunGoldMine();
+                ShowGoldMineEntryConfirmation();
                 return;
             }
 
@@ -7889,6 +8125,7 @@ namespace HeroLog.Prototype
                 T(HeroLogTextKey.DungeonTitle);
             skillLoadouts.ResetRuntime();
             HideDungeonClearVfx();
+            HideStepBResultOverlay();
             dungeonSkillSection?.gameObject.SetActive(true);
             SetDungeonResultCardExpanded(false);
             dungeonBattleResultText.text =
@@ -7903,11 +8140,51 @@ namespace HeroLog.Prototype
             RefreshDungeonBattleInterface();
         }
 
-        private void RunGoldMine()
+        private void ShowGoldMineEntryConfirmation()
         {
+            if (goldMineConfirmOverlay == null ||
+                goldMineEntryConfirmation.IsOpen)
+            {
+                return;
+            }
+
             string runId =
                 $"gold-mine:{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}:" +
                 Guid.NewGuid().ToString("N");
+            if (!goldMineEntryConfirmation.Open(runId))
+            {
+                return;
+            }
+
+            goldMineConfirmAcceptButton.interactable = true;
+            goldMineConfirmOverlay.gameObject.SetActive(true);
+            goldMineConfirmOverlay.SetAsLastSibling();
+        }
+
+        private void CancelGoldMineEntryConfirmation()
+        {
+            goldMineEntryConfirmation.Cancel();
+            goldMineConfirmOverlay?.gameObject.SetActive(false);
+        }
+
+        private void ConfirmGoldMineEntry()
+        {
+            if (goldMineConfirmAcceptButton != null)
+            {
+                goldMineConfirmAcceptButton.interactable = false;
+            }
+
+            bool started =
+                goldMineEntryConfirmation.TryConfirm(TryRunGoldMine);
+            goldMineConfirmOverlay?.gameObject.SetActive(false);
+            if (!started && goldMineConfirmAcceptButton != null)
+            {
+                goldMineConfirmAcceptButton.interactable = true;
+            }
+        }
+
+        private bool TryRunGoldMine(string runId)
+        {
             GoldMineEntryResult entry =
                 goldMineRunPolicy.TryBeginAtomic(
                     goldMineState,
@@ -7930,7 +8207,7 @@ namespace HeroLog.Prototype
                     _ => "골드 광산에 입장할 수 없습니다."
                 };
                 RefreshDungeonInterface();
-                return;
+                return false;
             }
 
             dungeonPartySurvival =
@@ -7946,6 +8223,7 @@ namespace HeroLog.Prototype
             pendingGoldMineResultCode = string.Empty;
             goldMineSettlementRetryRemaining = 0f;
             HideDungeonClearVfx();
+            HideStepBResultOverlay();
             dungeonSkillSection?.gameObject.SetActive(true);
             SetDungeonResultCardExpanded(false);
             dungeonBattleResultText.text =
@@ -7958,6 +8236,7 @@ namespace HeroLog.Prototype
             dungeonBattlePanel.SetAsLastSibling();
             RefreshNavigation();
             RefreshDungeonBattleInterface();
+            return true;
         }
 
         private void AdvanceGoldMineBattle(float deltaTime)
@@ -8097,7 +8376,6 @@ namespace HeroLog.Prototype
                 resultCode == GoldMineRunPolicy.ClearResult;
             if (cleared)
             {
-                PlayGoldMineRewardVfx(GoldMineRewardVfx.Clear);
                 HoldGoldMineMonsterDeathFrame();
                 dungeonBattleResultText.text =
                     "광맥 확보 완료\n" +
@@ -8131,6 +8409,29 @@ namespace HeroLog.Prototype
                     ? Gold
                     : HeroLogUiTheme.Disabled;
             goldText.text = F(HeroLogTextKey.Gold, gold);
+
+            activeGoldMineResultSnapshot =
+                new GoldMineResultSnapshot(
+                    resultCode,
+                    3,
+                    settlement.ClearedWave,
+                    settlement.AwardedGold,
+                    goldMineBattle.TimeRemainingSeconds,
+                    CaptureDungeonPartyHpSnapshot(),
+                    cleared,
+                    runId,
+                    saveCoordinator.CurrentData.revision);
+            ShowGoldMineResultOverlay(
+                activeGoldMineResultSnapshot.Value);
+            if (cleared &&
+                goldMineResultVfxGate.TryPlay(
+                    runId,
+                    transactionCommitted: true,
+                    duplicate: false,
+                    recovered: false))
+            {
+                PlayGoldMineRewardVfx(GoldMineRewardVfx.Clear);
+            }
         }
 
         private void RefreshDailyDungeonState()
@@ -8408,7 +8709,6 @@ namespace HeroLog.Prototype
                     1,
                     $"dungeon-clear:{transactionId}",
                     eventWillBeSavedAtomically: true);
-                PlayDungeonClearVfx();
                 if (rewardGranted)
                 {
                     string itemName =
@@ -8457,7 +8757,50 @@ namespace HeroLog.Prototype
                 dungeonBattleRetryButton.interactable
                     ? Gold
                     : HeroLogUiTheme.Disabled;
-            SaveEquipmentFlowState();
+            bool saveSucceeded = SaveEquipmentFlowState();
+            if (saveSucceeded &&
+                resultCode ==
+                    EquipmentDungeonRunPolicy.ClearResult &&
+                rewardGranted)
+            {
+                EquipmentItemSnapshot item = reward.Item;
+                activeDungeonResultSnapshot =
+                    new DungeonResultSnapshot(
+                        resultCode,
+                        3,
+                        dungeonBattle.TimeRemainingSeconds,
+                        GetSlotDisplayName(item.Slot),
+                        $"{transactionId}:{item.Id}",
+                        item.Id,
+                        GetEquipmentDisplayName(item),
+                        HeroLogLocalization.RarityName(item.Rarity),
+                        item.Id,
+                        CaptureDungeonPartyHpSnapshot(),
+                        bossDead: true,
+                        transactionId,
+                        saveCoordinator.CurrentData.revision);
+                ShowEquipmentDungeonResultOverlay(
+                    activeDungeonResultSnapshot.Value,
+                    GetEquipmentSprite(
+                        item.RequiredClass,
+                        (int)item.Slot));
+                if (dungeonResultVfxGate.TryPlay(
+                        transactionId,
+                        transactionCommitted: true,
+                        duplicate: false,
+                        recovered: false))
+                {
+                    PlayDungeonClearVfx();
+                }
+            }
+            else if (!saveSucceeded)
+            {
+                HideDungeonClearVfx();
+                HideStepBResultOverlay();
+                dungeonBattleResultText.text =
+                    "보상 저장에 실패했습니다. 저장 상태를 확인해 주세요.";
+            }
+
             RefreshEquipmentInterface();
         }
 
@@ -8695,6 +9038,7 @@ namespace HeroLog.Prototype
         private void ReturnToDungeonSelection()
         {
             HideDungeonClearVfx();
+            HideStepBResultOverlay();
             isGoldMineBattleActive = false;
             dungeonBattlePanel.gameObject.SetActive(false);
             dungeonPanel.gameObject.SetActive(true);
@@ -8705,11 +9049,135 @@ namespace HeroLog.Prototype
         private void RetryEquipmentDungeon()
         {
             HideDungeonClearVfx();
+            HideStepBResultOverlay();
             isGoldMineBattleActive = false;
             dungeonBattlePanel.gameObject.SetActive(false);
             dungeonPanel.gameObject.SetActive(true);
             RefreshNavigation();
             RunSelectedDungeon();
+        }
+
+        private string[] CaptureDungeonPartyHpSnapshot()
+        {
+            if (dungeonPartySurvival == null || party == null)
+            {
+                return Array.Empty<string>();
+            }
+
+            AdventurerClass[] deployed = party.GetDeployedClasses();
+            string[] snapshot = new string[deployed.Length];
+            for (int index = 0; index < deployed.Length; index++)
+            {
+                AdventurerBattleSnapshot member =
+                    dungeonPartySurvival.GetSnapshot(deployed[index]);
+                snapshot[index] =
+                    $"{GetClassDisplayName(deployed[index])} " +
+                    $"{member.CurrentHealth}/{member.MaxHealth}";
+            }
+
+            return snapshot;
+        }
+
+        private void ShowEquipmentDungeonResultOverlay(
+            DungeonResultSnapshot snapshot,
+            Sprite rewardSprite)
+        {
+            dungeonResultTitleText.text = "유적 정복!";
+            dungeonResultDescriptionText.text =
+                $"선택한 {snapshot.SelectedSlot} 장비 1개 확정";
+            dungeonResultRewardText.text =
+                $"{snapshot.Rarity} · {snapshot.ItemName}\n" +
+                $"{snapshot.SelectedSlot} 장비 획득";
+            dungeonResultRewardIcon.sprite = rewardSprite;
+            dungeonResultRewardIcon.enabled = rewardSprite != null;
+            dungeonResultSecondaryButton
+                .GetComponentInChildren<TMP_Text>().text =
+                "던전 선택으로";
+            dungeonResultPrimaryButton
+                .GetComponentInChildren<TMP_Text>().text =
+                "다시 도전";
+            dungeonResultPrimaryButton.interactable =
+                dungeonState.entryTickets > 0;
+            ShowStepBResultOverlay();
+        }
+
+        private void ShowGoldMineResultOverlay(
+            GoldMineResultSnapshot snapshot)
+        {
+            bool cleared =
+                snapshot.ResultCode == GoldMineRunPolicy.ClearResult;
+            dungeonResultTitleText.text = cleared
+                ? "광맥 확보 완료"
+                : snapshot.ResultCode ==
+                    GoldMineRunPolicy.PartyDefeatedResult
+                    ? "파티 전멸"
+                    : "제한 시간 종료";
+            dungeonResultDescriptionText.text = snapshot.SecuredGold > 0
+                ? cleared
+                    ? $"골드 {snapshot.SecuredGold:N0}을 획득했어요."
+                    : "완료한 구역 보상으로 골드 " +
+                        $"{snapshot.SecuredGold:N0}을 획득했어요."
+                : "완료한 채굴 구역이 없어 보상을 획득하지 못했어요.";
+            dungeonResultRewardText.text =
+                $"채굴 구역 {snapshot.CurrentWave}/3\n" +
+                $"확보한 골드 {snapshot.SecuredGold:N0}";
+            dungeonResultRewardIcon.sprite =
+                goldMineArtCatalog.RewardIcon;
+            dungeonResultRewardIcon.enabled =
+                dungeonResultRewardIcon.sprite != null;
+            dungeonResultSecondaryButton
+                .GetComponentInChildren<TMP_Text>().text =
+                "던전 선택으로";
+            dungeonResultPrimaryButton
+                .GetComponentInChildren<TMP_Text>().text =
+                "다시 도전";
+            dungeonResultPrimaryButton.interactable =
+                goldMineState.remainingEntries > 0;
+            ShowStepBResultOverlay();
+        }
+
+        private void ShowStepBResultOverlay()
+        {
+            dungeonBattleHeaderCard?.gameObject.SetActive(false);
+            dungeonBattleEnemyCard?.gameObject.SetActive(false);
+            dungeonBattlePartyCard?.gameObject.SetActive(false);
+            dungeonBattleResultCard?.gameObject.SetActive(false);
+            dungeonSkillSection?.gameObject.SetActive(false);
+            dungeonBattleReturnButton?.gameObject.SetActive(false);
+            dungeonBattleRetryButton?.gameObject.SetActive(false);
+            PositionDungeonVfxForResult(true);
+            dungeonResultOverlay?.gameObject.SetActive(true);
+            dungeonResultOverlay?.SetAsLastSibling();
+        }
+
+        private void HideStepBResultOverlay()
+        {
+            dungeonResultOverlay?.gameObject.SetActive(false);
+            PositionDungeonVfxForResult(false);
+            dungeonBattleHeaderCard?.gameObject.SetActive(true);
+            dungeonBattleEnemyCard?.gameObject.SetActive(true);
+            dungeonBattlePartyCard?.gameObject.SetActive(true);
+            dungeonBattleResultCard?.gameObject.SetActive(true);
+            activeDungeonResultSnapshot = null;
+            activeGoldMineResultSnapshot = null;
+        }
+
+        private void PositionDungeonVfxForResult(bool resultLayout)
+        {
+            if (dungeonClearVfxImage == null)
+            {
+                return;
+            }
+
+            RectTransform rect = dungeonClearVfxImage.rectTransform;
+            rect.anchorMin = resultLayout
+                ? new Vector2(0.32f, 0.72f)
+                : new Vector2(0.26f, 0.42f);
+            rect.anchorMax = resultLayout
+                ? new Vector2(0.68f, 0.94f)
+                : new Vector2(0.74f, 0.68f);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
         }
 
         private void BuildOfflinePanel(RectTransform safeArea)
@@ -8963,22 +9431,31 @@ namespace HeroLog.Prototype
         public string ShowEquipmentDungeonResultPreviewForCapture()
         {
             ShowEquipmentDungeonBattlePreviewForCapture();
-            dungeonBattleResultText.text =
-                T(HeroLogTextKey.DungeonClear) +
-                "\n레어 신발 · 구름 워커 획득";
-            dungeonBattleReturnButton.gameObject.SetActive(true);
-            dungeonBattleRetryButton.gameObject.SetActive(true);
-            dungeonBattleRetryButton.interactable = true;
-            dungeonBattleRetryButton.targetGraphic.color = Gold;
-            dungeonSkillSection?.gameObject.SetActive(false);
-            SetDungeonResultCardExpanded(true);
+            activeDungeonResultSnapshot =
+                new DungeonResultSnapshot(
+                    EquipmentDungeonRunPolicy.ClearResult,
+                    3,
+                    11.4f,
+                    "신발",
+                    "capture:dungeon:eq_boots_cloud",
+                    "eq_boots_cloud",
+                    "구름 워커",
+                    "레어",
+                    "eq_boots_cloud",
+                    CaptureDungeonPartyHpSnapshot(),
+                    true,
+                    "capture:dungeon",
+                    saveCoordinator.CurrentData.revision);
+            ShowEquipmentDungeonResultOverlay(
+                activeDungeonResultSnapshot.Value,
+                GetEquipmentSprite(
+                    AdventurerClass.Archer,
+                    (int)EquipmentSlot.Boots));
             dungeonClearVfxImage.sprite =
                 dungeonArtCatalog.ClearFrames[
                     EquipmentDungeonArtCatalog.ClearFrameCount - 1];
             dungeonClearVfxImage.gameObject.SetActive(true);
             dungeonClearVfxImage.transform.SetAsLastSibling();
-            dungeonBattleReturnButton.transform.SetAsLastSibling();
-            dungeonBattleRetryButton.transform.SetAsLastSibling();
             return "dungeon=result-clear,reward=rare-boots";
         }
 
@@ -9008,10 +9485,7 @@ namespace HeroLog.Prototype
         public string ShowGoldMineEntryPreviewForCapture()
         {
             ShowGoldMineSelectionPreviewForCapture();
-            dungeonResultText.text =
-                "오늘 입장 횟수 1회를 사용해 " +
-                "골드 광산에 입장할까요?\n" +
-                "3개 채굴 구역 · 제한 시간 60초";
+            ShowGoldMineEntryConfirmation();
             return "gold-mine=entry-confirm,tier=3";
         }
 
@@ -9069,13 +9543,19 @@ namespace HeroLog.Prototype
             goldMineState.pendingClearedWave = 2;
             goldMineState.pendingCheckpointGold =
                 goldMineBattleConfig.GetCheckpointGold(3, 2);
-            dungeonBattleResultText.text =
-                "제한 시간 종료\n완료한 구역 보상으로 " +
-                "골드 6,600을 획득했어요.";
-            dungeonBattleReturnButton.gameObject.SetActive(true);
-            dungeonBattleRetryButton.gameObject.SetActive(true);
-            dungeonSkillSection?.gameObject.SetActive(false);
-            SetDungeonResultCardExpanded(true);
+            activeGoldMineResultSnapshot =
+                new GoldMineResultSnapshot(
+                    GoldMineRunPolicy.TimeoutResult,
+                    3,
+                    2,
+                    6600,
+                    0f,
+                    CaptureDungeonPartyHpSnapshot(),
+                    false,
+                    "capture:gold-mine:partial",
+                    saveCoordinator.CurrentData.revision);
+            ShowGoldMineResultOverlay(
+                activeGoldMineResultSnapshot.Value);
             return "gold-mine=result-timeout,wave=2,reward=6600";
         }
 
@@ -9085,20 +9565,25 @@ namespace HeroLog.Prototype
             goldMineState.pendingClearedWave = 3;
             goldMineState.pendingCheckpointGold =
                 goldMineBattleConfig.GetCheckpointGold(3, 3);
-            dungeonBattleResultText.text =
-                "광맥 확보 완료\n골드 12,000을 획득했어요.";
-            dungeonBattleReturnButton.gameObject.SetActive(true);
-            dungeonBattleRetryButton.gameObject.SetActive(true);
-            dungeonSkillSection?.gameObject.SetActive(false);
-            SetDungeonResultCardExpanded(true);
+            activeGoldMineResultSnapshot =
+                new GoldMineResultSnapshot(
+                    GoldMineRunPolicy.ClearResult,
+                    3,
+                    3,
+                    12000,
+                    0f,
+                    CaptureDungeonPartyHpSnapshot(),
+                    true,
+                    "capture:gold-mine:clear",
+                    saveCoordinator.CurrentData.revision);
+            ShowGoldMineResultOverlay(
+                activeGoldMineResultSnapshot.Value);
             dungeonClearVfxImage.sprite =
                 goldMineArtCatalog.ClearFrames[
                     GoldMineArtCatalog.ClearFrameCount - 1];
             dungeonClearVfxImage.gameObject.SetActive(true);
             HoldGoldMineMonsterDeathFrame();
             dungeonClearVfxImage.transform.SetAsLastSibling();
-            dungeonBattleReturnButton.transform.SetAsLastSibling();
-            dungeonBattleRetryButton.transform.SetAsLastSibling();
             return "gold-mine=result-clear,wave=3,reward=12000";
         }
 
@@ -9109,6 +9594,9 @@ namespace HeroLog.Prototype
             petGachaResultOverlay?.gameObject.SetActive(false);
             skillInfoOverlay?.gameObject.SetActive(false);
             mageRecruitmentOverlay?.gameObject.SetActive(false);
+            combatResultOverlayRoot?.gameObject.SetActive(false);
+            goldMineConfirmOverlay?.gameObject.SetActive(false);
+            HideStepBResultOverlay();
         }
 
         public string ShowMageRecruitmentPreviewForCapture()
@@ -9604,10 +10092,16 @@ namespace HeroLog.Prototype
         {
             highestClearedStage = 10;
             RestorePetCaptureState(levelTwo: true);
+            petGachaResultOverlay?.gameObject.SetActive(false);
+            PetSnapshot pet =
+                petCollection.GetPet("pet_ember_fox");
+            activePetViewSnapshot = CapturePetViewSnapshot(pet);
             ShowGrowthView();
             SelectGrowthTab(true);
-            petStatusText.text =
-                "불꽃 여우가 레벨 2가 되었어요 · 대표 펫 장착 완료";
+            offlinePanel?.gameObject.SetActive(false);
+            combatResultOverlayRoot?.gameObject.SetActive(false);
+            petGachaResultOverlay?.gameObject.SetActive(false);
+            petStatusText.text = "레벨업 완료";
             return "petTab=growth, selected=pet_ember_fox, level=2";
         }
 
@@ -11353,6 +11847,33 @@ namespace HeroLog.Prototype
             if (hasSelection)
             {
                 PetSnapshot pet = selected.Value;
+                bool useCommittedSnapshot =
+                    activePetViewSnapshot.HasValue &&
+                    activePetViewSnapshot.Value.PetId == pet.PetId &&
+                    activePetViewSnapshot.Value.SaveRevision ==
+                        saveCoordinator.CurrentData.revision;
+                PetViewSnapshot committed =
+                    useCommittedSnapshot
+                        ? activePetViewSnapshot.Value
+                        : default;
+                int displayLevel = useCommittedSnapshot
+                    ? committed.Level
+                    : pet.Level;
+                int displayAttack = useCommittedSnapshot
+                    ? committed.Attack
+                    : pet.Attack;
+                int displayHp = useCommittedSnapshot
+                    ? committed.Hp
+                    : pet.MaxHealth;
+                float displayCrit = useCommittedSnapshot
+                    ? committed.CriticalChance
+                    : pet.CriticalChance;
+                int displayPower = useCommittedSnapshot
+                    ? committed.CombatPowerContribution
+                    : pet.CombatPower;
+                bool displayEquipped = useCommittedSnapshot
+                    ? committed.Equipped
+                    : pet.IsEquipped;
                 petRepresentativeImage.sprite =
                     petSpriteCatalog.GetSummon(pet.PetId);
                 petRepresentativeImage.color = Color.white;
@@ -11362,29 +11883,30 @@ namespace HeroLog.Prototype
                     PetUiVisualFactory.RarityColor(pet.Rarity);
                 petDetailText.text =
                     $"<color=#{ColorUtility.ToHtmlStringRGB(PetUiVisualFactory.RarityColor(pet.Rarity))}>" +
-                    $"{GetPetRarityName(pet.Rarity)} · 대표 펫</color>\n" +
-                    $"{pet.KoreanName}  Lv.{pet.Level} / " +
+                    $"{GetPetRarityName(pet.Rarity)} · " +
+                    $"{(displayEquipped ? "대표 펫" : "보유 펫")}</color>\n" +
+                    $"{pet.KoreanName} · Lv.{displayLevel} / " +
                     $"{petCollection.MaximumLevel}";
                 petStatsText.text =
-                    $"전투력 {pet.CombatPower:N0}\n" +
-                    $"공격 {pet.Attack:N0}   HP {pet.MaxHealth:N0}   " +
-                    $"치명타 {pet.CriticalChance * 100f:0.0}%";
+                    $"전투력 {displayPower:N0}\n" +
+                    $"공격 {displayAttack:N0}   HP {displayHp:N0}   " +
+                    $"치명타 {displayCrit * 100f:0.0}%";
                 petEffectText.text =
                     PetUiVisualFactory.RepresentativeEffect(pet);
                 petEquipButton.GetComponentInChildren<TMP_Text>().text =
-                    pet.IsEquipped
+                    displayEquipped
                         ? "대표 펫 해제"
                         : "대표 펫으로 장착";
                 petEquipButton.interactable = true;
                 petLevelUpButton.interactable =
-                    pet.Level < petCollection.MaximumLevel;
+                    displayLevel < petCollection.MaximumLevel;
                 petLevelUpButton.GetComponentInChildren<TMP_Text>().text =
-                    pet.Level >= petCollection.MaximumLevel
+                    displayLevel >= petCollection.MaximumLevel
                         ? "최대 레벨"
                         : $"레벨업\n골드 " +
-                            $"{PetCollectionService.GetLevelUpGoldCost(pet.Level):N0} " +
+                            $"{(useCommittedSnapshot ? committed.NextGoldCost : PetCollectionService.GetLevelUpGoldCost(displayLevel)):N0} " +
                             $"· 정수 " +
-                            $"{PetCollectionService.GetLevelUpEssenceCost(pet.Level):N0}";
+                            $"{(useCommittedSnapshot ? committed.NextEssenceCost : PetCollectionService.GetLevelUpEssenceCost(displayLevel)):N0}";
             }
             else
             {
@@ -11529,11 +12051,53 @@ namespace HeroLog.Prototype
                 1,
                 $"pet-level:{selectedPetId}:{pet.Level}:{Guid.NewGuid():N}",
                 eventWillBeSavedAtomically: true);
-            petStatusText.text =
-                $"{pet.KoreanName}이(가) 레벨 {pet.Level}이 되었어요";
             SynchronizePetPartyBonuses();
-            SaveEquipmentFlowState();
+            if (petGachaResultOverlay != null)
+            {
+                petGachaResultOverlay.gameObject.SetActive(false);
+            }
+
+            bool saveSucceeded = SaveEquipmentFlowState();
+            if (saveSucceeded)
+            {
+                activePetViewSnapshot =
+                    CapturePetViewSnapshot(pet);
+                petStatusText.text = "레벨업 완료";
+            }
+            else
+            {
+                activePetViewSnapshot = null;
+                petStatusText.text =
+                    "레벨업 저장에 실패했습니다. 저장 상태를 확인해 주세요.";
+            }
             RefreshInterface();
+        }
+
+        private PetViewSnapshot CapturePetViewSnapshot(
+            PetSnapshot pet)
+        {
+            int nextEssence = pet.Level >= petCollection.MaximumLevel
+                ? 0
+                : PetCollectionService.GetLevelUpEssenceCost(
+                    pet.Level);
+            int nextGold = pet.Level >= petCollection.MaximumLevel
+                ? 0
+                : PetCollectionService.GetLevelUpGoldCost(pet.Level);
+            return new PetViewSnapshot(
+                pet.PetId,
+                pet.KoreanName,
+                pet.Level,
+                pet.Attack,
+                pet.MaxHealth,
+                pet.CriticalChance,
+                pet.CombatPower,
+                party.TotalCombatPower,
+                nextEssence,
+                nextGold,
+                petCollection.CompanionEssence,
+                gold,
+                pet.IsEquipped,
+                saveCoordinator.CurrentData.revision);
         }
 
         private void TrySummonPet(PetSummonType summonType)
