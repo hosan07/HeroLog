@@ -1,0 +1,82 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfc1f32ad1c6b46c49587ba714f3f606, type: 3}
+  m_Name: MageArtCatalog_v009
+  m_EditorClassIdentifier: HeroLog.Runtime::HeroLog.UI.MageArtCatalog
+  joinCutout: {fileID: 21300000, guid: 21a8e1de00c074d699b1d9ed47d6925a, type: 3}
+  portrait: {fileID: 21300000, guid: ce4ff1be440784ae9aa30245124e699b, type: 3}
+  idleFrames:
+  - {fileID: -1958458903, guid: 333cf5fd22d624bf1a239764d26fc107, type: 3}
+  - {fileID: -1701045818, guid: 333cf5fd22d624bf1a239764d26fc107, type: 3}
+  - {fileID: -1083851866, guid: 333cf5fd22d624bf1a239764d26fc107, type: 3}
+  - {fileID: 345254119, guid: 333cf5fd22d624bf1a239764d26fc107, type: 3}
+  - {fileID: -1380845489, guid: 333cf5fd22d624bf1a239764d26fc107, type: 3}
+  - {fileID: -1352478616, guid: 333cf5fd22d624bf1a239764d26fc107, type: 3}
+  runFrames:
+  - {fileID: 1916983621, guid: afb657a328771429a93288dcfbc582a2, type: 3}
+  - {fileID: 644820865, guid: afb657a328771429a93288dcfbc582a2, type: 3}
+  - {fileID: -338998458, guid: afb657a328771429a93288dcfbc582a2, type: 3}
+  - {fileID: 463130016, guid: afb657a328771429a93288dcfbc582a2, type: 3}
+  - {fileID: 1709032873, guid: afb657a328771429a93288dcfbc582a2, type: 3}
+  - {fileID: -546838712, guid: afb657a328771429a93288dcfbc582a2, type: 3}
+  attackFrames:
+  - {fileID: -208293445, guid: 41d88027a5a764dfcac02be4ec580a8d, type: 3}
+  - {fileID: 594901591, guid: 41d88027a5a764dfcac02be4ec580a8d, type: 3}
+  - {fileID: 1008381494, guid: 41d88027a5a764dfcac02be4ec580a8d, type: 3}
+  - {fileID: 913171453, guid: 41d88027a5a764dfcac02be4ec580a8d, type: 3}
+  - {fileID: -398170403, guid: 41d88027a5a764dfcac02be4ec580a8d, type: 3}
+  - {fileID: -1001728151, guid: 41d88027a5a764dfcac02be4ec580a8d, type: 3}
+  hitFrames:
+  - {fileID: 1255882644, guid: c09f41e1b8c0d439cbd2935f15d7ef10, type: 3}
+  - {fileID: -254871654, guid: c09f41e1b8c0d439cbd2935f15d7ef10, type: 3}
+  - {fileID: -1344921090, guid: c09f41e1b8c0d439cbd2935f15d7ef10, type: 3}
+  - {fileID: 1391221762, guid: c09f41e1b8c0d439cbd2935f15d7ef10, type: 3}
+  - {fileID: 714549110, guid: c09f41e1b8c0d439cbd2935f15d7ef10, type: 3}
+  - {fileID: 1248542064, guid: c09f41e1b8c0d439cbd2935f15d7ef10, type: 3}
+  deathFrames:
+  - {fileID: -153741764, guid: 2b84ece5985614e359af63ec7ae87006, type: 3}
+  - {fileID: 970702546, guid: 2b84ece5985614e359af63ec7ae87006, type: 3}
+  - {fileID: -619520260, guid: 2b84ece5985614e359af63ec7ae87006, type: 3}
+  - {fileID: -1671907244, guid: 2b84ece5985614e359af63ec7ae87006, type: 3}
+  - {fileID: 1129715956, guid: 2b84ece5985614e359af63ec7ae87006, type: 3}
+  - {fileID: -600898849, guid: 2b84ece5985614e359af63ec7ae87006, type: 3}
+  - {fileID: -1173336187, guid: 2b84ece5985614e359af63ec7ae87006, type: 3}
+  - {fileID: 1012506868, guid: 2b84ece5985614e359af63ec7ae87006, type: 3}
+  magicBoltFrames:
+  - {fileID: -1026092345, guid: 2b48cf75e6acd4ab6816f7c9033825e4, type: 3}
+  - {fileID: -21793428, guid: 2b48cf75e6acd4ab6816f7c9033825e4, type: 3}
+  - {fileID: -1405721704, guid: 2b48cf75e6acd4ab6816f7c9033825e4, type: 3}
+  - {fileID: 507519708, guid: 2b48cf75e6acd4ab6816f7c9033825e4, type: 3}
+  starlightBurstFrames:
+  - {fileID: -1361119445, guid: 523544015f2784fb2a1dbc0465f5c0ac, type: 3}
+  - {fileID: 64332893, guid: 523544015f2784fb2a1dbc0465f5c0ac, type: 3}
+  - {fileID: -367179206, guid: 523544015f2784fb2a1dbc0465f5c0ac, type: 3}
+  - {fileID: -1238132638, guid: 523544015f2784fb2a1dbc0465f5c0ac, type: 3}
+  - {fileID: -1046732251, guid: 523544015f2784fb2a1dbc0465f5c0ac, type: 3}
+  - {fileID: -1121903935, guid: 523544015f2784fb2a1dbc0465f5c0ac, type: 3}
+  skillIcons:
+  - iconResourceId: skill_mage_starlight_burst
+    icon: {fileID: 21300000, guid: 4e5c623a28aab4795961f265621b7384, type: 3}
+  - iconResourceId: skill_mage_comet_focus
+    icon: {fileID: 21300000, guid: e837606bf24df4e3e8d39c9258048b31, type: 3}
+  - iconResourceId: skill_mage_frost_veil
+    icon: {fileID: 21300000, guid: 0f8c598bbb28d499d849534e3005559e, type: 3}
+  equipmentSlots:
+  - {fileID: 1033509287, guid: 8454b81df2bb84bf1a689a5834fed097, type: 3}
+  - {fileID: 282273295, guid: 8454b81df2bb84bf1a689a5834fed097, type: 3}
+  - {fileID: 801562657, guid: 8454b81df2bb84bf1a689a5834fed097, type: 3}
+  - {fileID: 1843108278, guid: 8454b81df2bb84bf1a689a5834fed097, type: 3}
+  - {fileID: -1983143745, guid: 8454b81df2bb84bf1a689a5834fed097, type: 3}
+  - {fileID: -2006476585, guid: 8454b81df2bb84bf1a689a5834fed097, type: 3}
+  - {fileID: -2100048509, guid: 8454b81df2bb84bf1a689a5834fed097, type: 3}
+  - {fileID: -1121252834, guid: 8454b81df2bb84bf1a689a5834fed097, type: 3}
+  - {fileID: -447226468, guid: 8454b81df2bb84bf1a689a5834fed097, type: 3}

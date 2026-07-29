@@ -13,6 +13,7 @@ namespace HeroLog.UI
         AppTitle,
         ChapterForest,
         ChapterMeadow,
+        ChapterCrystalCave,
         Stage,
         AutoBattle,
         Wave,
@@ -44,6 +45,13 @@ namespace HeroLog.UI
         BuyWarrior,
         WarriorJoined,
         NeedMoreGold,
+        MageJoinImmediate,
+        MageJoinPartySlot,
+        MageJoinActionWithCost,
+        MageJoinStageTransition,
+        MageJoinSuccessFull,
+        MageSkillLockedLevel15,
+        MageSkillLockedLevel30,
         GrowthEyebrow,
         GrowthTitle,
         OwnedLocked,
@@ -151,6 +159,8 @@ namespace HeroLog.UI
                 [HeroLogTextKey.AppTitle] = "히어로 로그",
                 [HeroLogTextKey.ChapterForest] = "2장 · 속삭이는 숲길",
                 [HeroLogTextKey.ChapterMeadow] = "1장 · 햇살 가득 들판",
+                [HeroLogTextKey.ChapterCrystalCave] =
+                    "3장 · 수정 동굴",
                 [HeroLogTextKey.Stage] = "스테이지 {0}",
                 [HeroLogTextKey.AutoBattle] = "자동 전투",
                 [HeroLogTextKey.Wave] = "웨이브 {0} / {1}",
@@ -195,6 +205,20 @@ namespace HeroLog.UI
                 [HeroLogTextKey.BuyWarrior] = "전사 영입 {0:N0}",
                 [HeroLogTextKey.WarriorJoined] = "전사가 파티에 합류했습니다!",
                 [HeroLogTextKey.NeedMoreGold] = "골드가 {0:N0} 더 필요해요.",
+                [HeroLogTextKey.MageJoinImmediate] = "합류 즉시",
+                [HeroLogTextKey.MageJoinPartySlot] =
+                    "파티 3번 후열 자동 배치",
+                [HeroLogTextKey.MageJoinActionWithCost] =
+                    "10,000 골드로 마법사 합류",
+                [HeroLogTextKey.MageJoinStageTransition] =
+                    "다음 모험은 3장 3-1부터 시작합니다.",
+                [HeroLogTextKey.MageJoinSuccessFull] =
+                    "별빛 마법사가 파티 3번에 합류했어요. " +
+                    "3-1 모험을 시작합니다.",
+                [HeroLogTextKey.MageSkillLockedLevel15] =
+                    "마법사 레벨 15 해금",
+                [HeroLogTextKey.MageSkillLockedLevel30] =
+                    "마법사 레벨 30 해금",
                 [HeroLogTextKey.GrowthEyebrow] = "모험가 성장",
                 [HeroLogTextKey.GrowthTitle] = "모험가 관리",
                 [HeroLogTextKey.OwnedLocked] = "보유 {0}명 · 잠김 {1}명",

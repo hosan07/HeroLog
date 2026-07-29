@@ -1,0 +1,383 @@
+fileFormatVersion: 2
+guid: 523544015f2784fb2a1dbc0465f5c0ac
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5681797353199045798
+    second: mage-starlight-burst-6f-v009_0
+  - first:
+      213: -6375194717990188541
+    second: mage-starlight-burst-6f-v009_1
+  - first:
+      213: 1487261302551774491
+    second: mage-starlight-burst-6f-v009_2
+  - first:
+      213: 8767339818462576581
+    second: mage-starlight-burst-6f-v009_3
+  - first:
+      213: 3053802541046607275
+    second: mage-starlight-burst-6f-v009_4
+  - first:
+      213: 2204957427172834982
+    second: mage-starlight-burst-6f-v009_5
+  - first:
+      213: -6224002950754099508
+    second: mage-starlight-burst-6f-v009_6
+  - first:
+      213: -5530661977800398808
+    second: mage-starlight-burst-6f-v009_7
+  - first:
+      213: -8888738667532409031
+    second: mage-starlight-burst-6f-v009_8
+  - first:
+      213: 6143045051642322839
+    second: mage-starlight-burst-6f-v009_9
+  - first:
+      213: 825007866318805555
+    second: mage-starlight-burst-6f-v009_10
+  - first:
+      213: -8050849073293330458
+    second: mage-starlight-burst-6f-v009_11
+  - first:
+      213: -3576612174850649158
+    second: mage-starlight-burst-6f-v009_12
+  - first:
+      213: -8667430785164563249
+    second: mage-starlight-burst-6f-v009_13
+  - first:
+      213: 7279266644047571730
+    second: mage-starlight-burst-6f-v009_14
+  - first:
+      213: -7270558438128206211
+    second: mage-starlight-burst-6f-v009_15
+  - first:
+      213: 2731037789377372318
+    second: mage-starlight-burst-6f-v009_16
+  - first:
+      213: -695004084372437343
+    second: mage-starlight-burst-6f-v009_17
+  - first:
+      213: 4434525230840005557
+    second: mage-starlight-burst-6f-v009_18
+  - first:
+      213: 8981156506824820757
+    second: mage-starlight-burst-6f-v009_19
+  - first:
+      213: 7722088086989514232
+    second: mage-starlight-burst-6f-v009_20
+  - first:
+      213: 7014597039647119516
+    second: mage-starlight-burst-6f-v009_21
+  - first:
+      213: -6088451015283308456
+    second: mage-starlight-burst-6f-v009_22
+  - first:
+      213: -7394242568302819990
+    second: mage-starlight-burst-6f-v009_23
+  - first:
+      213: -8344334232414100001
+    second: mage-starlight-burst-6f-v009_24
+  - first:
+      213: -5707923354510318518
+    second: mage-starlight-burst-6f-v009_25
+  - first:
+      213: 1730379021800127591
+    second: mage-starlight-burst-6f-v009_26
+  - first:
+      213: 911181706138579606
+    second: mage-starlight-burst-6f-v009_27
+  - first:
+      213: -6522295397451673049
+    second: mage-starlight-burst-6f-v009_28
+  - first:
+      213: 254364702273481958
+    second: mage-starlight-burst-6f-v009_29
+  - first:
+      213: 2120140827456747717
+    second: mage-starlight-burst-6f-v009_30
+  - first:
+      213: -4783283998553341623
+    second: mage-starlight-burst-6f-v009_31
+  - first:
+      213: -6107745483499100895
+    second: mage-starlight-burst-6f-v009_32
+  - first:
+      213: 8491750811062948371
+    second: mage-starlight-burst-6f-v009_33
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: MageStarlightBurst_00
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 198
+        height: 792
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: beeac34c296d84946ad33ea285f78fa2
+      internalID: -1361119445
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MageStarlightBurst_01
+      rect:
+        serializedVersion: 2
+        x: 198
+        y: 0
+        width: 198
+        height: 792
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fd9dac493f41f407a95a3e37fa39fc70
+      internalID: 64332893
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MageStarlightBurst_02
+      rect:
+        serializedVersion: 2
+        x: 396
+        y: 0
+        width: 198
+        height: 792
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f9cc8de9a5d404a368ff83cbd2a46f27
+      internalID: -367179206
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MageStarlightBurst_03
+      rect:
+        serializedVersion: 2
+        x: 594
+        y: 0
+        width: 198
+        height: 792
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 99fb448a8c5df45a8a2d0180fee57d3f
+      internalID: -1238132638
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MageStarlightBurst_04
+      rect:
+        serializedVersion: 2
+        x: 792
+        y: 0
+        width: 198
+        height: 792
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 053298ec369ce46598a18c5636c81f5e
+      internalID: -1046732251
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MageStarlightBurst_05
+      rect:
+        serializedVersion: 2
+        x: 990
+        y: 0
+        width: 198
+        height: 792
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6ac80d870466241c6b2db0031a507806
+      internalID: -1121903935
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID: b178dfd1fdbd644f6b3973331843d8a7
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      MageStarlightBurst_00: -1361119445
+      MageStarlightBurst_01: 64332893
+      MageStarlightBurst_02: -367179206
+      MageStarlightBurst_03: -1238132638
+      MageStarlightBurst_04: -1046732251
+      MageStarlightBurst_05: -1121903935
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:
