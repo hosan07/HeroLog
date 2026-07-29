@@ -304,6 +304,8 @@ namespace HeroLog.Prototype
         private Button goldMineConfirmCancelButton;
         private Button goldMineConfirmAcceptButton;
         private RectTransform battlefieldRoot;
+        private RectTransform topResourceBarRoot;
+        private RectTransform bottomNavigationRoot;
         private RectTransform battleStatusHeaderRoot;
         private RectTransform combatResultOverlayRoot;
         private RectTransform combatResultCard;
@@ -317,6 +319,8 @@ namespace HeroLog.Prototype
         private RectTransform dungeonBattleHeaderCard;
         private RectTransform dungeonBattleEnemyCard;
         private RectTransform dungeonBattlePartyCard;
+        private RectTransform battlePartyHpGrid;
+        private RectTransform dungeonPartyHpGrid;
         private RectTransform dungeonResultOverlay;
         private RectTransform goldMineConfirmOverlay;
         private Image dungeonResultRewardIcon;
@@ -457,6 +461,10 @@ namespace HeroLog.Prototype
             new SkillCardView[4];
         private readonly SkillCardView[] dungeonSkillCardViews =
             new SkillCardView[4];
+        private readonly PartyHpCardView[] battlePartyHpCardViews =
+            new PartyHpCardView[4];
+        private readonly PartyHpCardView[] dungeonPartyHpCardViews =
+            new PartyHpCardView[4];
         private readonly GrowthSkillCardView[] growthSkillCardViews =
             new GrowthSkillCardView[3];
         private RectTransform battleSkillSection;
@@ -2582,10 +2590,10 @@ namespace HeroLog.Prototype
 
         private void SetLiveCombatHudVisible(bool visible)
         {
-            SetParentActive(warriorHealthFill, visible);
-            SetParentActive(rogueHealthFill, visible);
-            SetParentActive(archerHealthFill, visible);
-            SetParentActive(mageHealthFill, visible);
+            if (battlePartyHpGrid != null)
+            {
+                battlePartyHpGrid.gameObject.SetActive(visible);
+            }
             SetParentActive(monsterHealthFill, visible);
 
             if (targetMarker != null)
@@ -2682,11 +2690,25 @@ namespace HeroLog.Prototype
             view.CooldownText.gameObject.SetActive(false);
             view.IncapacitatedText.transform.parent.gameObject.SetActive(
                 false);
+            view.ReadyPulse.Update(
+                slot.State,
+                Time.unscaledDeltaTime);
+            view.ReadyGlow.effectColor =
+                view.ReadyPulse.IsGlowing
+                    ? new Color32(98, 201, 151, 115)
+                    : new Color32(98, 201, 151, 0);
+            view.ReadyGlow.effectDistance =
+                view.ReadyPulse.IsGlowing
+                    ? new Vector2(0f, -2f)
+                    : Vector2.zero;
             view.Icon.color = Navy;
             view.NameText.color = Navy;
             view.StateText.color = HeroLogUiTheme.Secondary;
-            view.CardImage.color = SkillUiTokens.Card;
-            view.IconTile.color = SkillUiTokens.IconTile;
+            view.CardImage.color = HeroLogUiTokens.Paper;
+            view.IconTile.color = HeroLogUiTokens.Cream;
+            view.Border.effectDistance = new Vector2(
+                HeroLogUiTokens.StandardBorderWidth,
+                -HeroLogUiTokens.StandardBorderWidth);
             if (!slot.IsJoined || slot.Skill == null)
             {
                 view.Icon.sprite =
@@ -2699,6 +2721,8 @@ namespace HeroLog.Prototype
                     new Color32(217, 216, 211, 255);
                 view.Border.effectColor =
                     new Color32(176, 179, 176, 255);
+                view.ReadyGlow.effectColor =
+                    new Color32(98, 201, 151, 0);
                 return;
             }
 
@@ -2721,24 +2745,27 @@ namespace HeroLog.Prototype
                     SkillUiTokens.Locked,
                 _ => SkillUiTokens.Locked
             };
+            if (slot.State == SkillSlotVisualState.Ready)
+            {
+                view.Border.effectDistance = new Vector2(
+                    HeroLogUiTokens.StrongBorderWidth,
+                    -HeroLogUiTokens.StrongBorderWidth);
+            }
 
             if (slot.State == SkillSlotVisualState.Cooldown)
             {
-                view.CardImage.color =
-                    new Color32(66, 96, 91, 255);
-                view.IconTile.color =
-                    new Color32(73, 108, 101, 255);
-                view.Icon.color = new Color32(220, 225, 219, 255);
-                view.NameText.color = Color.white;
-                view.StateText.color =
-                    new Color32(225, 233, 228, 255);
                 view.CooldownMask.gameObject.SetActive(true);
-                view.CooldownMask.fillAmount = Mathf.Clamp01(
-                    slot.CooldownRemaining /
-                    Mathf.Max(0.01f, slot.Skill.cooldownSeconds));
+                view.CooldownMask.color =
+                    new Color32(24, 34, 48, 148);
+                view.CooldownMask.fillAmount =
+                    PartySkillDock.GetCooldownFill(
+                        slot.CooldownRemaining,
+                        slot.Skill.cooldownSeconds);
                 view.CooldownText.gameObject.SetActive(true);
                 view.CooldownText.text =
                     slot.CooldownRemaining.ToString("0.0");
+                view.ReadyGlow.effectColor =
+                    new Color32(98, 201, 151, 0);
             }
 
             if (slot.State ==
@@ -2752,79 +2779,88 @@ namespace HeroLog.Prototype
                 view.IncapacitatedText.transform.parent.gameObject
                     .SetActive(true);
                 view.IncapacitatedText.text = "전투불능";
+                view.CooldownText.gameObject.SetActive(false);
+                view.ReadyGlow.effectColor =
+                    new Color32(98, 201, 151, 0);
             }
         }
 
         private void RefreshPartyHealthInterface()
         {
-            AdventurerBattleSnapshot archer =
-                partySurvival.GetSnapshot(AdventurerClass.Archer);
-            archerHealthText.text = F(
-                HeroLogTextKey.AdventurerHealth,
-                GetClassDisplayName(AdventurerClass.Archer),
-                archer.CurrentHealth,
-                archer.MaxHealth);
-            archerHealthFill.fillAmount = archer.HealthRatio;
-            archerHealthFill.color = archer.IsAlive
-                ? Mint
-                : HeroLogUiTheme.Disabled;
+            RefreshPartyHpGrid(
+                battlePartyHpCardViews,
+                partySurvival);
+        }
 
-            bool warriorDeployed =
-                party.GetSnapshot(AdventurerClass.Warrior).IsDeployed;
-            warriorHealthText.transform.parent.gameObject.SetActive(
-                warriorDeployed);
-            if (warriorDeployed)
+        private void RefreshPartyHpGrid(
+            PartyHpCardView[] views,
+            PartySurvivalSimulation survival)
+        {
+            if (party == null || views == null)
             {
-                AdventurerBattleSnapshot warrior =
-                    partySurvival.GetSnapshot(
-                        AdventurerClass.Warrior);
-                warriorHealthText.text = F(
-                    HeroLogTextKey.AdventurerHealth,
-                    GetClassDisplayName(AdventurerClass.Warrior),
-                    warrior.CurrentHealth,
-                    warrior.MaxHealth);
-                warriorHealthFill.fillAmount = warrior.HealthRatio;
-                warriorHealthFill.color = warrior.IsAlive
-                    ? Coral
-                    : HeroLogUiTheme.Disabled;
+                return;
             }
 
-            bool mageDeployed =
-                party.GetSnapshot(AdventurerClass.Mage).IsDeployed;
-            mageHealthText.transform.parent.gameObject.SetActive(
-                mageDeployed);
-            if (mageDeployed)
+            for (int index = 0; index < views.Length; index++)
             {
-                AdventurerBattleSnapshot mage =
-                    partySurvival.GetSnapshot(AdventurerClass.Mage);
-                mageHealthText.text = F(
-                    HeroLogTextKey.AdventurerHealth,
-                    GetClassDisplayName(AdventurerClass.Mage),
-                    mage.CurrentHealth,
-                    mage.MaxHealth);
-                mageHealthFill.fillAmount = mage.HealthRatio;
-                mageHealthFill.color = mage.IsAlive
-                    ? Sky
-                    : HeroLogUiTheme.Disabled;
-            }
+                PartyHpCardView view = views[index];
+                if (view == null)
+                {
+                    continue;
+                }
 
-            bool rogueDeployed =
-                party.GetSnapshot(AdventurerClass.Rogue).IsDeployed;
-            rogueHealthText.transform.parent.gameObject.SetActive(
-                rogueDeployed);
-            if (rogueDeployed)
-            {
-                AdventurerBattleSnapshot rogue =
-                    partySurvival.GetSnapshot(AdventurerClass.Rogue);
-                rogueHealthText.text = F(
-                    HeroLogTextKey.AdventurerHealth,
-                    GetClassDisplayName(AdventurerClass.Rogue),
-                    rogue.CurrentHealth,
-                    rogue.MaxHealth);
-                rogueHealthFill.fillAmount = rogue.HealthRatio;
-                rogueHealthFill.color = rogue.IsAlive
-                    ? new Color32(58, 152, 120, 255)
-                    : HeroLogUiTheme.Disabled;
+                AdventurerSnapshot progress =
+                    party.GetSnapshot(view.AdventurerClass);
+                bool joined = progress.IsDeployed;
+                int currentHealth = 0;
+                int maximumHealth = Mathf.Max(
+                    0,
+                    progress.MaxHealth);
+                bool alive = false;
+                if (joined && survival != null)
+                {
+                    AdventurerBattleSnapshot battle =
+                        survival.GetSnapshot(
+                            view.AdventurerClass);
+                    currentHealth = battle.CurrentHealth;
+                    maximumHealth = battle.MaxHealth;
+                    alive = battle.IsAlive;
+                }
+
+                PartyHpVisualState state =
+                    PartyHpGrid.GetState(
+                        joined,
+                        alive,
+                        currentHealth,
+                        maximumHealth);
+                view.ValueText.text =
+                    PartyHpGrid.GetValueText(
+                        state,
+                        currentHealth,
+                        maximumHealth);
+                view.Fill.fillAmount =
+                    PartyHpGrid.GetRatio(
+                        currentHealth,
+                        maximumHealth);
+                view.Fill.color =
+                    PartyHpGrid.GetFillColor(state);
+                bool muted =
+                    state == PartyHpVisualState.Locked ||
+                    state == PartyHpVisualState.Incapacitated;
+                view.CardImage.color = muted
+                    ? new Color32(231, 229, 220, 255)
+                    : HeroLogUiTokens.Paper;
+                view.NameText.color = muted
+                    ? HeroLogUiTokens.Secondary
+                    : HeroLogUiTokens.Ink;
+                view.ValueText.color = state switch
+                {
+                    PartyHpVisualState.Critical =>
+                        HeroLogUiTokens.Danger,
+                    PartyHpVisualState.Warning =>
+                        new Color32(164, 113, 15, 255),
+                    _ => HeroLogUiTokens.Secondary
+                };
             }
         }
 
@@ -4587,6 +4623,7 @@ namespace HeroLog.Prototype
                 Vector2.one,
                 new Vector2(0f, -AppSafeAreaScaffold.TopBarHeight),
                 Vector2.zero);
+            topResourceBarRoot = header;
             CreateImage(
                 "BottomLine",
                 header,
@@ -4769,38 +4806,13 @@ namespace HeroLog.Prototype
 
             BuildBattleStatusHeader(field);
 
-            CreatePartyHealthBar(
-                "WarriorHealth",
+            battlePartyHpGrid = BuildPartyHpGrid(
+                "BattlePartyHpGrid",
                 field,
-                Coral,
-                new Vector2(0.03f, 0.69f),
-                new Vector2(0.255f, 0.755f),
-                out warriorHealthFill,
-                out warriorHealthText);
-            CreatePartyHealthBar(
-                "RogueHealth",
-                field,
-                new Color32(58, 152, 120, 255),
-                new Vector2(0.265f, 0.69f),
-                new Vector2(0.49f, 0.755f),
-                out rogueHealthFill,
-                out rogueHealthText);
-            CreatePartyHealthBar(
-                "ArcherHealth",
-                field,
-                Mint,
-                new Vector2(0.50f, 0.69f),
-                new Vector2(0.725f, 0.755f),
-                out archerHealthFill,
-                out archerHealthText);
-            CreatePartyHealthBar(
-                "MageHealth",
-                field,
-                Sky,
-                new Vector2(0.735f, 0.69f),
+                new Vector2(0.03f, 0.59f),
                 new Vector2(0.97f, 0.755f),
-                out mageHealthFill,
-                out mageHealthText);
+                battlePartyHpCardViews);
+            BindLegacyHealthFields();
 
             targetMarker = CreateText(
                 "TargetMarker",
@@ -5307,46 +5319,186 @@ namespace HeroLog.Prototype
             combatResultOverlayRoot.gameObject.SetActive(false);
         }
 
-        private void CreatePartyHealthBar(
+        private RectTransform BuildPartyHpGrid(
             string name,
             Transform parent,
-            Color fillColor,
             Vector2 anchorMin,
             Vector2 anchorMax,
-            out Image fillImage,
-            out TMP_Text valueText)
+            PartyHpCardView[] views)
         {
-            RectTransform healthBar = CreateImage(
+            RectTransform root = CreateImage(
                 name,
                 parent,
-                new Color32(35, 52, 76, 150),
+                new Color32(255, 255, 255, 0),
                 anchorMin,
                 anchorMax,
                 Vector2.zero,
                 Vector2.zero);
-            RectTransform fill = CreateImage(
-                "Fill",
-                healthBar,
-                fillColor,
+            for (int index = 0;
+                 index < PartyHpGrid.FixedOrder.Length;
+                 index++)
+            {
+                int column = index % 2;
+                int row = index / 2;
+                float left = column * 0.5f;
+                float right = left + 0.5f;
+                float bottom = row == 0 ? 0.5f : 0f;
+                float top = row == 0 ? 1f : 0.5f;
+                Vector2 offsetMin = new Vector2(
+                    column == 0
+                        ? 0f
+                        : PartyHpGrid.ColumnGap * 0.5f,
+                    row == 0
+                        ? PartyHpGrid.RowGap * 0.5f
+                        : 0f);
+                Vector2 offsetMax = new Vector2(
+                    column == 0
+                        ? -PartyHpGrid.ColumnGap * 0.5f
+                        : 0f,
+                    row == 0
+                        ? 0f
+                        : -PartyHpGrid.RowGap * 0.5f);
+                views[index] = CreatePartyHpCard(
+                    PartyHpGrid.FixedOrder[index],
+                    root,
+                    new Vector2(left, bottom),
+                    new Vector2(right, top),
+                    offsetMin,
+                    offsetMax);
+            }
+
+            return root;
+        }
+
+        private PartyHpCardView CreatePartyHpCard(
+            AdventurerClass adventurerClass,
+            Transform parent,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Vector2 offsetMin,
+            Vector2 offsetMax)
+        {
+            RectTransform card = CreateImage(
+                $"{adventurerClass}HpCard",
+                parent,
+                HeroLogUiTokens.Paper,
+                anchorMin,
+                anchorMax,
+                offsetMin,
+                offsetMax);
+            StyleRoundedPanel(
+                card,
+                HeroLogUiTokens.Paper,
+                HeroLogUiTokens.Line,
+                addShadow: false);
+            TMP_Text nameText = CreateText(
+                "Name",
+                card,
+                GetPartyHpDisplayName(adventurerClass),
+                HeroLogUiTheme.CaptionSize,
+                HeroLogUiTokens.Ink,
+                TextAnchor.MiddleLeft,
+                new Vector2(0f, 0.43f),
+                new Vector2(0.57f, 1f),
+                new Vector2(8f, 0f),
                 Vector2.zero,
-                Vector2.one,
-                new Vector2(3f, 3f),
-                new Vector2(-3f, -3f));
-            fillImage = fill.GetComponent<Image>();
-            fillImage.type = Image.Type.Filled;
-            fillImage.fillMethod = Image.FillMethod.Horizontal;
-            valueText = CreateText(
-                "Value",
-                healthBar,
-                "HP",
-                HeroLogUiTheme.MicroSize,
-                Color.white,
-                TextAnchor.MiddleCenter,
-                Vector2.zero,
-                Vector2.one,
-                new Vector2(4f, 2f),
-                new Vector2(-4f, -2f),
                 FontStyle.Bold);
+            HeroLogTypography.Apply(
+                nameText,
+                HeroLogTypography.Caption);
+            TMP_Text valueText = CreateText(
+                "Value",
+                card,
+                "HP",
+                HeroLogUiTheme.LabelSize,
+                HeroLogUiTokens.Secondary,
+                TextAnchor.MiddleRight,
+                new Vector2(0.43f, 0.43f),
+                Vector2.one,
+                Vector2.zero,
+                new Vector2(-8f, 0f),
+                FontStyle.Bold);
+            valueText.enableAutoSizing = true;
+            valueText.fontSizeMin = 7f;
+            valueText.fontSizeMax = HeroLogUiTheme.LabelSize;
+            valueText.textWrappingMode = TextWrappingModes.NoWrap;
+            HeroLogTypography.Apply(
+                valueText,
+                HeroLogTypography.Label,
+                korean: false);
+            RectTransform track = CreateImage(
+                "Track",
+                card,
+                HeroLogUiTokens.Cream,
+                new Vector2(0f, 0f),
+                new Vector2(1f, 0f),
+                new Vector2(8f, 5f),
+                new Vector2(-8f, 5f + PartyHpGrid.ProgressHeight));
+            StyleRoundedPanel(
+                track,
+                HeroLogUiTokens.Cream,
+                new Color32(0, 0, 0, 0),
+                addShadow: false);
+            RectTransform fillRoot = CreateImage(
+                "Fill",
+                track,
+                HeroLogUiTokens.Success,
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero);
+            Image fill = fillRoot.GetComponent<Image>();
+            fill.sprite = SkillUiVisualFactory.RoundedRectangle;
+            fill.type = Image.Type.Filled;
+            fill.fillMethod = Image.FillMethod.Horizontal;
+            fill.fillAmount = 1f;
+            return new PartyHpCardView(
+                adventurerClass,
+                card,
+                card.GetComponent<Image>(),
+                nameText,
+                valueText,
+                fill);
+        }
+
+        private void BindLegacyHealthFields()
+        {
+            for (int index = 0;
+                 index < battlePartyHpCardViews.Length;
+                 index++)
+            {
+                PartyHpCardView view =
+                    battlePartyHpCardViews[index];
+                switch (view.AdventurerClass)
+                {
+                    case AdventurerClass.Warrior:
+                        warriorHealthFill = view.Fill;
+                        warriorHealthText = view.ValueText;
+                        break;
+                    case AdventurerClass.Rogue:
+                        rogueHealthFill = view.Fill;
+                        rogueHealthText = view.ValueText;
+                        break;
+                    case AdventurerClass.Archer:
+                        archerHealthFill = view.Fill;
+                        archerHealthText = view.ValueText;
+                        break;
+                    case AdventurerClass.Mage:
+                        mageHealthFill = view.Fill;
+                        mageHealthText = view.ValueText;
+                        break;
+                }
+            }
+        }
+
+        private string GetPartyHpDisplayName(
+            AdventurerClass adventurerClass)
+        {
+            string row = adventurerClass == AdventurerClass.Warrior ||
+                adventurerClass == AdventurerClass.Rogue
+                    ? "전열"
+                    : "후열";
+            return $"{row} {GetClassDisplayName(adventurerClass)}";
         }
 
         private void TryPurchaseWarrior()
@@ -7292,7 +7444,7 @@ namespace HeroLog.Prototype
                 "DungeonEnemyCard",
                 dungeonBattlePanel,
                 new Color32(255, 255, 255, 42),
-                new Vector2(0.04f, 0.43f),
+                new Vector2(0.04f, 0.48f),
                 new Vector2(0.96f, 0.80f),
                 Vector2.zero,
                 Vector2.zero);
@@ -7351,17 +7503,12 @@ namespace HeroLog.Prototype
             dungeonBattlePartyCard = CreateImage(
                 "DungeonPartyCard",
                 dungeonBattlePanel,
-                new Color32(255, 253, 246, 235),
+                new Color32(255, 253, 246, 0),
                 new Vector2(0.04f, 0.31f),
-                new Vector2(0.96f, 0.43f),
+                new Vector2(0.96f, 0.47f),
                 Vector2.zero,
                 Vector2.zero);
             RectTransform partyCard = dungeonBattlePartyCard;
-            StyleRoundedPanel(
-                partyCard,
-                new Color32(255, 253, 246, 235),
-                new Color32(175, 186, 194, 150),
-                addShadow: false);
             dungeonBattlePartyText = CreateText(
                 "DungeonParty",
                 partyCard,
@@ -7374,6 +7521,13 @@ namespace HeroLog.Prototype
                 new Vector2(10f, 6f),
                 new Vector2(-10f, -6f),
                 FontStyle.Bold);
+            dungeonBattlePartyText.gameObject.SetActive(false);
+            dungeonPartyHpGrid = BuildPartyHpGrid(
+                "DungeonPartyHpGrid",
+                partyCard,
+                Vector2.zero,
+                Vector2.one,
+                dungeonPartyHpCardViews);
 
             dungeonBattleResultCard = CreateImage(
                 "DungeonBattleResultCard",
@@ -7658,7 +7812,7 @@ namespace HeroLog.Prototype
             battleSkillSection = CreateImage(
                 "BattleSkillSection",
                 safeArea,
-                SkillUiTokens.Card,
+                new Color32(255, 253, 247, 240),
                 Vector2.zero,
                 new Vector2(1f, 0f),
                 new Vector2(
@@ -7670,11 +7824,14 @@ namespace HeroLog.Prototype
                     AppSafeAreaScaffold.CombatDockHeight +
                     AppSafeAreaScaffold.BottomNavigationHeight +
                     AppSafeAreaScaffold.SectionGap));
-            StyleRoundedPanel(
+            CreateImage(
+                "TopLine",
                 battleSkillSection,
-                SkillUiTokens.Card,
-                new Color32(38, 54, 67, 35),
-                addShadow: true);
+                HeroLogUiTokens.Line,
+                new Vector2(0f, 1f),
+                Vector2.one,
+                new Vector2(0f, -1f),
+                Vector2.zero);
             CreateText(
                 "BattleSkillHeader",
                 battleSkillSection,
@@ -7722,16 +7879,19 @@ namespace HeroLog.Prototype
             dungeonSkillSection = CreateImage(
                 "DungeonSkillSection",
                 dungeonBattlePanel,
-                SkillUiTokens.Card,
-                new Vector2(0.07f, 0.10f),
-                new Vector2(0.93f, 0.255f),
+                new Color32(255, 253, 247, 240),
+                new Vector2(0.02f, 0.04f),
+                new Vector2(0.98f, 0.255f),
                 Vector2.zero,
                 Vector2.zero);
-            StyleRoundedPanel(
+            CreateImage(
+                "TopLine",
                 dungeonSkillSection,
-                SkillUiTokens.Card,
-                new Color32(38, 54, 67, 35),
-                addShadow: false);
+                HeroLogUiTokens.Line,
+                new Vector2(0f, 1f),
+                Vector2.one,
+                new Vector2(0f, -1f),
+                Vector2.zero);
             CreateText(
                 "DungeonSkillHeader",
                 dungeonSkillSection,
@@ -7744,15 +7904,27 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
+            CreateText(
+                "DungeonSkillAuto",
+                dungeonSkillSection,
+                "자동 발동",
+                HeroLogUiTheme.MicroSize,
+                SkillUiTokens.Ready,
+                TextAnchor.MiddleRight,
+                new Vector2(0.7f, 0.77f),
+                new Vector2(0.97f, 0.98f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
             for (int index = 0; index < dungeonSkillButtons.Length; index++)
             {
                 int slotIndex = index;
-                float left = 0.012f + index * 0.248f;
+                float left = 0.012f + index * 0.253f;
                 SkillCardView card = CreateSkillCardView(
                     $"DungeonSkill{index + 1}",
                     dungeonSkillSection,
                     new Vector2(left, 0.04f),
-                    new Vector2(left + 0.232f, 0.75f),
+                    new Vector2(left + 0.238f, 0.75f),
                     compact: true);
                 dungeonSkillCardViews[index] = card;
                 dungeonSkillButtons[index] = card.Button;
@@ -8201,6 +8373,7 @@ namespace HeroLog.Prototype
             dungeonBattlePanel.gameObject.SetActive(true);
             battleSkillSection?.gameObject.SetActive(false);
             dungeonBattlePanel.SetAsLastSibling();
+            BringShellToFront();
             RefreshNavigation();
             RefreshDungeonBattleInterface();
         }
@@ -8299,6 +8472,7 @@ namespace HeroLog.Prototype
             dungeonBattlePanel.gameObject.SetActive(true);
             battleSkillSection?.gameObject.SetActive(false);
             dungeonBattlePanel.SetAsLastSibling();
+            BringShellToFront();
             RefreshNavigation();
             RefreshDungeonBattleInterface();
             return true;
@@ -9069,29 +9243,9 @@ namespace HeroLog.Prototype
             dungeonBattleMonsterImage.enabled =
                 dungeonBattleMonsterImage.sprite != null;
 
-            string partyHealth = string.Empty;
-            AdventurerClass[] deployed =
-                party.GetDeployedClasses();
-            for (int index = 0; index < deployed.Length; index++)
-            {
-                AdventurerBattleSnapshot member =
-                    dungeonPartySurvival.GetSnapshot(
-                        deployed[index]);
-                if (index > 0)
-                {
-                    partyHealth += "\n";
-                }
-
-                partyHealth +=
-                    $"{GetClassDisplayName(member.Class)} HP " +
-                    $"{member.CurrentHealth:N0}/{member.MaxHealth:N0}";
-                if (!member.IsAlive)
-                {
-                    partyHealth += " · 전투불능";
-                }
-            }
-
-            dungeonBattlePartyText.text = partyHealth;
+            RefreshPartyHpGrid(
+                dungeonPartyHpCardViews,
+                dungeonPartySurvival);
             RefreshSkillBar(
                 dungeonSkillButtons,
                 dungeonSkillTexts,
@@ -9518,12 +9672,16 @@ namespace HeroLog.Prototype
         public string ShowEquipmentDungeonBattlePreviewForCapture()
         {
             HideTransientPanelsForCapture();
+            SetRogueCaptureState(
+                isUnlocked: true,
+                level: 15);
             highestClearedStage = Mathf.Max(
                 highestClearedStage,
                 10);
             isGrowthView = false;
             isEquipmentView = false;
             isDungeonView = true;
+            isGoldMineBattleActive = false;
             dungeonPartySurvival =
                 new PartySurvivalSimulation(
                     PartySurvivalConfigData.Load(),
@@ -9543,6 +9701,10 @@ namespace HeroLog.Prototype
                 dungeonBattle.Advance(0.55f, int.MaxValue);
             }
             dungeonBattle.Advance(0.8f, 0);
+            dungeonBattleBackgroundImage.sprite =
+                dungeonArtCatalog.BattleBackground;
+            dungeonBattleEyebrowText.text =
+                T(HeroLogTextKey.DungeonTitle);
             dungeonBattleResultText.text =
                 F(
                     HeroLogTextKey.DungeonReward,
@@ -9560,6 +9722,7 @@ namespace HeroLog.Prototype
             dungeonPanel.gameObject.SetActive(false);
             dungeonBattlePanel.gameObject.SetActive(true);
             dungeonBattlePanel.SetAsLastSibling();
+            BringShellToFront();
             RefreshNavigation();
             RefreshDungeonBattleInterface();
             return
@@ -9672,6 +9835,7 @@ namespace HeroLog.Prototype
             dungeonPanel.gameObject.SetActive(false);
             dungeonBattlePanel.gameObject.SetActive(true);
             dungeonBattlePanel.SetAsLastSibling();
+            BringShellToFront();
             RefreshNavigation();
             RefreshDungeonBattleInterface();
             return "gold-mine=battle,tier=3,wave=2,secured=3000";
@@ -9741,6 +9905,7 @@ namespace HeroLog.Prototype
             combatResultOverlayRoot?.gameObject.SetActive(false);
             goldMineConfirmOverlay?.gameObject.SetActive(false);
             HideStepBResultOverlay();
+            dungeonBattlePanel?.gameObject.SetActive(false);
         }
 
         public string ShowMageRecruitmentPreviewForCapture()
@@ -10525,6 +10690,9 @@ namespace HeroLog.Prototype
 
         public string ShowStage10BossPreviewForCapture()
         {
+            SetRogueCaptureState(
+                isUnlocked: true,
+                level: 15);
             ShowAdventureView();
             PrepareCombatPreviewForCapture();
             ClearCombatResult();
@@ -12543,6 +12711,7 @@ namespace HeroLog.Prototype
             dungeonPanel.gameObject.SetActive(false);
             battlefieldRoot.gameObject.SetActive(true);
             battleSkillSection?.gameObject.SetActive(true);
+            BringShellToFront();
             RefreshInterface();
         }
 
@@ -12779,6 +12948,12 @@ namespace HeroLog.Prototype
                         ? HeroLogUiTokens.Action
                         : HeroLogUiTokens.Cream;
             }
+        }
+
+        private void BringShellToFront()
+        {
+            topResourceBarRoot?.SetAsLastSibling();
+            bottomNavigationRoot?.SetAsLastSibling();
         }
 
         private static void ApplyNavigationState(
@@ -13054,6 +13229,7 @@ namespace HeroLog.Prototype
                 new Vector2(
                     0f,
                     AppSafeAreaScaffold.BottomNavigationHeight));
+            bottomNavigationRoot = navigation;
             CreateImage(
                 "TopLine",
                 navigation,
@@ -13105,6 +13281,29 @@ namespace HeroLog.Prototype
                 HeroLogTypography.Apply(
                     navigationText,
                     HeroLogTypography.Label);
+                HeroLogNavigationTab navigationTab =
+                    (HeroLogNavigationTab)index;
+                if (navigationTab != HeroLogNavigationTab.Adventure)
+                {
+                    RectTransform iconRoot = CreateImage(
+                        "Icon",
+                        navigationButton.transform,
+                        Color.white,
+                        new Vector2(0.5f, 0.70f),
+                        new Vector2(0.5f, 0.70f),
+                        Vector2.zero,
+                        Vector2.zero);
+                    iconRoot.sizeDelta =
+                        Vector2.one *
+                        BottomNavigationIconCatalog.GetSize(
+                            navigationTab);
+                    Image iconImage = iconRoot.GetComponent<Image>();
+                    iconImage.sprite =
+                        SkillUiVisualFactory.GetFallbackIcon(
+                            BottomNavigationIconCatalog.GetSpriteKey(
+                                navigationTab));
+                    iconImage.preserveAspect = true;
+                }
 
                 if (labelKeys[index] == HeroLogTextKey.Growth)
                 {
@@ -13154,22 +13353,27 @@ namespace HeroLog.Prototype
                         new Vector2(
                             HeroLogUiTokens.StrongBorderWidth,
                             -HeroLogUiTokens.StrongBorderWidth);
-                    TMP_Text iconText = CreateText(
+                    RectTransform iconRoot = CreateImage(
                         "Icon",
                         adventureNavigationIcon,
-                        "H",
-                        HeroLogUiTheme.SubtitleSize,
-                        HeroLogUiTokens.Ink,
-                        TextAnchor.MiddleCenter,
+                        Color.white,
                         Vector2.zero,
                         Vector2.one,
                         Vector2.zero,
-                        Vector2.zero,
-                        FontStyle.Bold);
-                    HeroLogTypography.Apply(
-                        iconText,
-                        HeroLogTypography.Subtitle,
-                        korean: false);
+                        Vector2.zero);
+                    Image iconImage = iconRoot.GetComponent<Image>();
+                    iconImage.sprite =
+                        SkillUiVisualFactory.GetFallbackIcon(
+                            BottomNavigationIconCatalog.GetSpriteKey(
+                                HeroLogNavigationTab.Adventure));
+                    iconImage.preserveAspect = true;
+                    iconRoot.anchorMin = Vector2.one * 0.5f;
+                    iconRoot.anchorMax = Vector2.one * 0.5f;
+                    iconRoot.sizeDelta =
+                        Vector2.one *
+                        BottomNavigationIconCatalog.GetSize(
+                            HeroLogNavigationTab.Adventure);
+                    iconRoot.anchoredPosition = Vector2.zero;
                 }
                 else if (labelKeys[index] == HeroLogTextKey.Dungeon)
                 {
@@ -13478,20 +13682,28 @@ namespace HeroLog.Prototype
                 root,
                 SkillUiTokens.Card,
                 SkillUiTokens.Outline,
-                addShadow: !compact);
+                addShadow: false);
             Image cardImage = root.GetComponent<Image>();
             cardImage.raycastTarget = true;
             Button button = root.gameObject.AddComponent<Button>();
             button.targetGraphic = cardImage;
+            Shadow readyGlow = root.gameObject.AddComponent<Shadow>();
+            readyGlow.effectColor =
+                new Color32(98, 201, 151, 0);
+            readyGlow.effectDistance = Vector2.zero;
+            readyGlow.useGraphicAlpha = true;
 
             RectTransform partyBadge = CreateImage(
                 "PartyNumberBadge",
                 root,
                 Navy,
-                new Vector2(0.03f, 0.70f),
-                new Vector2(0.30f, 0.98f),
+                new Vector2(0f, 1f),
+                new Vector2(0f, 1f),
                 Vector2.zero,
                 Vector2.zero);
+            partyBadge.sizeDelta =
+                Vector2.one * PartySkillDock.SlotNumberSize;
+            partyBadge.anchoredPosition = new Vector2(9f, -9f);
             Image partyBadgeImage = partyBadge.GetComponent<Image>();
             partyBadgeImage.sprite = SkillUiVisualFactory.Circle;
             partyBadgeImage.preserveAspect = true;
@@ -13499,7 +13711,7 @@ namespace HeroLog.Prototype
                 "PartyNumber",
                 partyBadge,
                 "1",
-                compact ? 8 : 9,
+                8,
                 Color.white,
                 TextAnchor.MiddleCenter,
                 Vector2.zero,
@@ -13512,10 +13724,12 @@ namespace HeroLog.Prototype
                 "IconTile",
                 root,
                 SkillUiTokens.IconTile,
-                new Vector2(0.17f, compact ? 0.37f : 0.35f),
-                new Vector2(0.83f, 0.91f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
                 Vector2.zero,
                 Vector2.zero);
+            iconTileRoot.sizeDelta = Vector2.one * 43f;
+            iconTileRoot.anchoredPosition = new Vector2(0f, 8f);
             StyleRoundedPanel(
                 iconTileRoot,
                 SkillUiTokens.IconTile,
@@ -13527,10 +13741,12 @@ namespace HeroLog.Prototype
                 "SkillIcon",
                 iconTileRoot,
                 Color.white,
-                new Vector2(0.13f, 0.13f),
-                new Vector2(0.87f, 0.87f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
                 Vector2.zero,
                 Vector2.zero);
+            iconRoot.sizeDelta =
+                Vector2.one * PartySkillDock.IconSize;
             Image icon = iconRoot.GetComponent<Image>();
             icon.sprite =
                 SkillUiVisualFactory.GetFallbackIcon("locked");
@@ -13540,10 +13756,12 @@ namespace HeroLog.Prototype
                 "CooldownRadial",
                 iconTileRoot,
                 SkillUiTokens.Cooldown,
-                new Vector2(0.08f, 0.08f),
-                new Vector2(0.92f, 0.92f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
                 Vector2.zero,
                 Vector2.zero);
+            cooldownMaskRoot.sizeDelta =
+                Vector2.one * PartySkillDock.IconSize;
             Image cooldownMask =
                 cooldownMaskRoot.GetComponent<Image>();
             cooldownMask.sprite = SkillUiVisualFactory.Circle;
@@ -13558,7 +13776,7 @@ namespace HeroLog.Prototype
                 "CooldownSeconds",
                 iconTileRoot,
                 "2.4",
-                compact ? 13 : 15,
+                18,
                 Color.white,
                 TextAnchor.MiddleCenter,
                 Vector2.zero,
@@ -13591,26 +13809,26 @@ namespace HeroLog.Prototype
                 "SkillName",
                 root,
                 "스킬명",
-                compact ? 7 : 8,
+                HeroLogUiTheme.CaptionSize,
                 Navy,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.02f, 0.16f),
-                new Vector2(0.98f, 0.34f),
+                new Vector2(0.02f, 0.13f),
+                new Vector2(0.98f, 0.29f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
             nameText.enableAutoSizing = true;
-            nameText.fontSizeMin = 6;
-            nameText.fontSizeMax = compact ? 8 : 9;
+            nameText.fontSizeMin = 7;
+            nameText.fontSizeMax = HeroLogUiTheme.CaptionSize;
             TMP_Text stateText = CreateText(
                 "SkillState",
                 root,
                 "직업",
-                compact ? 6 : 7,
+                HeroLogUiTheme.MicroSize,
                 HeroLogUiTheme.Secondary,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.02f, 0.015f),
-                new Vector2(0.98f, 0.17f),
+                new Vector2(0.02f, 0.005f),
+                new Vector2(0.98f, 0.14f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -13622,6 +13840,7 @@ namespace HeroLog.Prototype
                 button,
                 cardImage,
                 root.GetComponent<Outline>(),
+                readyGlow,
                 iconTile,
                 icon,
                 partyNumberText,
@@ -13947,12 +14166,39 @@ namespace HeroLog.Prototype
             public TMP_Text StatusText { get; }
         }
 
+        private sealed class PartyHpCardView
+        {
+            public PartyHpCardView(
+                AdventurerClass adventurerClass,
+                RectTransform root,
+                Image cardImage,
+                TMP_Text nameText,
+                TMP_Text valueText,
+                Image fill)
+            {
+                AdventurerClass = adventurerClass;
+                Root = root;
+                CardImage = cardImage;
+                NameText = nameText;
+                ValueText = valueText;
+                Fill = fill;
+            }
+
+            public AdventurerClass AdventurerClass { get; }
+            public RectTransform Root { get; }
+            public Image CardImage { get; }
+            public TMP_Text NameText { get; }
+            public TMP_Text ValueText { get; }
+            public Image Fill { get; }
+        }
+
         private sealed class SkillCardView
         {
             public SkillCardView(
                 Button button,
                 Image cardImage,
                 Outline border,
+                Shadow readyGlow,
                 Image iconTile,
                 Image icon,
                 TMP_Text partyNumberText,
@@ -13965,6 +14211,7 @@ namespace HeroLog.Prototype
                 Button = button;
                 CardImage = cardImage;
                 Border = border;
+                ReadyGlow = readyGlow;
                 IconTile = iconTile;
                 Icon = icon;
                 PartyNumberText = partyNumberText;
@@ -13978,6 +14225,9 @@ namespace HeroLog.Prototype
             public Button Button { get; }
             public Image CardImage { get; }
             public Outline Border { get; }
+            public Shadow ReadyGlow { get; }
+            public SkillReadyPulseTracker ReadyPulse { get; } =
+                new SkillReadyPulseTracker();
             public Image IconTile { get; }
             public Image Icon { get; }
             public TMP_Text PartyNumberText { get; }

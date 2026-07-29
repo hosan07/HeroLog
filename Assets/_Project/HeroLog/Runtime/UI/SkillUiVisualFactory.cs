@@ -101,6 +101,26 @@ namespace HeroLog.UI
             {
                 DrawShield(texture, ink);
             }
+            else if (key.Contains("nav_growth"))
+            {
+                DrawNavigationGrowth(texture, ink);
+            }
+            else if (key.Contains("nav_equipment"))
+            {
+                DrawNavigationEquipment(texture, ink);
+            }
+            else if (key.Contains("nav_adventure"))
+            {
+                DrawNavigationAdventure(texture, ink);
+            }
+            else if (key.Contains("nav_dungeon"))
+            {
+                DrawNavigationDungeon(texture, ink);
+            }
+            else if (key.Contains("nav_shop"))
+            {
+                DrawNavigationShop(texture, ink);
+            }
             else if (key.Contains("taunt"))
             {
                 DrawTaunt(texture, ink);
@@ -223,6 +243,91 @@ namespace HeroLog.UI
                     61f + Mathf.Sin(radians) * 35f);
                 FillCircle(texture, x, y, 3, ink);
             }
+        }
+
+        private static void DrawNavigationGrowth(
+            Texture2D texture,
+            Color32 ink)
+        {
+            DrawLine(texture, 64, 24, 64, 98, 8, ink);
+            DrawLine(texture, 64, 101, 36, 72, 8, ink);
+            DrawLine(texture, 64, 101, 92, 72, 8, ink);
+            DrawLine(texture, 45, 50, 83, 50, 6, ink);
+        }
+
+        private static void DrawNavigationEquipment(
+            Texture2D texture,
+            Color32 ink)
+        {
+            DrawLine(texture, 64, 108, 105, 64, 8, ink);
+            DrawLine(texture, 105, 64, 64, 20, 8, ink);
+            DrawLine(texture, 64, 20, 23, 64, 8, ink);
+            DrawLine(texture, 23, 64, 64, 108, 8, ink);
+        }
+
+        private static void DrawNavigationAdventure(
+            Texture2D texture,
+            Color32 ink)
+        {
+            for (int x = 22; x <= 106; x++)
+            {
+                float phase = (x - 22f) / 84f *
+                    Mathf.PI * 2f;
+                int y = Mathf.RoundToInt(
+                    64f + Mathf.Sin(phase) * 18f);
+                FillCircle(texture, x, y, 4, ink);
+            }
+        }
+
+        private static void DrawNavigationDungeon(
+            Texture2D texture,
+            Color32 ink)
+        {
+            FillPolygon(
+                texture,
+                new[]
+                {
+                    new Vector2(28f, 94f),
+                    new Vector2(28f, 108f),
+                    new Vector2(45f, 108f),
+                    new Vector2(45f, 94f),
+                    new Vector2(55f, 94f),
+                    new Vector2(55f, 108f),
+                    new Vector2(73f, 108f),
+                    new Vector2(73f, 94f),
+                    new Vector2(83f, 94f),
+                    new Vector2(83f, 108f),
+                    new Vector2(100f, 108f),
+                    new Vector2(100f, 55f),
+                    new Vector2(91f, 43f),
+                    new Vector2(91f, 25f),
+                    new Vector2(37f, 25f),
+                    new Vector2(37f, 43f),
+                    new Vector2(28f, 55f)
+                },
+                ink);
+            FillPolygon(
+                texture,
+                new[]
+                {
+                    new Vector2(55f, 25f),
+                    new Vector2(55f, 55f),
+                    new Vector2(73f, 55f),
+                    new Vector2(73f, 25f)
+                },
+                new Color32(0, 0, 0, 0));
+        }
+
+        private static void DrawNavigationShop(
+            Texture2D texture,
+            Color32 ink)
+        {
+            DrawLine(texture, 27, 101, 101, 101, 8, ink);
+            DrawLine(texture, 101, 101, 101, 27, 8, ink);
+            DrawLine(texture, 101, 27, 27, 27, 8, ink);
+            DrawLine(texture, 27, 27, 27, 101, 8, ink);
+            DrawLine(texture, 64, 30, 64, 98, 6, ink);
+            DrawLine(texture, 30, 64, 98, 64, 6, ink);
         }
 
         private static void DrawShield(
