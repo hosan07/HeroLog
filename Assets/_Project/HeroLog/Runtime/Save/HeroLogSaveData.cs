@@ -61,6 +61,24 @@ namespace HeroLog.Save
         public int pendingTier;
         public string pendingStartedAtUtc = string.Empty;
         public string lastResultCode = string.Empty;
+        public GoldMineSaveData goldMine = new GoldMineSaveData();
+    }
+
+    [Serializable]
+    public sealed class GoldMineSaveData
+    {
+        public string lastResetUtcDay = string.Empty;
+        public int remainingEntries = 2;
+        public string pendingRunId = string.Empty;
+        public int pendingTier;
+        public string pendingStartedAtUtc = string.Empty;
+        public int pendingClearedWave;
+        public int pendingCheckpointGold;
+        public string lastResultCode = string.Empty;
+        public string[] recentTransactionIds = Array.Empty<string>();
+
+        public bool HasPendingRun =>
+            !string.IsNullOrWhiteSpace(pendingRunId);
     }
 
     [Serializable]
@@ -102,7 +120,14 @@ namespace HeroLog.Save
                     {
                         selectedSlot = (int)EquipmentSlot.Weapon,
                         entryTickets = 3,
-                        dailyResetDateUtc = now.UtcDateTime.ToString("yyyy-MM-dd")
+                        dailyResetDateUtc =
+                            now.UtcDateTime.ToString("yyyy-MM-dd"),
+                        goldMine = new GoldMineSaveData
+                        {
+                            lastResetUtcDay =
+                                now.UtcDateTime.ToString("yyyy-MM-dd"),
+                            remainingEntries = 2
+                        }
                     }
                 }
             };

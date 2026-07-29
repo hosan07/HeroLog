@@ -4,7 +4,7 @@ namespace HeroLog.Save
 {
     public sealed class HeroLogSaveMigrator
     {
-        public const int CurrentSchemaVersion = 6;
+        public const int CurrentSchemaVersion = 7;
 
         public bool TryMigrate(
             HeroLogSaveData data,
@@ -45,6 +45,9 @@ namespace HeroLog.Save
                         break;
                     case 5:
                         MigrateV5ToV6(migrated);
+                        break;
+                    case 6:
+                        MigrateV6ToV7(migrated);
                         break;
                     default:
                         error =
@@ -191,6 +194,22 @@ namespace HeroLog.Save
             missions.achievementProgress =
                 BuildAchievementSeed(data.progress);
             data.schemaVersion = 6;
+        }
+
+        private static void MigrateV6ToV7(HeroLogSaveData data)
+        {
+            data.progress ??= new HeroLogProgressData();
+            data.progress.dungeon ??= new DungeonSaveData();
+            data.progress.dungeon.goldMine =
+                new GoldMineSaveData
+                {
+                    lastResetUtcDay =
+                        DateTimeOffset.UtcNow.UtcDateTime.ToString(
+                            "yyyy-MM-dd"),
+                    remainingEntries = 2,
+                    recentTransactionIds = Array.Empty<string>()
+                };
+            data.schemaVersion = 7;
         }
 
         private static HeroLog.Missions.AchievementProgressSaveRecord[]

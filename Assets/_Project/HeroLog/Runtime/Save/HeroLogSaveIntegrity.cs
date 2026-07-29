@@ -231,6 +231,64 @@ namespace HeroLog.Save
                 return false;
             }
 
+            if (!ValidateGoldMine(dungeon.goldMine, out error))
+            {
+                return false;
+            }
+
+            error = string.Empty;
+            return true;
+        }
+
+        private static bool ValidateGoldMine(
+            GoldMineSaveData goldMine,
+            out string error)
+        {
+            if (goldMine == null ||
+                goldMine.remainingEntries < 0 ||
+                goldMine.remainingEntries > 2 ||
+                goldMine.pendingTier < 0 ||
+                goldMine.pendingTier > 10 ||
+                goldMine.pendingClearedWave < 0 ||
+                goldMine.pendingClearedWave > 3 ||
+                goldMine.pendingCheckpointGold < 0 ||
+                goldMine.recentTransactionIds == null ||
+                goldMine.recentTransactionIds.Length > 64 ||
+                !HasUniqueNonEmpty(goldMine.recentTransactionIds) ||
+                (!string.IsNullOrWhiteSpace(
+                    goldMine.lastResultCode) &&
+                 !GoldMineRunPolicy.IsValidResultCode(
+                     goldMine.lastResultCode)))
+            {
+                error = "골드 광산 저장 상태가 올바르지 않습니다.";
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(
+                    goldMine.lastResetUtcDay) &&
+                !DateTime.TryParseExact(
+                    goldMine.lastResetUtcDay,
+                    "yyyy-MM-dd",
+                    System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None,
+                    out _))
+            {
+                error = "골드 광산 UTC 날짜가 올바르지 않습니다.";
+                return false;
+            }
+
+            if (goldMine.HasPendingRun &&
+                (goldMine.pendingTier < 1 ||
+                 string.IsNullOrWhiteSpace(
+                     goldMine.pendingStartedAtUtc) ||
+                 !DateTimeOffset.TryParse(
+                     goldMine.pendingStartedAtUtc,
+                     out _)))
+            {
+                error = "골드 광산 pending 상태가 올바르지 않습니다.";
+                return false;
+            }
+
             error = string.Empty;
             return true;
         }

@@ -414,7 +414,9 @@ namespace HeroLog.Tests.EditMode
                 out string error);
 
             Assert.That(migrated, Is.True, error);
-            Assert.That(result.schemaVersion, Is.EqualTo(6));
+            Assert.That(
+                result.schemaVersion,
+                Is.EqualTo(HeroLogSaveMigrator.CurrentSchemaVersion));
             Assert.That(result.progress.missions, Is.Not.Null);
             Assert.That(
                 GetSeed(result, "main_stage_cleared"),

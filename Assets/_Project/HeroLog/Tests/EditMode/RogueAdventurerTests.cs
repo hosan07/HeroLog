@@ -359,7 +359,9 @@ namespace HeroLog.Tests.EditMode
                 party.CaptureEquipmentState();
             data.progress.skills = skills.Capture();
 
-            Assert.That(data.schemaVersion, Is.EqualTo(6));
+            Assert.That(
+                data.schemaVersion,
+                Is.EqualTo(HeroLogSaveMigrator.CurrentSchemaVersion));
             Assert.That(
                 HeroLogSaveValidator.TryValidate(
                     data,

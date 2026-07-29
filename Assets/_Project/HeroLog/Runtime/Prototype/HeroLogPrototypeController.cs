@@ -120,9 +120,12 @@ namespace HeroLog.Prototype
         private PartySurvivalSimulation partySurvival;
         private EquipmentDungeonBattleConfig dungeonBattleConfig;
         private EquipmentDungeonBattleSimulation dungeonBattle;
+        private GoldMineBattleConfig goldMineBattleConfig;
+        private GoldMineBattleSimulation goldMineBattle;
         private DailyMissionAchievementService missions;
         private AdventurerSkillLoadoutService skillLoadouts;
         private EquipmentDungeonRunPolicy dungeonRunPolicy;
+        private GoldMineRunPolicy goldMineRunPolicy;
         private PartySurvivalSimulation dungeonPartySurvival;
         private AdventurerParty party;
         private EquipmentAcquisitionService equipmentFlow;
@@ -140,6 +143,7 @@ namespace HeroLog.Prototype
         private HeroLogSettingsStore settingsStore;
         private HeroLogSettingsData deviceSettings;
         private DungeonSaveData dungeonState;
+        private GoldMineSaveData goldMineState;
         private Font font;
         private TMP_FontAsset fontAsset;
         private TMP_Text stageText;
@@ -218,6 +222,8 @@ namespace HeroLog.Prototype
         private TMP_Text dungeonRuleText;
         private TMP_Text dungeonTicketText;
         private TMP_Text dungeonTierText;
+        private TMP_Text dungeonTitleText;
+        private TMP_Text dungeonSelectionText;
         private TMP_Text dungeonBattleWaveText;
         private TMP_Text dungeonBattleTimerText;
         private TMP_Text dungeonBattleEnemyText;
@@ -269,6 +275,8 @@ namespace HeroLog.Prototype
         private Button equipmentForgePromoteTabButton;
         private Button equipmentForgeActionButton;
         private Button dungeonEnterButton;
+        private Button equipmentDungeonModeButton;
+        private Button goldMineModeButton;
         private Button dungeonBattleReturnButton;
         private Button dungeonBattleRetryButton;
         private RectTransform battlefieldRoot;
@@ -351,6 +359,8 @@ namespace HeroLog.Prototype
         private float rogueShadowAssaultTimeRemaining;
         private float rogueSmokeStepTimeRemaining;
         private float rogueIdleAfterSafeReturnTimeRemaining;
+        private float goldMineSettlementRetryRemaining;
+        private string pendingGoldMineResultCode = string.Empty;
         private int rogueAttackPreviousFrame = -1;
         private int rogueVfxTargetId;
         private float safeReturnTimeRemaining;
@@ -362,7 +372,10 @@ namespace HeroLog.Prototype
         private bool isGrowthView;
         private bool isEquipmentView;
         private bool isDungeonView;
+        private bool isGoldMineSelected;
+        private bool isGoldMineBattleActive;
         private bool recoveredInterruptedDungeonRun;
+        private GoldMineSettlementResult startupGoldMineRecovery;
         private PetRecoveryStatus startupPetRecoveryStatus;
         private PetGachaCommitResult startupPetCommitResult;
         private AdventurerClass selectedGrowthClass = AdventurerClass.Archer;
@@ -552,6 +565,16 @@ namespace HeroLog.Prototype
             dungeonBattle =
                 new EquipmentDungeonBattleSimulation(
                     dungeonBattleConfig);
+            goldMineState = dungeonState.goldMine ??
+                new GoldMineSaveData();
+            dungeonState.goldMine = goldMineState;
+            goldMineBattleConfig =
+                GoldMineBattleConfig.Load();
+            goldMineRunPolicy =
+                new GoldMineRunPolicy(goldMineBattleConfig);
+            goldMineBattle =
+                new GoldMineBattleSimulation(
+                    goldMineBattleConfig);
             if (dungeonState.selectedSlot >= 0 &&
                 dungeonState.selectedSlot <
                 AdventurerEquipment.Slots.Count)
@@ -630,6 +653,11 @@ namespace HeroLog.Prototype
             partySurvival = new PartySurvivalSimulation(
                 PartySurvivalConfigData.Load(),
                 GetDeployedAdventurerSnapshots());
+            startupGoldMineRecovery =
+                goldMineRunPolicy.RecoverPendingAtomic(
+                    goldMineState,
+                    ref gold,
+                    SaveEquipmentFlowState);
 
             fontAsset = koreanFontAsset;
             if (fontAsset == null)
@@ -652,6 +680,13 @@ namespace HeroLog.Prototype
                 dungeonResultText.text =
                     T(HeroLogTextKey.DungeonInterrupted);
             }
+            if (startupGoldMineRecovery.Status ==
+                GoldMineSettlementStatus.Committed)
+            {
+                dungeonResultText.text =
+                    $"중단된 채굴 기록을 정리하고 골드 " +
+                    $"{startupGoldMineRecovery.AwardedGold:N0}을 복구했어요.";
+            }
             ShowStartupPetRecovery();
 
             SaveEquipmentFlowState();
@@ -669,7 +704,28 @@ namespace HeroLog.Prototype
                 dungeonBattlePanel.gameObject.activeSelf)
             {
                 AdvanceDungeonClearVfx(Time.deltaTime);
-                if (dungeonBattle.IsRunning)
+                if (isGoldMineBattleActive &&
+                    goldMineBattle.IsRunning)
+                {
+                    AdvanceGoldMineBattle(Time.deltaTime);
+                }
+                else if (isGoldMineBattleActive &&
+                    !string.IsNullOrWhiteSpace(
+                        pendingGoldMineResultCode))
+                {
+                    goldMineSettlementRetryRemaining =
+                        Mathf.Max(
+                            0f,
+                            goldMineSettlementRetryRemaining -
+                            Time.deltaTime);
+                    if (goldMineSettlementRetryRemaining <= 0f)
+                    {
+                        CompleteGoldMine(
+                            pendingGoldMineResultCode);
+                    }
+                }
+                else if (!isGoldMineBattleActive &&
+                    dungeonBattle.IsRunning)
                 {
                     AdvanceEquipmentDungeonBattle(
                         Time.deltaTime);
@@ -1268,15 +1324,33 @@ namespace HeroLog.Prototype
                 }
                 else
                 {
-                    EquipmentDungeonBattleStepResult result =
-                        dungeonBattle.ApplySkillDamage(
-                            damage,
-                            skill.maximumTargets);
-                    if (result.Cleared)
+                    if (isGoldMineBattleActive)
                     {
-                        CompleteEquipmentDungeon(
-                            EquipmentDungeonRunPolicy.ClearResult);
-                        return true;
+                        GoldMineBattleStepResult result =
+                            goldMineBattle.ApplySkillDamage(
+                                damage,
+                                skill.maximumTargets);
+                        RecordGoldMineCheckpoint(
+                            result.CompletedWave);
+                        if (result.BattleStep.Cleared)
+                        {
+                            CompleteGoldMine(
+                                GoldMineRunPolicy.ClearResult);
+                            return true;
+                        }
+                    }
+                    else
+                    {
+                        EquipmentDungeonBattleStepResult result =
+                            dungeonBattle.ApplySkillDamage(
+                                damage,
+                                skill.maximumTargets);
+                        if (result.Cleared)
+                        {
+                            CompleteEquipmentDungeon(
+                                EquipmentDungeonRunPolicy.ClearResult);
+                            return true;
+                        }
                     }
                 }
             }
@@ -4921,6 +4995,15 @@ namespace HeroLog.Prototype
                         "시간이 정상화될 때까지 초기화를 기다립니다.");
                 }
             }
+
+            if (goldMineRunPolicy != null &&
+                goldMineState != null &&
+                goldMineRunPolicy.RefreshDailyEntries(
+                    goldMineState,
+                    DateTimeOffset.UtcNow))
+            {
+                SaveEquipmentFlowState();
+            }
         }
 
         private void OnApplicationQuit()
@@ -6320,7 +6403,7 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 Vector2.zero);
             resetEntryButton.onClick.AddListener(RequestGameDataReset);
-            CreateText(
+            dungeonTitleText = CreateText(
                 "DungeonTitle",
                 dungeonPanel,
                 T(HeroLogTextKey.DungeonTitle),
@@ -6332,18 +6415,46 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
-            CreateText(
+            dungeonSelectionText = CreateText(
                 "DungeonSelection",
                 dungeonPanel,
                 T(HeroLogTextKey.DungeonSelection),
                 HeroLogUiTheme.BodySize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.76f),
-                new Vector2(0.95f, 0.84f),
+                new Vector2(0.05f, 0.80f),
+                new Vector2(0.95f, 0.85f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Normal);
+            equipmentDungeonModeButton = CreateButton(
+                "EquipmentDungeonMode",
+                dungeonPanel,
+                "장비 유적",
+                Gold,
+                Navy,
+                new Vector2(0.05f, 0.735f),
+                new Vector2(0.48f, 0.80f),
+                Vector2.zero,
+                Vector2.zero);
+            equipmentDungeonModeButton.onClick.AddListener(
+                () => SelectDungeonMode(false));
+            StyleRoundedButton(equipmentDungeonModeButton, Gold);
+            goldMineModeButton = CreateButton(
+                "GoldMineMode",
+                dungeonPanel,
+                "골드 광산",
+                HeroLogUiTheme.Surface,
+                Navy,
+                new Vector2(0.52f, 0.735f),
+                new Vector2(0.95f, 0.80f),
+                Vector2.zero,
+                Vector2.zero);
+            goldMineModeButton.onClick.AddListener(
+                () => SelectDungeonMode(true));
+            StyleRoundedButton(
+                goldMineModeButton,
+                HeroLogUiTheme.Surface);
             dungeonTicketText = CreateText(
                 "DungeonTicket",
                 dungeonPanel,
@@ -6351,8 +6462,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.18f, 0.70f),
-                new Vector2(0.58f, 0.78f),
+                new Vector2(0.18f, 0.665f),
+                new Vector2(0.58f, 0.73f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -6360,8 +6471,8 @@ namespace HeroLog.Prototype
                 "DungeonTicketIcon",
                 dungeonPanel,
                 Color.white,
-                new Vector2(0.06f, 0.695f),
-                new Vector2(0.17f, 0.785f),
+                new Vector2(0.07f, 0.65f),
+                new Vector2(0.17f, 0.73f),
                 Vector2.zero,
                 Vector2.zero);
             dungeonTicketIcon = ticketIcon.GetComponent<Image>();
@@ -6375,8 +6486,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.LabelSize,
                 Coral,
                 TextAnchor.MiddleRight,
-                new Vector2(0.58f, 0.72f),
-                new Vector2(0.95f, 0.78f),
+                new Vector2(0.58f, 0.665f),
+                new Vector2(0.95f, 0.73f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -6390,8 +6501,8 @@ namespace HeroLog.Prototype
                 int column = index % 3;
                 float minimumX = 0.05f + column * 0.31f;
                 float maximumX = minimumX + 0.28f;
-                float maximumY = 0.70f - row * 0.12f;
-                float minimumY = maximumY - 0.11f;
+                float maximumY = 0.64f - row * 0.11f;
+                float minimumY = maximumY - 0.10f;
                 EquipmentSlot slot =
                     AdventurerEquipment.Slots[index];
                 dungeonSlotButtons[index] = CreateButton(
@@ -6435,8 +6546,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.CaptionSize,
                 HeroLogUiTheme.Secondary,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.05f, 0.29f),
-                new Vector2(0.95f, 0.37f),
+                new Vector2(0.05f, 0.255f),
+                new Vector2(0.95f, 0.325f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -6444,8 +6555,8 @@ namespace HeroLog.Prototype
                 "DungeonResultCard",
                 dungeonPanel,
                 Color.white,
-                new Vector2(0.05f, 0.16f),
-                new Vector2(0.95f, 0.29f),
+                new Vector2(0.05f, 0.145f),
+                new Vector2(0.95f, 0.25f),
                 Vector2.zero,
                 Vector2.zero);
             StyleRoundedPanel(
@@ -6471,8 +6582,8 @@ namespace HeroLog.Prototype
                 T(HeroLogTextKey.StartExpedition),
                 Gold,
                 Navy,
-                new Vector2(0.18f, 0.04f),
-                new Vector2(0.82f, 0.14f),
+                new Vector2(0.18f, 0.03f),
+                new Vector2(0.82f, 0.13f),
                 Vector2.zero,
                 Vector2.zero);
             dungeonEnterButton.onClick.AddListener(RunSelectedDungeon);
@@ -6621,8 +6732,8 @@ namespace HeroLog.Prototype
                 "DungeonPartyCard",
                 dungeonBattlePanel,
                 new Color32(255, 253, 246, 235),
-                new Vector2(0.04f, 0.345f),
-                new Vector2(0.96f, 0.425f),
+                new Vector2(0.04f, 0.31f),
+                new Vector2(0.96f, 0.43f),
                 Vector2.zero,
                 Vector2.zero);
             StyleRoundedPanel(
@@ -6647,8 +6758,8 @@ namespace HeroLog.Prototype
                 "DungeonBattleResultCard",
                 dungeonBattlePanel,
                 new Color32(255, 253, 246, 235),
-                new Vector2(0.04f, 0.30f),
-                new Vector2(0.96f, 0.345f),
+                new Vector2(0.04f, 0.265f),
+                new Vector2(0.96f, 0.31f),
                 Vector2.zero,
                 Vector2.zero);
             StyleRoundedPanel(
@@ -6776,8 +6887,8 @@ namespace HeroLog.Prototype
                 "DungeonSkillSection",
                 dungeonBattlePanel,
                 SkillUiTokens.Card,
-                new Vector2(0.07f, 0.145f),
-                new Vector2(0.93f, 0.30f),
+                new Vector2(0.07f, 0.10f),
+                new Vector2(0.93f, 0.255f),
                 Vector2.zero,
                 Vector2.zero);
             StyleRoundedPanel(
@@ -7150,6 +7261,15 @@ namespace HeroLog.Prototype
             RefreshInterface();
         }
 
+        private void SelectDungeonMode(bool goldMine)
+        {
+            isGoldMineSelected = goldMine;
+            dungeonResultText.text = goldMine
+                ? "3개 채굴 구역을 돌파하고 골드를 확보하세요."
+                : "원하는 장비 슬롯을 선택해 집중 파밍하세요.";
+            RefreshDungeonInterface();
+        }
+
         private void SelectDungeonSlot(int slotIndex)
         {
             if (slotIndex < 0 ||
@@ -7171,6 +7291,12 @@ namespace HeroLog.Prototype
 
         private void RunSelectedDungeon()
         {
+            if (isGoldMineSelected)
+            {
+                RunGoldMine();
+                return;
+            }
+
             RefreshDailyDungeonState();
             string transactionId =
                 $"dungeon:{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}:" +
@@ -7220,6 +7346,7 @@ namespace HeroLog.Prototype
                     PartySurvivalConfigData.Load(),
                     GetDeployedAdventurerSnapshots());
             dungeonBattle.Start(entry.Tier);
+            isGoldMineBattleActive = false;
             skillLoadouts.ResetRuntime();
             HideDungeonClearVfx();
             dungeonSkillSection?.gameObject.SetActive(true);
@@ -7234,6 +7361,230 @@ namespace HeroLog.Prototype
             dungeonBattlePanel.SetAsLastSibling();
             RefreshNavigation();
             RefreshDungeonBattleInterface();
+        }
+
+        private void RunGoldMine()
+        {
+            string runId =
+                $"gold-mine:{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}:" +
+                Guid.NewGuid().ToString("N");
+            GoldMineEntryResult entry =
+                goldMineRunPolicy.TryBeginAtomic(
+                    goldMineState,
+                    highestClearedStage,
+                    DateTimeOffset.UtcNow,
+                    runId,
+                    SaveEquipmentFlowState);
+            if (!entry.Started)
+            {
+                dungeonResultText.text = entry.Status switch
+                {
+                    GoldMineEntryStatus.Locked =>
+                        "메인 스테이지 15를 클리어하면 골드 광산이 열립니다.",
+                    GoldMineEntryStatus.NoEntries =>
+                        "오늘 입장 횟수를 모두 사용했어요. UTC 00:00에 초기화됩니다.",
+                    GoldMineEntryStatus.PendingRun =>
+                        "이미 진행 중인 채굴 기록이 있습니다.",
+                    GoldMineEntryStatus.PersistFailed =>
+                        "입장 저장에 실패해 횟수를 차감하지 않았습니다.",
+                    _ => "골드 광산에 입장할 수 없습니다."
+                };
+                RefreshDungeonInterface();
+                return;
+            }
+
+            dungeonPartySurvival =
+                new PartySurvivalSimulation(
+                    PartySurvivalConfigData.Load(),
+                    GetDeployedAdventurerSnapshots());
+            goldMineBattle.Start(entry.Tier);
+            skillLoadouts.ResetRuntime();
+            isGoldMineBattleActive = true;
+            pendingGoldMineResultCode = string.Empty;
+            goldMineSettlementRetryRemaining = 0f;
+            HideDungeonClearVfx();
+            dungeonSkillSection?.gameObject.SetActive(true);
+            SetDungeonResultCardExpanded(false);
+            dungeonBattleResultText.text =
+                "입장 횟수 1회를 사용했습니다. · 확보한 골드 0";
+            dungeonBattleReturnButton.gameObject.SetActive(false);
+            dungeonBattleRetryButton.gameObject.SetActive(false);
+            dungeonPanel.gameObject.SetActive(false);
+            dungeonBattlePanel.gameObject.SetActive(true);
+            battleSkillSection?.gameObject.SetActive(false);
+            dungeonBattlePanel.SetAsLastSibling();
+            RefreshNavigation();
+            RefreshDungeonBattleInterface();
+        }
+
+        private void AdvanceGoldMineBattle(float deltaTime)
+        {
+            if (AdvanceRepresentativeSkills(
+                    deltaTime,
+                    SkillBattleContext.EquipmentDungeon,
+                    dungeonPartySurvival,
+                    goldMineBattle.Outcome ==
+                        GoldMineBattleOutcome.Active))
+            {
+                return;
+            }
+
+            GoldMineBattleStepResult step =
+                goldMineBattle.Advance(
+                    deltaTime,
+                    GetAliveDungeonPartyDamage());
+            if (step.BattleStep.EnemiesDefeated > 0)
+            {
+                RecordMissionEvent(
+                    "monster_killed",
+                    step.BattleStep.EnemiesDefeated,
+                    $"gold-mine-kill:{Guid.NewGuid():N}");
+            }
+
+            RecordGoldMineCheckpoint(step.CompletedWave);
+            dungeonBattleMonsterImage.rectTransform.localScale =
+                step.BattleStep.PartyAttackCount > 0
+                    ? new Vector3(0.96f, 0.96f, 1f)
+                    : Vector3.one;
+
+            PartySurvivalStepResult survival = default;
+            if (step.BattleStep.MonsterAttackCount > 0)
+            {
+                survival = dungeonPartySurvival.ApplyAttacks(
+                    step.BattleStep.MonsterAttackCount,
+                    step.BattleStep.MonsterAttackDamage,
+                    skillLoadouts.GetForcedTarget(),
+                    skillLoadouts.GetIncomingDamageMultiplier);
+            }
+
+            if (survival.PartyDefeated)
+            {
+                goldMineBattle.ReportPartyDefeated();
+            }
+
+            if (goldMineBattle.Outcome ==
+                GoldMineBattleOutcome.Cleared)
+            {
+                CompleteGoldMine(GoldMineRunPolicy.ClearResult);
+            }
+            else if (goldMineBattle.Outcome ==
+                GoldMineBattleOutcome.PartyDefeated)
+            {
+                CompleteGoldMine(
+                    GoldMineRunPolicy.PartyDefeatedResult);
+            }
+            else if (goldMineBattle.Outcome ==
+                GoldMineBattleOutcome.TimedOut)
+            {
+                CompleteGoldMine(GoldMineRunPolicy.TimeoutResult);
+            }
+        }
+
+        private void RecordGoldMineCheckpoint(int completedWave)
+        {
+            if (completedWave <= 0)
+            {
+                return;
+            }
+
+            bool saved =
+                goldMineRunPolicy.TryRecordCheckpointAtomic(
+                    goldMineState,
+                    completedWave,
+                    SaveEquipmentFlowState);
+            if (saved)
+            {
+                dungeonBattleResultText.text =
+                    $"채굴 구역 {completedWave}/3 확보 · " +
+                    $"확보한 골드 {goldMineState.pendingCheckpointGold:N0}";
+            }
+            else
+            {
+                dungeonBattleResultText.text =
+                    "채굴 구역 저장에 실패했습니다. " +
+                    $"마지막 확보 골드 " +
+                    $"{goldMineState.pendingCheckpointGold:N0}";
+            }
+        }
+
+        private void CompleteGoldMine(string resultCode)
+        {
+            pendingGoldMineResultCode = resultCode;
+            string runId = goldMineState.pendingRunId;
+            GoldMineSettlementResult settlement =
+                goldMineRunPolicy.TrySettleAtomic(
+                    goldMineState,
+                    runId,
+                    resultCode,
+                    ref gold,
+                    SaveEquipmentFlowState);
+            if (!settlement.Committed)
+            {
+                if (settlement.Status ==
+                    GoldMineSettlementStatus.Duplicate)
+                {
+                    pendingGoldMineResultCode = string.Empty;
+                    goldMineSettlementRetryRemaining = 0f;
+                    dungeonBattleResultText.text =
+                        "이미 정산된 채굴 기록입니다.";
+                    dungeonBattleReturnButton.gameObject.SetActive(
+                        true);
+                    return;
+                }
+                else
+                {
+                    dungeonBattleResultText.text =
+                        "광산 결과 저장에 실패했습니다. 다시 정산합니다.";
+                    goldMineSettlementRetryRemaining = 1f;
+                }
+                return;
+            }
+
+            pendingGoldMineResultCode = string.Empty;
+            goldMineSettlementRetryRemaining = 0f;
+            if (goldMineRunPolicy.RefreshDailyEntries(
+                    goldMineState,
+                    DateTimeOffset.UtcNow))
+            {
+                SaveEquipmentFlowState();
+            }
+            bool cleared =
+                resultCode == GoldMineRunPolicy.ClearResult;
+            if (cleared)
+            {
+                PlayDungeonClearVfx();
+                dungeonBattleResultText.text =
+                    "광맥 확보 완료\n" +
+                    $"골드 {settlement.AwardedGold:N0}을 획득했어요.";
+            }
+            else
+            {
+                HideDungeonClearVfx();
+                string title = resultCode ==
+                    GoldMineRunPolicy.PartyDefeatedResult
+                        ? "파티 전멸"
+                        : "제한 시간 종료";
+                dungeonBattleResultText.text =
+                    settlement.AwardedGold > 0
+                        ? $"{title}\n완료한 구역 보상으로 골드 " +
+                            $"{settlement.AwardedGold:N0}을 획득했어요."
+                        : $"{title}\n완료한 채굴 구역이 없어 " +
+                            "보상을 획득하지 못했어요.";
+            }
+
+            dungeonResultText.text =
+                dungeonBattleResultText.text;
+            dungeonBattleReturnButton.gameObject.SetActive(true);
+            dungeonBattleRetryButton.gameObject.SetActive(true);
+            dungeonSkillSection?.gameObject.SetActive(false);
+            SetDungeonResultCardExpanded(true);
+            dungeonBattleRetryButton.interactable =
+                goldMineState.remainingEntries > 0;
+            dungeonBattleRetryButton.targetGraphic.color =
+                dungeonBattleRetryButton.interactable
+                    ? Gold
+                    : HeroLogUiTheme.Disabled;
+            goldText.text = F(HeroLogTextKey.Gold, gold);
         }
 
         private void RefreshDailyDungeonState()
@@ -7259,11 +7610,31 @@ namespace HeroLog.Prototype
             }
 
             RefreshDailyDungeonState();
+            if (goldMineRunPolicy.RefreshDailyEntries(
+                    goldMineState,
+                    DateTimeOffset.UtcNow))
+            {
+                SaveEquipmentFlowState();
+            }
             bool isUnlocked =
                 dungeonRunPolicy.IsUnlocked(
                     highestClearedStage);
             int tier = dungeonBattleConfig.CalculateTier(
                 highestClearedStage);
+            bool isGoldMineUnlocked =
+                goldMineRunPolicy.IsUnlocked(
+                    highestClearedStage);
+            int goldMineTier =
+                goldMineBattleConfig.CalculateTier(
+                    highestClearedStage);
+            equipmentDungeonModeButton.targetGraphic.color =
+                isGoldMineSelected
+                    ? HeroLogUiTheme.Surface
+                    : Gold;
+            goldMineModeButton.targetGraphic.color =
+                isGoldMineSelected
+                    ? Gold
+                    : HeroLogUiTheme.Surface;
             for (int index = 0;
                  index < dungeonSlotButtons.Length;
                  index++)
@@ -7272,6 +7643,8 @@ namespace HeroLog.Prototype
                     AdventurerEquipment.Slots[index];
                 bool isSelected =
                     slot == equipmentFlow.SelectedDungeonSlot;
+                dungeonSlotButtons[index].gameObject.SetActive(
+                    !isGoldMineSelected);
                 dungeonSlotButtons[index].interactable =
                     isUnlocked && !dungeonState.hasPendingRun;
                 dungeonSlotButtons[index].targetGraphic.color =
@@ -7287,21 +7660,55 @@ namespace HeroLog.Prototype
                             : GetSlotDisplayName(slot);
             }
 
-            dungeonRuleText.text =
-                isUnlocked
-                    ? $"{GetSlotDisplayName(equipmentFlow.SelectedDungeonSlot)} · " +
-                        T(HeroLogTextKey.DungeonRewardRule)
-                    : T(HeroLogTextKey.DungeonLocked);
-            dungeonTicketText.text = F(
-                HeroLogTextKey.DungeonTicketRemaining,
-                dungeonState.entryTickets);
-            dungeonTierText.text = F(
-                HeroLogTextKey.DungeonTier,
-                tier);
-            dungeonEnterButton.interactable =
-                isUnlocked &&
-                dungeonState.entryTickets > 0 &&
-                !dungeonState.hasPendingRun;
+            dungeonTicketIcon.gameObject.SetActive(
+                !isGoldMineSelected);
+            dungeonTitleText.text = isGoldMineSelected
+                ? "골드 광산"
+                : T(HeroLogTextKey.DungeonTitle);
+            dungeonSelectionText.text = isGoldMineSelected
+                ? "3개 채굴 구역을 돌파하고 골드를 확보하세요."
+                : T(HeroLogTextKey.DungeonSelection);
+            if (isGoldMineSelected)
+            {
+                dungeonRuleText.text = isGoldMineUnlocked
+                    ? $"완료 구역 보상 25% · 30% · 45%  |  " +
+                        $"총 {goldMineBattleConfig.GetRewardGold(goldMineTier):N0} 골드"
+                    : "메인 스테이지 15를 클리어하면 골드 광산이 열립니다.";
+                dungeonTicketText.text =
+                    $"오늘 남은 횟수 {goldMineState.remainingEntries}/" +
+                    $"{goldMineBattleConfig.dailyEntryMaximum}";
+                dungeonTierText.text =
+                    $"광산 단계 {goldMineTier} · 권장 " +
+                    $"{goldMineBattleConfig.GetRecommendedPartyPower(goldMineTier):N0}";
+                dungeonEnterButton
+                    .GetComponentInChildren<TMP_Text>().text =
+                    "광산 입장";
+                dungeonEnterButton.interactable =
+                    isGoldMineUnlocked &&
+                    goldMineState.remainingEntries > 0 &&
+                    !goldMineState.HasPendingRun;
+            }
+            else
+            {
+                dungeonRuleText.text =
+                    isUnlocked
+                        ? $"{GetSlotDisplayName(equipmentFlow.SelectedDungeonSlot)} · " +
+                            T(HeroLogTextKey.DungeonRewardRule)
+                        : T(HeroLogTextKey.DungeonLocked);
+                dungeonTicketText.text = F(
+                    HeroLogTextKey.DungeonTicketRemaining,
+                    dungeonState.entryTickets);
+                dungeonTierText.text = F(
+                    HeroLogTextKey.DungeonTier,
+                    tier);
+                dungeonEnterButton
+                    .GetComponentInChildren<TMP_Text>().text =
+                    T(HeroLogTextKey.StartExpedition);
+                dungeonEnterButton.interactable =
+                    isUnlocked &&
+                    dungeonState.entryTickets > 0 &&
+                    !dungeonState.hasPendingRun;
+            }
             dungeonEnterButton.targetGraphic.color =
                 dungeonEnterButton.interactable
                     ? Gold
@@ -7553,10 +7960,10 @@ namespace HeroLog.Prototype
 
             dungeonBattleResultCard.anchorMin = new Vector2(
                 0.04f,
-                expanded ? 0.16f : 0.30f);
+                expanded ? 0.15f : 0.265f);
             dungeonBattleResultCard.anchorMax = new Vector2(
                 0.96f,
-                expanded ? 0.34f : 0.345f);
+                expanded ? 0.305f : 0.31f);
             dungeonBattleResultCard.offsetMin = Vector2.zero;
             dungeonBattleResultCard.offsetMax = Vector2.zero;
         }
@@ -7569,39 +7976,63 @@ namespace HeroLog.Prototype
                 return;
             }
 
-            int seconds = Mathf.CeilToInt(
-                dungeonBattle.TimeRemainingSeconds);
-            dungeonBattleTimerText.text = F(
-                HeroLogTextKey.DungeonTimer,
-                seconds / 60,
-                seconds % 60);
+            float remainingTime = isGoldMineBattleActive
+                ? goldMineBattle.TimeRemainingSeconds
+                : dungeonBattle.TimeRemainingSeconds;
+            int waveNumber = isGoldMineBattleActive
+                ? goldMineBattle.WaveNumber
+                : dungeonBattle.WaveNumber;
+            int enemiesRemaining = isGoldMineBattleActive
+                ? goldMineBattle.EnemiesRemaining
+                : dungeonBattle.EnemiesRemaining;
+            int currentHealth = isGoldMineBattleActive
+                ? goldMineBattle.CurrentEnemyHealth
+                : dungeonBattle.CurrentEnemyHealth;
+            int maximumHealth = isGoldMineBattleActive
+                ? goldMineBattle.CurrentEnemyMaxHealth
+                : dungeonBattle.CurrentEnemyMaxHealth;
+            int waveIndex = isGoldMineBattleActive
+                ? goldMineBattle.WaveIndex
+                : dungeonBattle.WaveIndex;
+            int seconds = Mathf.CeilToInt(remainingTime);
+            dungeonBattleTimerText.text = isGoldMineBattleActive
+                ? $"남은 시간 {seconds}초"
+                : F(
+                    HeroLogTextKey.DungeonTimer,
+                    seconds / 60,
+                    seconds % 60);
             dungeonBattleTimerText.color =
                 seconds <= 10 ? Coral : Navy;
             dungeonBattleWaveText.text =
-                dungeonBattle.WaveNumber == 3
+                isGoldMineBattleActive
+                    ? $"채굴 구역 {waveNumber}/3 · 확보 " +
+                        $"{goldMineState.pendingCheckpointGold:N0}"
+                    : waveNumber == 3
                     ? T(HeroLogTextKey.DungeonBossWave) +
                         " · " +
                         F(
                             HeroLogTextKey.DungeonWave,
-                            dungeonBattle.WaveNumber)
+                            waveNumber)
                     : F(
                         HeroLogTextKey.DungeonWave,
-                        dungeonBattle.WaveNumber);
+                        waveNumber);
 
             EquipmentDungeonWaveConfig wave =
-                dungeonBattle.CurrentWave;
+                isGoldMineBattleActive
+                    ? goldMineBattle.CurrentWave
+                    : dungeonBattle.CurrentWave;
             dungeonBattleEnemyText.text =
                 $"{wave.monsterName} · 남은 적 " +
-                $"{dungeonBattle.EnemiesRemaining}/{wave.count}\n" +
-                $"HP {dungeonBattle.CurrentEnemyHealth:N0}/" +
-                $"{dungeonBattle.CurrentEnemyMaxHealth:N0}";
+                $"{enemiesRemaining}/{wave.count}\n" +
+                $"HP {currentHealth:N0}/" +
+                $"{maximumHealth:N0}";
             dungeonBattleEnemyFill.fillAmount =
-                dungeonBattle.CurrentEnemyMaxHealth <= 0
+                maximumHealth <= 0
                     ? 0f
-                    : (float)dungeonBattle.CurrentEnemyHealth /
-                        dungeonBattle.CurrentEnemyMaxHealth;
+                    : (float)currentHealth /
+                        maximumHealth;
             dungeonBattleMonsterImage.sprite =
-                dungeonBattle.WaveIndex switch
+                waveIndex switch
                 {
                     0 => monsterSprite,
                     1 => acornBanditSprite,
@@ -7642,6 +8073,7 @@ namespace HeroLog.Prototype
         private void ReturnToDungeonSelection()
         {
             HideDungeonClearVfx();
+            isGoldMineBattleActive = false;
             dungeonBattlePanel.gameObject.SetActive(false);
             dungeonPanel.gameObject.SetActive(true);
             RefreshNavigation();
@@ -7651,6 +8083,7 @@ namespace HeroLog.Prototype
         private void RetryEquipmentDungeon()
         {
             HideDungeonClearVfx();
+            isGoldMineBattleActive = false;
             dungeonBattlePanel.gameObject.SetActive(false);
             dungeonPanel.gameObject.SetActive(true);
             RefreshNavigation();
@@ -7925,6 +8358,122 @@ namespace HeroLog.Prototype
             dungeonBattleReturnButton.transform.SetAsLastSibling();
             dungeonBattleRetryButton.transform.SetAsLastSibling();
             return "dungeon=result-clear,reward=rare-boots";
+        }
+
+        public string ShowGoldMineSelectionPreviewForCapture()
+        {
+            HideTransientPanelsForCapture();
+            SetRogueCaptureState(
+                isUnlocked: true,
+                level: 15);
+            highestClearedStage = Mathf.Max(
+                highestClearedStage,
+                35);
+            goldMineState.lastResetUtcDay =
+                DateTimeOffset.UtcNow.UtcDateTime.ToString(
+                    "yyyy-MM-dd");
+            goldMineState.remainingEntries = 2;
+            goldMineState.pendingRunId = string.Empty;
+            isGoldMineSelected = true;
+            isGoldMineBattleActive = false;
+            ShowDungeonView();
+            dungeonResultText.text =
+                "광산 단계 3 · 총 12,000 골드 · 입장 가능";
+            RefreshDungeonInterface();
+            return "gold-mine=selection,tier=3,entries=2";
+        }
+
+        public string ShowGoldMineEntryPreviewForCapture()
+        {
+            ShowGoldMineSelectionPreviewForCapture();
+            dungeonResultText.text =
+                "오늘 입장 횟수 1회를 사용해 " +
+                "골드 광산에 입장할까요?\n" +
+                "3개 채굴 구역 · 제한 시간 60초";
+            return "gold-mine=entry-confirm,tier=3";
+        }
+
+        public string ShowGoldMineBattlePreviewForCapture()
+        {
+            ShowGoldMineSelectionPreviewForCapture();
+            dungeonPartySurvival =
+                new PartySurvivalSimulation(
+                    PartySurvivalConfigData.Load(),
+                    GetDeployedAdventurerSnapshots());
+            goldMineBattle.Start(3);
+            skillLoadouts.ResetRuntime();
+            while (goldMineBattle.WaveIndex == 0 &&
+                goldMineBattle.IsRunning)
+            {
+                goldMineBattle.Advance(
+                    0.55f,
+                    int.MaxValue);
+            }
+            goldMineBattle.Advance(0.8f, 0);
+            goldMineState.pendingRunId =
+                "capture:gold-mine";
+            goldMineState.pendingTier = 3;
+            goldMineState.pendingStartedAtUtc =
+                DateTimeOffset.UtcNow.UtcDateTime.ToString("O");
+            goldMineState.pendingClearedWave = 1;
+            goldMineState.pendingCheckpointGold =
+                goldMineBattleConfig.GetCheckpointGold(3, 1);
+            isGoldMineBattleActive = true;
+            dungeonBattleResultText.text =
+                "채굴 구역 1/3 확보 · 확보한 골드 3,000";
+            HideDungeonClearVfx();
+            dungeonSkillSection?.gameObject.SetActive(true);
+            SetDungeonResultCardExpanded(false);
+            dungeonBattleReturnButton.gameObject.SetActive(false);
+            dungeonBattleRetryButton.gameObject.SetActive(false);
+            battlefieldRoot.gameObject.SetActive(false);
+            battleSkillSection?.gameObject.SetActive(false);
+            growthPanel.gameObject.SetActive(false);
+            equipmentPanel.gameObject.SetActive(false);
+            dungeonPanel.gameObject.SetActive(false);
+            dungeonBattlePanel.gameObject.SetActive(true);
+            dungeonBattlePanel.SetAsLastSibling();
+            RefreshNavigation();
+            RefreshDungeonBattleInterface();
+            return "gold-mine=battle,tier=3,wave=2,secured=3000";
+        }
+
+        public string ShowGoldMinePartialResultPreviewForCapture()
+        {
+            ShowGoldMineBattlePreviewForCapture();
+            goldMineState.pendingClearedWave = 2;
+            goldMineState.pendingCheckpointGold =
+                goldMineBattleConfig.GetCheckpointGold(3, 2);
+            dungeonBattleResultText.text =
+                "제한 시간 종료\n완료한 구역 보상으로 " +
+                "골드 6,600을 획득했어요.";
+            dungeonBattleReturnButton.gameObject.SetActive(true);
+            dungeonBattleRetryButton.gameObject.SetActive(true);
+            dungeonSkillSection?.gameObject.SetActive(false);
+            SetDungeonResultCardExpanded(true);
+            return "gold-mine=result-timeout,wave=2,reward=6600";
+        }
+
+        public string ShowGoldMineClearPreviewForCapture()
+        {
+            ShowGoldMineBattlePreviewForCapture();
+            goldMineState.pendingClearedWave = 3;
+            goldMineState.pendingCheckpointGold =
+                goldMineBattleConfig.GetCheckpointGold(3, 3);
+            dungeonBattleResultText.text =
+                "광맥 확보 완료\n골드 12,000을 획득했어요.";
+            dungeonBattleReturnButton.gameObject.SetActive(true);
+            dungeonBattleRetryButton.gameObject.SetActive(true);
+            dungeonSkillSection?.gameObject.SetActive(false);
+            SetDungeonResultCardExpanded(true);
+            dungeonClearVfxImage.sprite =
+                dungeonArtCatalog.ClearFrames[
+                    EquipmentDungeonArtCatalog.ClearFrameCount - 1];
+            dungeonClearVfxImage.gameObject.SetActive(true);
+            dungeonClearVfxImage.transform.SetAsLastSibling();
+            dungeonBattleReturnButton.transform.SetAsLastSibling();
+            dungeonBattleRetryButton.transform.SetAsLastSibling();
+            return "gold-mine=result-clear,wave=3,reward=12000";
         }
 
         private void HideTransientPanelsForCapture()

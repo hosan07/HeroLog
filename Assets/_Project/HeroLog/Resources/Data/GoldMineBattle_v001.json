@@ -1,0 +1,78 @@
+{
+  "version": "v001",
+  "source": "HERO_LOG_GOLD_MINE_BATTLE_SPEC_v001",
+  "unlockHighestClearedStage": 15,
+  "dailyEntryMaximum": 2,
+  "dailyResetUtcHour": 0,
+  "durationSeconds": 60.0,
+  "waveTransitionSeconds": 0.8,
+  "partyAttackIntervalSeconds": 0.55,
+  "tierStageStep": 10,
+  "maximumTier": 10,
+  "baseMonsterHealth": 45,
+  "monsterHealthPerTier": 38,
+  "baseMonsterAttackDamage": 10,
+  "monsterAttackDamagePerTier": 7,
+  "checkpointShares": [
+    0.25,
+    0.30,
+    0.45
+  ],
+  "rewardGoldByTier": [
+    5000,
+    8000,
+    12000,
+    17000,
+    23000,
+    30000,
+    38000,
+    47000,
+    57000,
+    68000
+  ],
+  "recommendedPartyPowerByTier": [
+    45000,
+    70000,
+    100000,
+    140000,
+    190000,
+    250000,
+    320000,
+    400000,
+    490000,
+    590000
+  ],
+  "waves": [
+    {
+      "monsterId": "monster.goldSlime",
+      "monsterName": "금빛 슬라임",
+      "count": 5,
+      "healthMultiplier": 1.0,
+      "attackMultiplier": 0.7,
+      "attackIntervalSeconds": 1.15
+    },
+    {
+      "monsterId": "monster.mineBandit",
+      "monsterName": "광산 도굴꾼",
+      "count": 4,
+      "healthMultiplier": 1.35,
+      "attackMultiplier": 1.0,
+      "attackIntervalSeconds": 1.1
+    },
+    {
+      "monsterId": "monster.gildedGolem",
+      "monsterName": "도금 수호 골렘",
+      "count": 1,
+      "healthMultiplier": 6.5,
+      "attackMultiplier": 1.35,
+      "attackIntervalSeconds": 1.5
+    }
+  ],
+  "resultCodes": [
+    "clear",
+    "timeout",
+    "party_defeated",
+    "interrupted"
+  ],
+  "recentTransactionMaximum": 64
+}
