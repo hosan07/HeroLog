@@ -242,6 +242,14 @@ namespace HeroLog.Prototype
         private TMP_Text mageHealthText;
         private TMP_Text rogueHealthText;
         private TMP_Text bossTimerText;
+        private TMP_Text battleStatusEyebrowText;
+        private TMP_Text battleStatusTitleText;
+        private TMP_Text battleStatusTimerText;
+        private TMP_Text battleStatusInstructionText;
+        private TMP_Text battleStatusRewardText;
+        private TMP_Text combatResultTitleText;
+        private TMP_Text combatResultDescriptionText;
+        private TMP_Text combatResultRewardText;
         private Image monsterHealthFill;
         private Image dungeonBattleEnemyFill;
         private Image dungeonBattleMonsterImage;
@@ -285,7 +293,11 @@ namespace HeroLog.Prototype
         private Button goldMineModeButton;
         private Button dungeonBattleReturnButton;
         private Button dungeonBattleRetryButton;
+        private Button combatResultCtaButton;
         private RectTransform battlefieldRoot;
+        private RectTransform battleStatusHeaderRoot;
+        private RectTransform combatResultOverlayRoot;
+        private RectTransform combatResultCard;
         private RectTransform growthPanel;
         private RectTransform equipmentPanel;
         private RectTransform equipmentForgeOverlay;
@@ -376,11 +388,16 @@ namespace HeroLog.Prototype
         private int lastFailedStage;
         private bool isReturningToSafeStage;
         private bool isBossVictoryTransition;
+        private bool isBossTimeoutReturn;
+        private bool bossRewardWasFirstClear;
         private bool isGrowthView;
         private bool isEquipmentView;
         private bool isDungeonView;
         private bool isGoldMineSelected;
         private bool isGoldMineBattleActive;
+        private float combatResultHoldRemaining;
+        private readonly CombatResultTransitionTracker combatResultTransitions =
+            new CombatResultTransitionTracker();
         private bool recoveredInterruptedDungeonRun;
         private GoldMineSettlementResult startupGoldMineRecovery;
         private PetRecoveryStatus startupPetRecoveryStatus;
@@ -710,6 +727,7 @@ namespace HeroLog.Prototype
             }
 
             AdvanceMissionClaimVfx(Time.deltaTime);
+            AdvanceCombatResultPresentation(Time.deltaTime);
             if (dungeonBattlePanel != null &&
                 dungeonBattlePanel.gameObject.activeSelf)
             {
@@ -1124,6 +1142,7 @@ namespace HeroLog.Prototype
             bool isFirstClear =
                 !equipmentFlow.HasClaimedBossFirstClear(
                     bossBattle.StageId);
+            bossRewardWasFirstClear = isFirstClear;
             EquipmentAcquisitionResult reward = isFirstClear
                 ? equipmentFlow.ClaimBossFirstClear(
                     bossBattle.StageId)
@@ -1160,6 +1179,7 @@ namespace HeroLog.Prototype
                 (isFirstClear
                     ? "현재 파티 직업 장비 1개 확정"
                     : T(HeroLogTextKey.BossRepeatReward));
+            SetCombatResultState(CombatResultState.BossVictory);
             SaveEquipmentFlowState();
         }
 
@@ -1177,6 +1197,7 @@ namespace HeroLog.Prototype
             isBossVictoryTransition = false;
             simulation.RestoreStage(bossBattle.StageNumber + 1);
             bossBattle.Reset();
+            ClearCombatResult();
             statusText.text =
                 T(HeroLogTextKey.BossContinue) +
                 " · " +
@@ -1190,6 +1211,7 @@ namespace HeroLog.Prototype
             int returnStage =
                 PartySafeReturnPolicy.GetReturnStage(lastFailedStage);
             isReturningToSafeStage = true;
+            isBossTimeoutReturn = true;
             safeReturnTimeRemaining =
                 partySurvival.SafeReturnDelaySeconds;
             equipmentFlow.LastSafeStageId =
@@ -1202,6 +1224,7 @@ namespace HeroLog.Prototype
                 T(HeroLogTextKey.BossTimeout) +
                 " · " +
                 F(HeroLogTextKey.ReturningSafeStage, returnStage);
+            SetCombatResultState(CombatResultState.BossTimeout);
             SaveEquipmentFlowState();
         }
 
@@ -1417,6 +1440,7 @@ namespace HeroLog.Prototype
             int returnStage =
                 PartySafeReturnPolicy.GetReturnStage(lastFailedStage);
             isReturningToSafeStage = true;
+            isBossTimeoutReturn = false;
             safeReturnTimeRemaining =
                 partySurvival.SafeReturnDelaySeconds;
             equipmentFlow.LastSafeStageId =
@@ -1432,6 +1456,7 @@ namespace HeroLog.Prototype
                 F(HeroLogTextKey.PartyDefeated, lastFailedStage) +
                 " · " +
                 F(HeroLogTextKey.ReturningSafeStage, returnStage);
+            SetCombatResultState(CombatResultState.PartyDefeated);
             SaveEquipmentFlowState();
         }
 
@@ -1442,6 +1467,13 @@ namespace HeroLog.Prototype
                 safeReturnTimeRemaining - deltaTime);
             if (safeReturnTimeRemaining > 0f)
             {
+                if (!isBossTimeoutReturn &&
+                    safeReturnTimeRemaining <=
+                    partySurvival.SafeReturnDelaySeconds - 0.4f)
+                {
+                    SetCombatResultState(
+                        CombatResultState.SafeReturning);
+                }
                 statusText.text = F(
                     HeroLogTextKey.ReturningSafeStage,
                     simulation.Stage);
@@ -1453,6 +1485,75 @@ namespace HeroLog.Prototype
             RefreshActivePartyDamage();
             isReturningToSafeStage = false;
             statusText.text = T(HeroLogTextKey.PartyRecovered);
+            if (isBossTimeoutReturn)
+            {
+                isBossTimeoutReturn = false;
+                ClearCombatResult();
+            }
+            else
+            {
+                SetCombatResultState(
+                    CombatResultState.PartyRecovered);
+                combatResultHoldRemaining = 0.75f;
+            }
+        }
+
+        private void AdvanceCombatResultPresentation(float deltaTime)
+        {
+            if (combatResultTransitions.State !=
+                CombatResultState.PartyRecovered)
+            {
+                return;
+            }
+
+            combatResultHoldRemaining = Mathf.Max(
+                0f,
+                combatResultHoldRemaining - deltaTime);
+            if (combatResultHoldRemaining <= 0f)
+            {
+                ClearCombatResult();
+            }
+        }
+
+        private void SetCombatResultState(CombatResultState state)
+        {
+            if (combatResultTransitions.State == CombatResultState.None &&
+                state != CombatResultState.None)
+            {
+                combatResultHoldRemaining = 0f;
+            }
+
+            combatResultTransitions.TryTransition(state);
+        }
+
+        private void ClearCombatResult()
+        {
+            combatResultTransitions.Reset();
+            combatResultHoldRemaining = 0f;
+            if (combatResultOverlayRoot != null)
+            {
+                combatResultOverlayRoot.gameObject.SetActive(false);
+            }
+        }
+
+        private void HandleCombatResultCallToAction()
+        {
+            if (combatResultTransitions.State ==
+                CombatResultState.BossTimeout)
+            {
+                AdvanceSafeReturn(
+                    partySurvival.SafeReturnDelaySeconds);
+                RefreshInterface();
+                return;
+            }
+
+            if (combatResultTransitions.State ==
+                CombatResultState.BossVictory)
+            {
+                bossVictoryTimeRemaining = 0f;
+                AdvanceBossVictoryTransition(0f);
+                RefreshInterface();
+            }
         }
 
         private void SynchronizePartySurvival()
@@ -2326,6 +2427,7 @@ namespace HeroLog.Prototype
                 battleSkillButtons,
                 battleSkillTexts,
                 partySurvival);
+            RefreshCombatFoundation(isBossPresentation);
 
             if (isBossPresentation)
             {
@@ -2350,6 +2452,161 @@ namespace HeroLog.Prototype
             monsterHealthText.text =
                 $"오른쪽 적  {target.Health}/{target.MaxHealth}";
             monsterHealthFill.fillAmount = target.HealthRatio;
+        }
+
+        private void RefreshCombatFoundation(bool isBossPresentation)
+        {
+            CombatResultSnapshot result =
+                CombatResultOverlay.Snapshot(
+                    combatResultTransitions.State,
+                    bossRewardWasFirstClear);
+            bool showBossHeader =
+                isBossPresentation ||
+                result.State == CombatResultState.BossTimeout ||
+                result.State == CombatResultState.BossVictory;
+
+            if (battleStatusHeaderRoot != null)
+            {
+                battleStatusHeaderRoot.gameObject.SetActive(
+                    showBossHeader);
+            }
+            if (locationText != null)
+            {
+                locationText.gameObject.SetActive(!showBossHeader);
+            }
+            if (progressText != null)
+            {
+                progressText.gameObject.SetActive(!showBossHeader);
+            }
+            if (bossTimerText != null)
+            {
+                bossTimerText.gameObject.SetActive(false);
+            }
+
+            if (showBossHeader)
+            {
+                int seconds = result.State ==
+                    CombatResultState.BossTimeout ||
+                    result.State == CombatResultState.BossVictory
+                        ? 0
+                        : Mathf.CeilToInt(
+                            bossBattle.TimeRemainingSeconds);
+                BattleStatusHeaderSnapshot header =
+                    BattleStatusHeader.Stage10Boss(seconds);
+                battleStatusEyebrowText.text = header.Eyebrow;
+                battleStatusTitleText.text = header.Title;
+                battleStatusTimerText.text = header.Timer;
+                battleStatusTimerText.color =
+                    seconds <= 5
+                        ? HeroLogUiTheme.Danger
+                        : HeroLogUiTheme.Primary;
+                battleStatusInstructionText.text =
+                    header.Instruction;
+                battleStatusRewardText.text = header.Reward;
+            }
+
+            if (combatResultOverlayRoot == null)
+            {
+                return;
+            }
+
+            combatResultOverlayRoot.gameObject.SetActive(
+                result.IsVisible);
+            SetLiveCombatHudVisible(!result.HidesLiveHud);
+            if (!result.IsVisible)
+            {
+                return;
+            }
+
+            combatResultOverlayRoot.SetAsLastSibling();
+            combatResultTitleText.text = result.Title;
+            combatResultDescriptionText.text = result.Description;
+            combatResultRewardText.text = result.Reward;
+            combatResultRewardText.transform.parent.gameObject.SetActive(
+                !string.IsNullOrWhiteSpace(result.Reward));
+            combatResultCtaButton.gameObject.SetActive(
+                result.HasCallToAction);
+            if (result.HasCallToAction)
+            {
+                combatResultCtaButton
+                    .GetComponentInChildren<TMP_Text>()
+                    .text = result.CallToAction;
+                combatResultCtaButton.interactable = true;
+            }
+
+            Color markColor = result.State switch
+            {
+                CombatResultState.BossVictory =>
+                    HeroLogUiTheme.Success,
+                CombatResultState.PartyRecovered =>
+                    HeroLogUiTheme.Success,
+                CombatResultState.BossTimeout =>
+                    HeroLogUiTheme.Danger,
+                CombatResultState.PartyDefeated =>
+                    HeroLogUiTheme.Danger,
+                _ => HeroLogUiTheme.Action
+            };
+            Transform mark = combatResultCard.Find("ResultMark");
+            if (mark != null)
+            {
+                mark.GetComponent<Image>().color = markColor;
+            }
+        }
+
+        private void SetLiveCombatHudVisible(bool visible)
+        {
+            SetParentActive(warriorHealthFill, visible);
+            SetParentActive(rogueHealthFill, visible);
+            SetParentActive(archerHealthFill, visible);
+            SetParentActive(mageHealthFill, visible);
+            SetParentActive(monsterHealthFill, visible);
+
+            if (targetMarker != null)
+            {
+                targetMarker.gameObject.SetActive(visible);
+            }
+            if (statusText != null)
+            {
+                statusText.gameObject.SetActive(visible);
+            }
+            if (warriorPurchaseButton != null)
+            {
+                warriorPurchaseButton.gameObject.SetActive(visible);
+            }
+            if (battleDropLogText != null)
+            {
+                battleDropLogText.transform.parent.gameObject.SetActive(
+                    visible);
+            }
+            if (battleSkillSection != null)
+            {
+                battleSkillSection.gameObject.SetActive(
+                    visible &&
+                    !isGrowthView &&
+                    !isEquipmentView &&
+                    !isDungeonView);
+            }
+            if (missionEntryButton != null)
+            {
+                missionEntryButton.gameObject.SetActive(
+                    visible && !isBossPresentationVisible());
+            }
+        }
+
+        private static void SetParentActive(
+            Graphic child,
+            bool active)
+        {
+            if (child != null && child.transform.parent != null)
+            {
+                child.transform.parent.gameObject.SetActive(active);
+            }
+        }
+
+        private bool isBossPresentationVisible()
+        {
+            return battleStatusHeaderRoot != null &&
+                battleStatusHeaderRoot.gameObject.activeSelf;
         }
 
         private void RefreshSkillBar(
@@ -2588,6 +2845,7 @@ namespace HeroLog.Prototype
             BuildDungeonBattlePanel(safeArea);
             BuildSkillInterfaces(safeArea);
             BuildBottomNavigation(safeArea);
+            BuildCombatResultInterfaces(safeArea);
             BuildMissionOverlay(safeArea);
             BuildOfflinePanel(safeArea);
             BuildSaveStatusInterface(safeArea);
@@ -4301,9 +4559,9 @@ namespace HeroLog.Prototype
                 "Header",
                 safeArea,
                 Cream,
-                new Vector2(0f, 0.83f),
+                new Vector2(0f, 1f),
                 Vector2.one,
-                Vector2.zero,
+                new Vector2(0f, -AppSafeAreaScaffold.TopBarHeight),
                 Vector2.zero);
 
             CreateText(
@@ -4365,10 +4623,15 @@ namespace HeroLog.Prototype
                 "Battlefield",
                 safeArea,
                 new Color32(245, 251, 224, 92),
-                new Vector2(0.04f, 0.285f),
-                new Vector2(0.96f, 0.82f),
                 Vector2.zero,
-                Vector2.zero);
+                Vector2.one,
+                new Vector2(
+                    AppSafeAreaScaffold.HorizontalPadding,
+                    AppSafeAreaScaffold.CombatFieldBottom),
+                new Vector2(
+                    -AppSafeAreaScaffold.HorizontalPadding,
+                    -AppSafeAreaScaffold.TopBarHeight -
+                    AppSafeAreaScaffold.SectionGap));
             battlefieldRoot = field;
 
             BuildGroundTrack(field);
@@ -4412,6 +4675,8 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 FontStyle.Bold);
             bossTimerText.gameObject.SetActive(false);
+
+            BuildBattleStatusHeader(field);
 
             CreatePartyHealthBar(
                 "WarriorHealth",
@@ -4753,6 +5018,202 @@ namespace HeroLog.Prototype
             battleDropIcon.enabled = false;
             acquisitionRuleButton.onClick.AddListener(
                 ShowAcquisitionRuleSummary);
+        }
+
+        private void BuildBattleStatusHeader(RectTransform field)
+        {
+            battleStatusHeaderRoot = CreateImage(
+                "BattleStatusHeader",
+                field,
+                new Color32(255, 253, 247, 238),
+                new Vector2(0.025f, 0.765f),
+                new Vector2(0.975f, 0.985f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                battleStatusHeaderRoot,
+                new Color32(255, 253, 247, 238),
+                HeroLogUiTheme.Primary,
+                addShadow: true);
+
+            battleStatusEyebrowText = CreateText(
+                "Eyebrow",
+                battleStatusHeaderRoot,
+                "스테이지 10 보스",
+                HeroLogUiTheme.CaptionSize,
+                HeroLogUiTheme.Danger,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.04f, 0.70f),
+                new Vector2(0.42f, 0.97f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            battleStatusTitleText = CreateText(
+                "BossName",
+                battleStatusHeaderRoot,
+                "숲지기 골렘",
+                HeroLogUiTheme.SubtitleSize,
+                HeroLogUiTheme.Primary,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.04f, 0.43f),
+                new Vector2(0.55f, 0.74f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            battleStatusTimerText = CreateText(
+                "Timer",
+                battleStatusHeaderRoot,
+                "남은 시간 00:30",
+                HeroLogUiTheme.LabelSize,
+                HeroLogUiTheme.Primary,
+                TextAnchor.MiddleRight,
+                new Vector2(0.52f, 0.59f),
+                new Vector2(0.96f, 0.92f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            battleStatusInstructionText = CreateText(
+                "Instruction",
+                battleStatusHeaderRoot,
+                "30초 안에 숲의 수호자를 쓰러뜨리세요",
+                HeroLogUiTheme.BodySize,
+                HeroLogUiTheme.Primary,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.04f, 0.19f),
+                new Vector2(0.96f, 0.46f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            battleStatusRewardText = CreateText(
+                "Reward",
+                battleStatusHeaderRoot,
+                "첫 처치 보상 · 현재 파티 직업 장비 1개 확정",
+                HeroLogUiTheme.CaptionSize,
+                HeroLogUiTheme.Secondary,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.04f, 0.01f),
+                new Vector2(0.96f, 0.23f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            battleStatusHeaderRoot.gameObject.SetActive(false);
+        }
+
+        private void BuildCombatResultInterfaces(RectTransform safeArea)
+        {
+            combatResultOverlayRoot = CreateImage(
+                "CombatResultOverlay",
+                safeArea,
+                BottomSheetModal.Dim,
+                Vector2.zero,
+                Vector2.one,
+                new Vector2(
+                    0f,
+                    AppSafeAreaScaffold.BottomNavigationHeight),
+                new Vector2(
+                    0f,
+                    -AppSafeAreaScaffold.TopBarHeight));
+            combatResultOverlayRoot
+                .GetComponent<Image>().raycastTarget = true;
+
+            combatResultCard = CreateImage(
+                "BottomSheetModal",
+                combatResultOverlayRoot,
+                HeroLogUiTheme.Surface,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            combatResultCard.sizeDelta = new Vector2(342f, 296f);
+            combatResultCard.anchoredPosition = new Vector2(0f, -36f);
+            StyleRoundedPanel(
+                combatResultCard,
+                HeroLogUiTheme.Surface,
+                HeroLogUiTheme.Primary,
+                addShadow: true);
+
+            RectTransform resultMark = CreateImage(
+                "ResultMark",
+                combatResultCard,
+                HeroLogUiTheme.Action,
+                new Vector2(0.5f, 0.83f),
+                new Vector2(0.5f, 0.83f),
+                Vector2.zero,
+                Vector2.zero);
+            resultMark.sizeDelta = new Vector2(44f, 8f);
+            StyleRoundedPanel(
+                resultMark,
+                HeroLogUiTheme.Action,
+                Color.clear,
+                addShadow: false);
+
+            combatResultTitleText = CreateText(
+                "Title",
+                combatResultCard,
+                "보스 격파!",
+                HeroLogUiTheme.TitleSize,
+                HeroLogUiTheme.Primary,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.06f, 0.66f),
+                new Vector2(0.94f, 0.82f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            combatResultDescriptionText = CreateText(
+                "Description",
+                combatResultCard,
+                "현재 파티 직업 장비 1개 확정",
+                HeroLogUiTheme.BodySize,
+                HeroLogUiTheme.Secondary,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.07f, 0.49f),
+                new Vector2(0.93f, 0.66f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            RectTransform rewardCard = CreateImage(
+                "RewardCard",
+                combatResultCard,
+                HeroLogUiTheme.SurfaceSubtle,
+                new Vector2(0.06f, 0.25f),
+                new Vector2(0.94f, 0.48f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                rewardCard,
+                HeroLogUiTheme.SurfaceSubtle,
+                HeroLogUiTheme.Border,
+                addShadow: false);
+            combatResultRewardText = CreateText(
+                "Reward",
+                rewardCard,
+                "첫 처치 확정 보상이 가방에 반영됐어요.",
+                HeroLogUiTheme.SubtitleSize,
+                HeroLogUiTheme.Primary,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.05f, 0.05f),
+                new Vector2(0.95f, 0.95f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            combatResultCtaButton = CreateButton(
+                "PrimaryCta",
+                combatResultCard,
+                "다음 스테이지로",
+                HeroLogUiTheme.Action,
+                HeroLogUiTheme.Primary,
+                new Vector2(0.06f, 0.055f),
+                new Vector2(0.94f, 0.215f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedButton(
+                combatResultCtaButton,
+                HeroLogUiTheme.Action);
+            combatResultCtaButton.onClick.AddListener(
+                HandleCombatResultCallToAction);
+            combatResultOverlayRoot.gameObject.SetActive(false);
         }
 
         private void CreatePartyHealthBar(
@@ -6898,10 +7359,17 @@ namespace HeroLog.Prototype
                 "BattleSkillSection",
                 safeArea,
                 SkillUiTokens.Card,
-                new Vector2(0.04f, 0.145f),
-                new Vector2(0.96f, 0.278f),
                 Vector2.zero,
-                Vector2.zero);
+                new Vector2(1f, 0f),
+                new Vector2(
+                    AppSafeAreaScaffold.HorizontalPadding,
+                    AppSafeAreaScaffold.BottomNavigationHeight +
+                    AppSafeAreaScaffold.SectionGap),
+                new Vector2(
+                    -AppSafeAreaScaffold.HorizontalPadding,
+                    AppSafeAreaScaffold.CombatDockHeight +
+                    AppSafeAreaScaffold.BottomNavigationHeight +
+                    AppSafeAreaScaffold.SectionGap));
             StyleRoundedPanel(
                 battleSkillSection,
                 SkillUiTokens.Card,
@@ -9385,10 +9853,18 @@ namespace HeroLog.Prototype
 
         public string ShowPartyDefeatPreviewForCapture()
         {
+            PrepareCombatPreviewForCapture();
+            ClearCombatResult();
+            bossBattle.Reset();
+            isBossVictoryTransition = false;
+            isReturningToSafeStage = false;
+            isBossTimeoutReturn = false;
+            simulation.RestoreStage(8);
+            partySurvival.RestoreFullHealth();
             PartySurvivalStepResult result =
-                partySurvival.Advance(
+                partySurvival.AdvanceWithDamage(
                     120f,
-                    simulation.Stage,
+                    999999,
                     canMonsterAttack: true);
             HandlePartySurvivalResult(result);
             RefreshInterface();
@@ -9412,11 +9888,14 @@ namespace HeroLog.Prototype
         public string ShowStage10BossPreviewForCapture()
         {
             ShowAdventureView();
+            PrepareCombatPreviewForCapture();
+            ClearCombatResult();
             simulation.RestoreStage(bossBattle.StageNumber);
             partySurvival.RestoreFullHealth();
             bossBattle.Start();
             skillLoadouts.ResetRuntime();
             isReturningToSafeStage = false;
+            isBossTimeoutReturn = false;
             isBossVictoryTransition = false;
             RefreshActivePartyDamage();
             AnimateBattle();
@@ -9451,6 +9930,7 @@ namespace HeroLog.Prototype
                 0.55f,
                 bossBattle.MaxHealth);
             HandleBossVictory();
+            bossRewardWasFirstClear = true;
             AnimateBattle();
             RefreshInterface();
             bool rewarded =
@@ -9460,6 +9940,23 @@ namespace HeroLog.Prototype
                 $"victory={isBossVictoryTransition}, " +
                 $"stage={simulation.Stage}, " +
                 $"rewarded={rewarded}";
+        }
+
+        private void PrepareCombatPreviewForCapture()
+        {
+            offlinePanel?.gameObject.SetActive(false);
+            saveStatusPanel?.gameObject.SetActive(false);
+            missionOverlay?.gameObject.SetActive(false);
+            petGachaResultOverlay?.gameObject.SetActive(false);
+            skillInfoOverlay?.gameObject.SetActive(false);
+            equipmentForgeOverlay?.gameObject.SetActive(false);
+            mageRecruitmentOverlay?.gameObject.SetActive(false);
+            dungeonBattlePanel?.gameObject.SetActive(false);
+            growthPanel?.gameObject.SetActive(false);
+            equipmentPanel?.gameObject.SetActive(false);
+            dungeonPanel?.gameObject.SetActive(false);
+            battlefieldRoot?.gameObject.SetActive(true);
+            battleSkillSection?.gameObject.SetActive(true);
         }
 
         private void BuildGrowthPanel(RectTransform safeArea)
@@ -11804,9 +12301,11 @@ namespace HeroLog.Prototype
                 safeArea,
                 Cream,
                 Vector2.zero,
-                new Vector2(1f, 0.14f),
+                new Vector2(1f, 0f),
                 Vector2.zero,
-                Vector2.zero);
+                new Vector2(
+                    0f,
+                    AppSafeAreaScaffold.BottomNavigationHeight));
 
             HeroLogTextKey[] labelKeys =
             {
