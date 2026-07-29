@@ -180,6 +180,7 @@ namespace HeroLog.Prototype
         private TMP_Text petPityText;
         private TMP_Text petUnlockText;
         private TMP_Text petUnlockEyebrowText;
+        private TMP_Text petLevelCostText;
         private Image petRepresentativeImage;
         private RectTransform petLockCard;
         private RectTransform petRepresentativeCard;
@@ -337,6 +338,12 @@ namespace HeroLog.Prototype
         private TMP_Text equipmentForgeProgressText;
         private TMP_Text equipmentForgeCostText;
         private TMP_Text equipmentForgeStatusText;
+        private Image equipmentForgeItemIcon;
+        private Image equipmentForgeCurrentIcon;
+        private Image equipmentForgeNextIcon;
+        private RectTransform equipmentForgeCurrentFrame;
+        private RectTransform equipmentForgeNextFrame;
+        private Image equipmentForgePityFill;
         private Image equipmentForgeEffectImage;
         private bool isForgePromotionTab;
         private Button saveStatusPrimaryButton;
@@ -1670,13 +1677,9 @@ namespace HeroLog.Prototype
             if (!isReturningToSafeStage &&
                 (showBoss || simulation.HasCurrentTarget))
             {
-                MonsterVisual targetVisual = showBoss
-                    ? firstMonster
-                    : GetMonsterVisual(simulation.CurrentTarget.Id);
                 targetMarker.gameObject.SetActive(true);
-                targetMarker.rectTransform.anchoredPosition = new Vector2(
-                    targetVisual.Root.anchoredPosition.x,
-                    76f);
+                targetMarker.rectTransform.anchoredPosition =
+                    Vector2.zero;
                 targetMarker.text = T(HeroLogTextKey.Target);
             }
             else
@@ -4821,12 +4824,12 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.LabelSize,
                 Coral,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.5f, 0.5f),
-                new Vector2(0.5f, 0.5f),
+                new Vector2(0.03f, 0.535f),
+                new Vector2(0.97f, 0.575f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
-            targetMarker.rectTransform.sizeDelta = new Vector2(92f, 24f);
+            targetMarker.rectTransform.sizeDelta = Vector2.zero;
 
             RectTransform survivalEffect = CreateImage(
                 "SurvivalEffect",
@@ -6196,6 +6199,11 @@ namespace HeroLog.Prototype
                 new Vector2(0.95f, 0.8f),
                 Vector2.zero,
                 Vector2.zero);
+            StyleRoundedPanel(
+                card,
+                HeroLogUiTokens.Paper,
+                HeroLogUiTokens.Ink,
+                addShadow: true);
 
             CreateText(
                 "ForgeEyebrow",
@@ -6245,6 +6253,7 @@ namespace HeroLog.Prototype
                 new Vector2(0.96f, 0.95f),
                 Vector2.zero,
                 Vector2.zero);
+            StyleSecondaryButton(closeButton);
             closeButton.onClick.AddListener(HideEquipmentForge);
 
             RectTransform itemCard = CreateImage(
@@ -6255,6 +6264,33 @@ namespace HeroLog.Prototype
                 new Vector2(0.95f, 0.75f),
                 Vector2.zero,
                 Vector2.zero);
+            StylePaperCard(itemCard, important: true);
+            RectTransform itemIconTile = CreateImage(
+                "ForgeItemIconTile",
+                itemCard,
+                HeroLogUiTokens.Cream,
+                new Vector2(0f, 0.5f),
+                new Vector2(0f, 0.5f),
+                new Vector2(12f, 0f),
+                new Vector2(12f, 0f));
+            itemIconTile.pivot = new Vector2(0f, 0.5f);
+            itemIconTile.sizeDelta = Vector2.one * 56f;
+            StyleRoundedPanel(
+                itemIconTile,
+                HeroLogUiTokens.Cream,
+                HeroLogUiTokens.Line,
+                addShadow: false);
+            RectTransform itemIcon = CreateImage(
+                "ForgeItemIcon",
+                itemIconTile,
+                Color.white,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            itemIcon.sizeDelta = Vector2.one * 48f;
+            equipmentForgeItemIcon = itemIcon.GetComponent<Image>();
+            equipmentForgeItemIcon.preserveAspect = true;
             equipmentForgeItemText = CreateText(
                 "ForgeItem",
                 itemCard,
@@ -6262,7 +6298,7 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.BodySize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.04f, 0.08f),
+                new Vector2(0.23f, 0.08f),
                 new Vector2(0.96f, 0.92f),
                 Vector2.zero,
                 Vector2.zero,
@@ -6292,6 +6328,12 @@ namespace HeroLog.Prototype
                 () => SelectForgeTab(false));
             equipmentForgePromoteTabButton.onClick.AddListener(
                 () => SelectForgeTab(true));
+            StyleSegmentedTab(
+                equipmentForgeEnhanceTabButton,
+                selected: true);
+            StyleSegmentedTab(
+                equipmentForgePromoteTabButton,
+                selected: false);
 
             RectTransform progressCard = CreateImage(
                 "ForgeProgressCard",
@@ -6301,6 +6343,65 @@ namespace HeroLog.Prototype
                 new Vector2(0.95f, 0.51f),
                 Vector2.zero,
                 Vector2.zero);
+            equipmentForgeCurrentFrame = CreateImage(
+                "ForgeCurrentFrame",
+                progressCard,
+                HeroLogUiTokens.Cream,
+                new Vector2(0f, 0.5f),
+                new Vector2(0f, 0.5f),
+                new Vector2(12f, 7f),
+                new Vector2(12f, 7f));
+            equipmentForgeCurrentFrame.pivot =
+                new Vector2(0f, 0.5f);
+            equipmentForgeCurrentFrame.sizeDelta =
+                Vector2.one * 64f;
+            StyleRoundedPanel(
+                equipmentForgeCurrentFrame,
+                HeroLogUiTokens.Cream,
+                HeroLogUiTokens.Line,
+                addShadow: false);
+            RectTransform currentIcon = CreateImage(
+                "Icon",
+                equipmentForgeCurrentFrame,
+                Color.white,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            currentIcon.sizeDelta = Vector2.one * 52f;
+            equipmentForgeCurrentIcon =
+                currentIcon.GetComponent<Image>();
+            equipmentForgeCurrentIcon.preserveAspect = true;
+
+            equipmentForgeNextFrame = CreateImage(
+                "ForgeNextFrame",
+                progressCard,
+                HeroLogUiTokens.Cream,
+                new Vector2(1f, 0.5f),
+                new Vector2(1f, 0.5f),
+                new Vector2(-12f, 7f),
+                new Vector2(-12f, 7f));
+            equipmentForgeNextFrame.pivot =
+                new Vector2(1f, 0.5f);
+            equipmentForgeNextFrame.sizeDelta =
+                Vector2.one * 64f;
+            StyleRoundedPanel(
+                equipmentForgeNextFrame,
+                HeroLogUiTokens.Cream,
+                HeroLogUiTokens.Line,
+                addShadow: false);
+            RectTransform nextIcon = CreateImage(
+                "Icon",
+                equipmentForgeNextFrame,
+                Color.white,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            nextIcon.sizeDelta = Vector2.one * 52f;
+            equipmentForgeNextIcon =
+                nextIcon.GetComponent<Image>();
+            equipmentForgeNextIcon.preserveAspect = true;
             equipmentForgeProgressText = CreateText(
                 "ForgeProgress",
                 progressCard,
@@ -6308,11 +6409,15 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.SubtitleSize,
                 Navy,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.04f, 0.48f),
-                new Vector2(0.96f, 0.96f),
+                new Vector2(0.22f, 0.50f),
+                new Vector2(0.78f, 0.96f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
+            equipmentForgeProgressText.enableAutoSizing = true;
+            equipmentForgeProgressText.fontSizeMin = 9f;
+            equipmentForgeProgressText.fontSizeMax =
+                HeroLogUiTheme.SubtitleSize;
             equipmentForgeCostText = CreateText(
                 "ForgeCost",
                 progressCard,
@@ -6320,11 +6425,36 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.CaptionSize,
                 Navy,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.04f, 0.05f),
-                new Vector2(0.96f, 0.52f),
+                new Vector2(0.22f, 0.12f),
+                new Vector2(0.78f, 0.52f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Normal);
+            equipmentForgeCostText.enableAutoSizing = true;
+            equipmentForgeCostText.fontSizeMin = 7f;
+            equipmentForgeCostText.fontSizeMax =
+                HeroLogUiTheme.CaptionSize;
+            RectTransform pityTrack = CreateImage(
+                "ForgePityTrack",
+                progressCard,
+                HeroLogUiTokens.Line,
+                new Vector2(0.05f, 0.05f),
+                new Vector2(0.95f, 0.05f),
+                Vector2.zero,
+                Vector2.zero);
+            pityTrack.sizeDelta = new Vector2(0f, 8f);
+            RectTransform pityFill = CreateImage(
+                "ForgePityFill",
+                pityTrack,
+                HeroLogUiTokens.Violet,
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero);
+            pityFill.anchorMax = new Vector2(0f, 1f);
+            equipmentForgePityFill =
+                pityFill.GetComponent<Image>();
+            pityTrack.gameObject.SetActive(false);
 
             equipmentForgeActionButton = CreateButton(
                 "ForgeAction",
@@ -6338,6 +6468,7 @@ namespace HeroLog.Prototype
                 Vector2.zero);
             equipmentForgeActionButton.onClick.AddListener(
                 TryForgeSelectedEquipment);
+            StylePrimaryButton(equipmentForgeActionButton);
 
             equipmentForgeStatusText = CreateText(
                 "ForgeStatus",
@@ -6599,15 +6730,38 @@ namespace HeroLog.Prototype
                 $"{GetEquipmentDisplayName(item)}  +" +
                 $"{item.EnhancementLevel}  ·  " +
                 F(HeroLogTextKey.CombatPower, item.CombatPower);
-
-            equipmentForgeEnhanceTabButton.targetGraphic.color =
-                isForgePromotionTab
-                    ? HeroLogUiTheme.SurfaceSubtle
+            equipmentForgeItemIcon.sprite =
+                GetEquipmentSprite(
+                    selectedEquipmentClass,
+                    (int)item.Slot);
+            equipmentForgeItemIcon.color =
+                equipmentForgeItemIcon.sprite == null
+                    ? HeroLogUiTokens.Secondary
                     : Color.white;
-            equipmentForgePromoteTabButton.targetGraphic.color =
-                isForgePromotionTab
-                    ? Color.white
-                    : HeroLogUiTheme.SurfaceSubtle;
+            equipmentForgeCurrentIcon.sprite =
+                equipmentForgeItemIcon.sprite;
+            equipmentForgeNextIcon.sprite =
+                equipmentForgeItemIcon.sprite;
+            equipmentForgeCurrentIcon.color =
+                equipmentForgeItemIcon.color;
+            equipmentForgeNextIcon.color =
+                equipmentForgeItemIcon.color;
+            equipmentForgeCurrentFrame.GetComponent<Image>().color =
+                GetRarityBackground(item.Rarity);
+            EquipmentRarity previewNextRarity =
+                isForgePromotionTab &&
+                item.Rarity != EquipmentRarity.Mythic
+                    ? (EquipmentRarity)((int)item.Rarity + 1)
+                    : item.Rarity;
+            equipmentForgeNextFrame.GetComponent<Image>().color =
+                GetRarityBackground(previewNextRarity);
+
+            StyleSegmentedTab(
+                equipmentForgeEnhanceTabButton,
+                selected: !isForgePromotionTab);
+            StyleSegmentedTab(
+                equipmentForgePromoteTabButton,
+                selected: isForgePromotionTab);
 
             bool isMythic =
                 item.Rarity == EquipmentRarity.Mythic;
@@ -6617,18 +6771,21 @@ namespace HeroLog.Prototype
             bool enoughDust;
             if (!isForgePromotionTab)
             {
+                equipmentForgePityFill.transform.parent.gameObject
+                    .SetActive(false);
                 equipmentForgeProgressText.text =
                     atCap
-                        ? $"+{item.EnhancementLevel}  ·  MAX"
-                        : $"현재  +{item.EnhancementLevel}" +
-                            $"     →     다음  +" +
+                        ? $"강화 레벨 {item.EnhancementLevel} / " +
+                            $"{item.EnhancementCap}"
+                        : $"현재 +{item.EnhancementLevel}" +
+                            $"     →     다음 +" +
                             $"{item.EnhancementLevel + 1}";
                 equipmentForgeCostText.text =
-                    $"강화 단계 {item.EnhancementLevel} / " +
-                    $"{item.EnhancementCap}    ·    성공 확률 100%\n" +
-                    $"골드 {item.NextEnhancementGoldCost:N0}    ·    " +
-                    $"강화 가루 {item.NextEnhancementDustCost}    ·    " +
-                    "스탯 증가 +4%";
+                    $"강화 레벨 {item.EnhancementLevel} / " +
+                    $"{item.EnhancementCap}  ·  성공 확률 100%\n" +
+                    $"골드 {item.NextEnhancementGoldCost:N0}  ·  " +
+                    $"강화 가루 {item.NextEnhancementDustCost}  ·  " +
+                    "능력치 +4%";
                 enoughGold =
                     gold >= item.NextEnhancementGoldCost;
                 enoughDust =
@@ -6645,21 +6802,25 @@ namespace HeroLog.Prototype
                 if (atCap)
                 {
                     equipmentForgeStatusText.text =
-                        T(HeroLogTextKey.ForgeMaximumEnhancement);
+                        HeroLogContentVisualSync.ForgeMaximumMessage;
                 }
-                else if (!enoughGold)
+                else if (!enoughGold || !enoughDust)
                 {
                     equipmentForgeStatusText.text =
-                        T(HeroLogTextKey.ForgeGoldShortage);
+                        HeroLogContentVisualSync.GetForgeShortageMessage(
+                            enoughGold,
+                            enoughDust);
                 }
-                else if (!enoughDust)
+                else
                 {
                     equipmentForgeStatusText.text =
-                        T(HeroLogTextKey.ForgeDustShortage);
+                        "강화 성공률은 항상 100%입니다.";
                 }
             }
             else
             {
+                equipmentForgePityFill.transform.parent.gameObject
+                    .SetActive(true);
                 string nextRarity = isMythic
                     ? HeroLogLocalization.RarityName(item.Rarity)
                     : HeroLogLocalization.RarityName(
@@ -6668,18 +6829,23 @@ namespace HeroLog.Prototype
                     item.EffectivePromotionChance >= 1f;
                 equipmentForgeProgressText.text =
                     $"{HeroLogLocalization.RarityName(item.Rarity)} " +
-                    $"+{item.EnhancementLevel}     →     " +
+                    $"+{item.EnhancementLevel}   →   " +
                     $"{nextRarity} +" +
                     $"{item.EnhancementLevel}";
                 equipmentForgeCostText.text =
-                    $"현재 성공 확률 " +
-                    $"{item.EffectivePromotionChance:P0}    ·    " +
+                    $"성공 확률 {item.EffectivePromotionChance:P0}  ·  " +
                     $"누적 실패 {item.PromotionFailureCount}회\n" +
-                    $"골드 {item.PromotionGoldCost:N0}    ·    " +
-                    $"강화 가루 {item.PromotionDustCost}    ·    " +
-                    (guaranteed
-                        ? T(HeroLogTextKey.ForgePityGuaranteed)
-                        : "강화 레벨 유지");
+                    $"골드 {item.PromotionGoldCost:N0}  ·  " +
+                    $"강화 가루 {item.PromotionDustCost}\n" +
+                    $"실패할 때마다 성공 확률이 " +
+                    $"{item.FailurePity * 100f:0}%p 올라갑니다.";
+                float pityFill =
+                    HeroLogContentVisualSync.GetPromotionPityFill(
+                        item.PromotionFailureCount,
+                        item.PromotionChance,
+                        item.FailurePity);
+                equipmentForgePityFill.rectTransform.anchorMax =
+                    new Vector2(pityFill, 1f);
                 enoughGold =
                     gold >= item.PromotionGoldCost;
                 enoughDust =
@@ -6699,22 +6865,30 @@ namespace HeroLog.Prototype
                 if (isMythic)
                 {
                     equipmentForgeStatusText.text =
-                        T(HeroLogTextKey.ForgeMaximumEnhancement);
+                        HeroLogContentVisualSync.ForgeMaximumMessage;
                 }
                 else if (!atCap)
                 {
                     equipmentForgeStatusText.text =
-                        T(HeroLogTextKey.ForgePromotionLocked);
+                        HeroLogContentVisualSync
+                            .ForgePromotionLockedMessage;
                 }
-                else if (!enoughGold)
+                else if (!enoughGold || !enoughDust)
                 {
                     equipmentForgeStatusText.text =
-                        T(HeroLogTextKey.ForgeGoldShortage);
+                        HeroLogContentVisualSync.GetForgeShortageMessage(
+                            enoughGold,
+                            enoughDust);
                 }
-                else if (!enoughDust)
+                else
                 {
                     equipmentForgeStatusText.text =
-                        T(HeroLogTextKey.ForgeDustShortage);
+                        guaranteed
+                            ? T(HeroLogTextKey.ForgePityGuaranteed)
+                            : HeroLogContentVisualSync
+                                .ForgePromotionLevelPreserved + "\n" +
+                              HeroLogContentVisualSync
+                                .ForgeFailureIsSafe;
                 }
             }
         }
@@ -7938,7 +8112,7 @@ namespace HeroLog.Prototype
             skillInfoOverlay = CreateImage(
                 "SkillInfoOverlay",
                 safeArea,
-                new Color32(18, 35, 48, 188),
+                new Color32(24, 34, 48, 179),
                 Vector2.zero,
                 Vector2.one,
                 Vector2.zero,
@@ -7948,8 +8122,8 @@ namespace HeroLog.Prototype
                 "SkillInfoCard",
                 skillInfoOverlay,
                 Cream,
-                new Vector2(0.04f, 0.055f),
-                new Vector2(0.96f, 0.63f),
+                new Vector2(0.031f, 0.055f),
+                new Vector2(0.969f, 0.63f),
                 Vector2.zero,
                 Vector2.zero);
             StyleRoundedPanel(
@@ -8177,7 +8351,9 @@ namespace HeroLog.Prototype
                 skillManageButton.interactable = false;
                 skillManageButton.targetGraphic.color =
                     HeroLogUiTheme.Disabled;
-                skillManageButtonText.text = "합류 필요";
+                skillManageButtonText.text =
+                    HeroLogContentVisualSync.SkillManageLabel;
+                skillInfoBlockedText.text = "모험가 합류가 필요합니다.";
             }
             else
             {
@@ -8185,7 +8361,7 @@ namespace HeroLog.Prototype
                 {
                     SkillSlotVisualState.Ready => "사용 가능",
                     SkillSlotVisualState.Cooldown =>
-                        $"재사용 대기 {Mathf.CeilToInt(slot.CooldownRemaining)}초",
+                        $"{slot.CooldownRemaining:0.0}초 후 사용 가능",
                     SkillSlotVisualState.Incapacitated => "전투불능",
                     _ => "잠김"
                 };
@@ -8206,7 +8382,7 @@ namespace HeroLog.Prototype
                 skillInfoEffectText.text =
                     slot.Skill.effectDescription;
                 skillInfoTargetText.text =
-                    $"대상/조건                      " +
+                    $"공격 대상                     " +
                     $"{slot.Skill.targetDescription}";
                 skillInfoCooldownText.text =
                     $"재사용 대기시간               " +
@@ -8216,21 +8392,23 @@ namespace HeroLog.Prototype
                 bool canManage =
                     selectedSkillInfoContext ==
                     SkillBattleContext.MainWave;
-                skillManageButton.interactable = canManage;
-                skillManageButton.targetGraphic.color =
-                    canManage ? Gold : HeroLogUiTheme.Disabled;
-                skillManageButtonText.text = canManage
-                    ? "스킬 관리"
-                    : "현재 전투가 끝난 후 변경";
-                if (!canManage)
-                {
-                    skillInfoBlockedText.text =
-                        T(HeroLogTextKey.SkillChangeBlocked);
-                }
+                ApplySkillManageAvailability(canManage);
             }
 
             skillInfoOverlay.SetAsLastSibling();
             skillInfoOverlay.gameObject.SetActive(true);
+        }
+
+        private void ApplySkillManageAvailability(bool canManage)
+        {
+            skillManageButton.interactable = canManage;
+            skillManageButton.targetGraphic.color =
+                canManage ? Gold : HeroLogUiTheme.Disabled;
+            skillManageButtonText.text =
+                HeroLogContentVisualSync.SkillManageLabel;
+            skillInfoBlockedText.text = canManage
+                ? string.Empty
+                : HeroLogContentVisualSync.SkillManageBlocked;
         }
 
         private void OpenSelectedSkillManagement()
@@ -8373,6 +8551,7 @@ namespace HeroLog.Prototype
             dungeonBattlePanel.gameObject.SetActive(true);
             battleSkillSection?.gameObject.SetActive(false);
             dungeonBattlePanel.SetAsLastSibling();
+            bottomNavigationRoot?.gameObject.SetActive(true);
             BringShellToFront();
             RefreshNavigation();
             RefreshDungeonBattleInterface();
@@ -9722,6 +9901,7 @@ namespace HeroLog.Prototype
             dungeonPanel.gameObject.SetActive(false);
             dungeonBattlePanel.gameObject.SetActive(true);
             dungeonBattlePanel.SetAsLastSibling();
+            bottomNavigationRoot?.gameObject.SetActive(true);
             BringShellToFront();
             RefreshNavigation();
             RefreshDungeonBattleInterface();
@@ -10304,7 +10484,7 @@ namespace HeroLog.Prototype
         public string ShowEquipmentForgeEnhancementPreviewForCapture()
         {
             PrepareEquipmentForgePreview(
-                enhancementLevel: 24,
+                enhancementLevel: 19,
                 promotionFailureCount: 0,
                 showPromotion: false);
             return
@@ -10314,8 +10494,8 @@ namespace HeroLog.Prototype
         public string ShowEquipmentForgePromotionPreviewForCapture()
         {
             PrepareEquipmentForgePreview(
-                enhancementLevel: 25,
-                promotionFailureCount: 22,
+                enhancementLevel: 20,
+                promotionFailureCount: 0,
                 showPromotion: true);
             return
                 $"forge=promote, gold={gold}, dust={party.ForgeDust}";
@@ -10502,8 +10682,13 @@ namespace HeroLog.Prototype
                 skillLoadouts.GetSkills(
                     AdventurerClass.Archer,
                     party);
+            AdventurerSkillSnapshot[] mageSkills =
+                skillLoadouts.GetSkills(
+                    AdventurerClass.Mage,
+                    party);
             if (warriorSkills.Length == 0 ||
-                archerSkills.Length == 0)
+                archerSkills.Length == 0 ||
+                mageSkills.Length == 0)
             {
                 return "skillVisualStates=missing-config";
             }
@@ -10532,17 +10717,17 @@ namespace HeroLog.Prototype
                 battleSkillCardViews[2],
                 new SkillBarSlotSnapshot(
                     3,
-                    AdventurerClass.Warrior,
+                    AdventurerClass.Mage,
                     true,
-                    warriorSkills[0].Definition,
-                    warriorSkills[0].Level,
+                    mageSkills[0].Definition,
+                    mageSkills[0].Level,
                     SkillSlotVisualState.Incapacitated,
                     0f));
             ApplySkillCardVisual(
                 battleSkillCardViews[3],
                 new SkillBarSlotSnapshot(
                     4,
-                    AdventurerClass.Mage,
+                    AdventurerClass.Rogue,
                     false,
                     null,
                     1,
@@ -10554,14 +10739,29 @@ namespace HeroLog.Prototype
 
         public string ShowSkillInfoPreviewForCapture()
         {
+            simulation.RestoreStage(8);
+            bossBattle.Reset();
+            ClearCombatResult();
+            isBossVictoryTransition = false;
+            isBossTimeoutReturn = false;
             ShowSkillBarPreviewForCapture();
             EnsureWarriorSkillCaptureState();
             OpenSkillInfo(
                 0,
-                simulation.Stage == bossBattle.StageNumber
-                    ? SkillBattleContext.Boss
-                    : SkillBattleContext.MainWave);
-            return "skillInfo=party1";
+                SkillBattleContext.MainWave);
+            selectedSkillInfoContext = SkillBattleContext.MainWave;
+            ApplySkillManageAvailability(canManage: true);
+            return "skillInfo=party1, context=main";
+        }
+
+        public string ShowRestrictedSkillInfoPreviewForCapture()
+        {
+            ShowStage10BossPreviewForCapture();
+            EnsureWarriorSkillCaptureState();
+            OpenSkillInfo(
+                0,
+                SkillBattleContext.Boss);
+            return "skillInfo=party1, context=boss, manage=disabled";
         }
 
         public string ShowSkillGrowthPreviewForCapture()
@@ -10632,7 +10832,7 @@ namespace HeroLog.Prototype
                             requiredClass =
                                 AdventurerClass.Archer.ToString(),
                             rarity =
-                                EquipmentRarity.Legendary.ToString(),
+                                EquipmentRarity.Epic.ToString(),
                             enhancementLevel = enhancementLevel,
                             promotionFailureCount =
                                 promotionFailureCount,
@@ -11095,13 +11295,13 @@ namespace HeroLog.Prototype
                 growthPanel,
                 new Color(0f, 0f, 0f, 0f),
                 new Vector2(0.04f, 0.01f),
-                new Vector2(0.96f, 0.49f),
+                new Vector2(0.96f, 0.66f),
                 Vector2.zero,
                 Vector2.zero);
             growthSkillEquippedText = CreateText(
                 "EquippedSkillHeader",
                 growthSkillRoot,
-                "현재 장착 중인 대표 스킬",
+                "현재 장착한 전투 스킬",
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
@@ -11124,6 +11324,23 @@ namespace HeroLog.Prototype
                 SkillUiTokens.Card,
                 SkillUiTokens.Outline,
                 addShadow: true);
+            growthSkillEquippedText.transform.SetParent(
+                equippedCard,
+                worldPositionStays: false);
+            growthSkillEquippedText.rectTransform.anchorMin =
+                new Vector2(0.24f, 0.76f);
+            growthSkillEquippedText.rectTransform.anchorMax =
+                new Vector2(0.74f, 0.96f);
+            growthSkillEquippedText.rectTransform.offsetMin =
+                Vector2.zero;
+            growthSkillEquippedText.rectTransform.offsetMax =
+                Vector2.zero;
+            growthSkillEquippedText.fontSize =
+                HeroLogUiTheme.MicroSize;
+            growthSkillEquippedText.enableAutoSizing = true;
+            growthSkillEquippedText.fontSizeMin = 7f;
+            growthSkillEquippedText.fontSizeMax =
+                HeroLogUiTheme.MicroSize;
             RectTransform equippedIconTile = CreateImage(
                 "EquippedIconTile",
                 equippedCard,
@@ -11155,8 +11372,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.MicroSize,
                 SkillUiTokens.Ready,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.24f, 0.66f),
-                new Vector2(0.77f, 0.90f),
+                new Vector2(0.24f, 0.54f),
+                new Vector2(0.77f, 0.73f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -11179,8 +11396,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.SubtitleSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.24f, 0.34f),
-                new Vector2(0.96f, 0.70f),
+                new Vector2(0.24f, 0.28f),
+                new Vector2(0.96f, 0.55f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -11191,8 +11408,8 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.MicroSize,
                 HeroLogUiTheme.Secondary,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.24f, 0.08f),
-                new Vector2(0.96f, 0.38f),
+                new Vector2(0.24f, 0.04f),
+                new Vector2(0.96f, 0.30f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Normal);
@@ -11230,11 +11447,11 @@ namespace HeroLog.Prototype
             for (int index = 0; index < growthSkillButtons.Length; index++)
             {
                 int skillIndex = index;
-                float top = 0.64f - index * 0.16f;
+                float top = 0.64f - index * 0.17f;
                 GrowthSkillCardView card = CreateGrowthSkillCard(
                     $"GrowthSkill{index + 1}",
                     growthSkillRoot,
-                    new Vector2(0f, top - 0.145f),
+                    new Vector2(0f, top - 0.155f),
                     new Vector2(1f, top),
                     index);
                 growthSkillCardViews[index] = card;
@@ -11264,7 +11481,7 @@ namespace HeroLog.Prototype
                 Navy,
                 TextAnchor.MiddleLeft,
                 new Vector2(0.035f, 0f),
-                new Vector2(0.69f, 1f),
+                new Vector2(0.60f, 1f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -11278,7 +11495,7 @@ namespace HeroLog.Prototype
                 "전투 스킬로 장착",
                 Gold,
                 Navy,
-                new Vector2(0.70f, 0.12f),
+                new Vector2(0.62f, 0.12f),
                 new Vector2(0.975f, 0.88f),
                 Vector2.zero,
                 Vector2.zero);
@@ -11368,7 +11585,7 @@ namespace HeroLog.Prototype
                 skillLoadouts.GetEquippedSkill(selectedGrowthClass);
             selectedGrowthSkillId = selected.Definition.skillId;
             growthSkillCompareText.text =
-                $"현재  {equipped?.koreanName ?? "없음"}  →  " +
+                $"현재  {equipped?.koreanName ?? "없음"}\n" +
                 $"선택  {selected.Definition.koreanName}\n" +
                 $"쿨타임  {equipped?.cooldownSeconds ?? 0:0.#}초  →  " +
                 $"{selected.Definition.cooldownSeconds:0.#}초";
@@ -11429,8 +11646,7 @@ namespace HeroLog.Prototype
             AdventurerSkillDefinition equipped =
                 skillLoadouts.GetEquippedSkill(selectedGrowthClass);
             growthSkillEquippedText.text =
-                $"{GetClassDisplayName(selectedGrowthClass)} · " +
-                "현재 장착 중인 대표 스킬";
+                "현재 장착한 전투 스킬";
             growthEquippedSkillIcon.sprite =
                 LoadSkillIcon(
                     equipped?.iconResourceId);
@@ -11544,7 +11760,7 @@ namespace HeroLog.Prototype
             petUnlockEyebrowText = CreateText(
                 "PetUnlockEyebrow",
                 petLockCard,
-                "STAGE 5 OPEN",
+                "펫 소환 열림",
                 8,
                 SkillUiTokens.Ready,
                 TextAnchor.MiddleLeft,
@@ -11561,7 +11777,7 @@ namespace HeroLog.Prototype
                 Navy,
                 TextAnchor.MiddleLeft,
                 new Vector2(0.035f, 0.08f),
-                new Vector2(0.72f, 0.68f),
+                new Vector2(0.44f, 0.68f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -11572,8 +11788,8 @@ namespace HeroLog.Prototype
                 "PetPityPill",
                 petLockCard,
                 Navy,
-                new Vector2(0.70f, 0.26f),
-                new Vector2(0.965f, 0.72f),
+                new Vector2(0.45f, 0.18f),
+                new Vector2(0.965f, 0.82f),
                 Vector2.zero,
                 Vector2.zero);
             StyleRoundedPanel(
@@ -11584,8 +11800,9 @@ namespace HeroLog.Prototype
             petPityText = CreateText(
                 "PetPity",
                 pityRoot,
-                "Epic+ 50 · Legendary+ 200",
-                8,
+                "에픽 이상 확정까지 50회\n" +
+                "레전더리 이상 확정까지 200회",
+                HeroLogUiTheme.CaptionSize,
                 Color.white,
                 TextAnchor.MiddleCenter,
                 Vector2.zero,
@@ -11612,7 +11829,7 @@ namespace HeroLog.Prototype
                 petRepresentativeCard,
                 Color.white,
                 new Vector2(0.025f, 0.08f),
-                new Vector2(0.31f, 0.92f),
+                new Vector2(0.333f, 0.92f),
                 Vector2.zero,
                 Vector2.zero);
             petRepresentativeImage =
@@ -11662,7 +11879,7 @@ namespace HeroLog.Prototype
                 TMP_Text label = CreateText(
                     "Name",
                     cardRoot,
-                    "???",
+                    "???\n미보유",
                     8,
                     Navy,
                     TextAnchor.MiddleCenter,
@@ -11761,8 +11978,8 @@ namespace HeroLog.Prototype
                 "대표 펫으로 장착",
                 HeroLogUiTheme.SurfaceSubtle,
                 Navy,
-                new Vector2(0f, 0.135f),
-                new Vector2(0.48f, 0.225f),
+                new Vector2(0f, 0.10f),
+                new Vector2(0.48f, 0.195f),
                 Vector2.zero,
                 Vector2.zero);
             petLevelUpButton = CreateButton(
@@ -11771,8 +11988,8 @@ namespace HeroLog.Prototype
                 "레벨업",
                 Gold,
                 Navy,
-                new Vector2(0.52f, 0.135f),
-                new Vector2(1f, 0.225f),
+                new Vector2(0.52f, 0.10f),
+                new Vector2(1f, 0.195f),
                 Vector2.zero,
                 Vector2.zero);
             StyleSecondaryButton(petEquipButton);
@@ -11780,13 +11997,25 @@ namespace HeroLog.Prototype
             petEquipButton.onClick.AddListener(ToggleSelectedPetEquip);
             petLevelUpButton.onClick.AddListener(
                 TryLevelUpSelectedPet);
+            petLevelCostText = CreateText(
+                "PetLevelCost",
+                petGrowthRoot,
+                "레벨업 비용",
+                HeroLogUiTheme.MicroSize,
+                HeroLogUiTheme.Secondary,
+                TextAnchor.MiddleRight,
+                new Vector2(0.35f, 0.195f),
+                new Vector2(1f, 0.235f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
 
             RectTransform summonCard = CreateImage(
                 "PetSummonCard",
                 petGrowthRoot,
                 PetUiTokens.Card,
                 new Vector2(0f, 0f),
-                new Vector2(1f, 0.125f),
+                new Vector2(1f, 0.095f),
                 Vector2.zero,
                 Vector2.zero);
             StyleRoundedPanel(
@@ -12110,10 +12339,10 @@ namespace HeroLog.Prototype
                 $"{petCollection.CompanionEssence:N0}</color>";
             petUnlockText.text = unlocked
                 ? "숲의 동행 소환\n새로운 펫을 만나고 중복 펫은 정수로 바꿔요."
-                : "숲의 동행 소환 잠김\n스테이지 5를 클리어하면 펫 소환이 열립니다.";
+                : HeroLogContentVisualSync.PetLockedMessage;
             petUnlockEyebrowText.text = unlocked
-                ? "STAGE 5 OPEN"
-                : "STAGE 5 LOCKED";
+                ? "펫 소환 열림"
+                : "잠금";
             int epicRemaining = Mathf.Max(
                 0,
                 petConfig.epicPity -
@@ -12123,8 +12352,10 @@ namespace HeroLog.Prototype
                 petConfig.legendaryPity -
                 petCollection.PullsSinceLegendaryOrHigher);
             petPityText.text =
-                $"Epic+ {epicRemaining} · Legendary+ " +
-                $"{legendaryRemaining}";
+                HeroLogContentVisualSync.GetPetPityText(
+                    epicRemaining,
+                    legendaryRemaining);
+            petPityText.transform.parent.gameObject.SetActive(unlocked);
             for (int index = 0;
                  index < petSelectionButtons.Length;
                  index++)
@@ -12143,7 +12374,7 @@ namespace HeroLog.Prototype
                     : PetUiVisualFactory.MutedSpriteColor;
                 view.NameText.text = hasPet
                     ? $"Lv.{pet.Level}\n{pet.KoreanName}"
-                    : "???";
+                    : "???\n미보유";
                 view.BadgeText.text = hasPet && pet.IsEquipped
                     ? "대표"
                     : string.Empty;
@@ -12202,14 +12433,15 @@ namespace HeroLog.Prototype
                     PetUiVisualFactory.RarityColor(pet.Rarity);
                 petDetailText.text =
                     $"<color=#{ColorUtility.ToHtmlStringRGB(PetUiVisualFactory.RarityColor(pet.Rarity))}>" +
-                    $"{GetPetRarityName(pet.Rarity)} · " +
-                    $"{(displayEquipped ? "대표 펫" : "보유 펫")}</color>\n" +
-                    $"{pet.KoreanName} · Lv.{displayLevel} / " +
-                    $"{petCollection.MaximumLevel}";
+                    $"{GetPetRarityName(pet.Rarity)}</color> · " +
+                    $"{(displayEquipped ? "대표 펫" : "보유 펫")}\n" +
+                    $"{pet.KoreanName}\n" +
+                    $"Lv.{displayLevel} / {petCollection.MaximumLevel}";
                 petStatsText.text =
                     $"전투력 {displayPower:N0}\n" +
-                    $"공격 {displayAttack:N0}   HP {displayHp:N0}   " +
-                    $"치명타 {displayCrit * 100f:0.0}%";
+                    $"공격력 {displayAttack:N0}   HP {displayHp:N0}\n" +
+                    $"치명타 {displayCrit * 100f:0.0}%   " +
+                    $"파티 기여 +{displayPower:N0}";
                 petEffectText.text =
                     PetUiVisualFactory.RepresentativeEffect(pet);
                 petEquipButton.GetComponentInChildren<TMP_Text>().text =
@@ -12222,9 +12454,13 @@ namespace HeroLog.Prototype
                 petLevelUpButton.GetComponentInChildren<TMP_Text>().text =
                     displayLevel >= petCollection.MaximumLevel
                         ? "최대 레벨"
-                        : $"레벨업\n골드 " +
+                        : "레벨업";
+                petLevelCostText.text =
+                    displayLevel >= petCollection.MaximumLevel
+                        ? "최대 레벨에 도달했습니다."
+                        : $"레벨업 비용 · 골드 " +
                             $"{(useCommittedSnapshot ? committed.NextGoldCost : PetCollectionService.GetLevelUpGoldCost(displayLevel)):N0} " +
-                            $"· 정수 " +
+                            $"· 동행의 정수 " +
                             $"{(useCommittedSnapshot ? committed.NextEssenceCost : PetCollectionService.GetLevelUpEssenceCost(displayLevel)):N0}";
             }
             else
@@ -12236,19 +12472,22 @@ namespace HeroLog.Prototype
                 petRepresentativeCard.GetComponent<Outline>()
                     .effectColor = new Color32(142, 147, 145, 110);
                 petDetailText.text = unlocked
-                    ? "아직 함께하는 펫이 없어요"
+                    ? HeroLogContentVisualSync.PetEmptyTitle
                     : "대표 펫 슬롯 잠김";
                 petStatsText.text =
                     "공격 0 · HP 0 · 치명타 0.0% · 전투력 0";
                 petEffectText.text = unlocked
-                    ? "첫 10회 무료 소환으로 동행을 만나 보세요."
-                    : "스테이지 5 클리어 후 이용할 수 있어요.";
+                    ? HeroLogContentVisualSync.PetEmptyDescription
+                    : string.Empty;
                 petEquipButton.interactable = false;
                 petLevelUpButton.interactable = false;
                 petEquipButton.GetComponentInChildren<TMP_Text>().text =
                     "대표 펫으로 장착";
                 petLevelUpButton.GetComponentInChildren<TMP_Text>().text =
                     "레벨업";
+                petLevelCostText.text = unlocked
+                    ? "대표 펫을 선택하면 레벨업 비용을 확인할 수 있어요."
+                    : string.Empty;
             }
 
             petSummonSingleButton.interactable = unlocked;
@@ -12263,12 +12502,11 @@ namespace HeroLog.Prototype
             petSummonTutorialButton.gameObject.SetActive(showTutorial);
             petSummonTutorialButton
                 .GetComponentInChildren<TMP_Text>().text = unlocked
-                    ? "첫 10회 무료"
-                    : "첫 10회 무료 · 스테이지 5 잠김";
+                    ? HeroLogContentVisualSync.PetTutorialAction
+                    : "무료 10회 소환";
             if (!unlocked)
             {
-                petStatusText.text =
-                    "스테이지 5 클리어 후 소환할 수 있어요.";
+                petStatusText.text = string.Empty;
             }
         }
 
