@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd278e85b8e9a48e78a1c0fbd7057fff, type: 3}
+  m_Name: EquipmentDungeonArtCatalog_v006
+  m_EditorClassIdentifier: HeroLog.Runtime::HeroLog.UI.EquipmentDungeonArtCatalog
+  battleBackground: {fileID: 21300000, guid: 85ae50bb7235e40d79234e70e32a5ff8, type: 3}
+  ticketIcon: {fileID: 21300000, guid: 938c542446ecc425b817c70a978fc906, type: 3}
+  clearFrames:
+  - {fileID: -350454240, guid: 36243dcf251d54ecc8ee2e7d97cb0b09, type: 3}
+  - {fileID: 1550796452, guid: 36243dcf251d54ecc8ee2e7d97cb0b09, type: 3}
+  - {fileID: 1763355963, guid: 36243dcf251d54ecc8ee2e7d97cb0b09, type: 3}
+  - {fileID: 1604569593, guid: 36243dcf251d54ecc8ee2e7d97cb0b09, type: 3}
+  - {fileID: -169476284, guid: 36243dcf251d54ecc8ee2e7d97cb0b09, type: 3}
+  - {fileID: -145696227, guid: 36243dcf251d54ecc8ee2e7d97cb0b09, type: 3}

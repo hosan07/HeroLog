@@ -127,6 +127,7 @@ namespace HeroLog.Prototype
         private PetGachaGrowthConfig petConfig;
         private PetCollectionService petCollection;
         private PetSpriteCatalog petSpriteCatalog;
+        private EquipmentDungeonArtCatalog dungeonArtCatalog;
         private HeroLogSaveStore saveStore;
         private HeroLogSaveCoordinator saveCoordinator;
         private HeroLogSettingsStore settingsStore;
@@ -205,6 +206,8 @@ namespace HeroLog.Prototype
         private Image monsterHealthFill;
         private Image dungeonBattleEnemyFill;
         private Image dungeonBattleMonsterImage;
+        private Image dungeonTicketIcon;
+        private Image dungeonClearVfxImage;
         private Image archerHealthFill;
         private Image warriorHealthFill;
         private Image survivalEffectImage;
@@ -242,6 +245,7 @@ namespace HeroLog.Prototype
         private RectTransform equipmentForgeOverlay;
         private RectTransform dungeonPanel;
         private RectTransform dungeonBattlePanel;
+        private RectTransform dungeonBattleResultCard;
         private RectTransform offlinePanel;
         private RectTransform saveStatusPanel;
         private TMP_Text saveStatusTitleText;
@@ -308,6 +312,7 @@ namespace HeroLog.Prototype
         private readonly Button[] equipmentInventoryButtons = new Button[3];
         private readonly TMP_Text[] equipmentInventoryTexts = new TMP_Text[3];
         private readonly Button[] dungeonSlotButtons = new Button[9];
+        private readonly Image[] dungeonSlotIcons = new Image[9];
         private readonly Button[] petSelectionButtons = new Button[8];
         private readonly PetCollectionCardView[] petCollectionCardViews =
             new PetCollectionCardView[8];
@@ -325,6 +330,7 @@ namespace HeroLog.Prototype
         private readonly GrowthSkillCardView[] growthSkillCardViews =
             new GrowthSkillCardView[3];
         private RectTransform battleSkillSection;
+        private RectTransform dungeonSkillSection;
         private RectTransform skillInfoOverlay;
         private RectTransform skillInfoCard;
         private Image skillInfoIcon;
@@ -354,6 +360,8 @@ namespace HeroLog.Prototype
         private Button growthSkillEquipButton;
         private string selectedGrowthSkillId = string.Empty;
         private bool isGrowthSkillSubtab;
+        private float dungeonClearVfxElapsed;
+        private bool isDungeonClearVfxPlaying;
         private AdventurerClass selectedSkillInfoClass;
         private SkillBattleContext selectedSkillInfoContext;
         private readonly GameObject[] adventurerGrowthObjects =
@@ -427,6 +435,7 @@ namespace HeroLog.Prototype
                 activeSave.progress.highestClearedStage;
             petConfig = PetGachaGrowthConfig.Load();
             petSpriteCatalog = PetSpriteCatalog.Load();
+            dungeonArtCatalog = EquipmentDungeonArtCatalog.Load();
             petCollection = new PetCollectionService(petConfig);
             petCollection.Restore(activeSave.progress.pets);
             PetRecoveryResult petRecovery =
@@ -554,6 +563,7 @@ namespace HeroLog.Prototype
             if (dungeonBattlePanel != null &&
                 dungeonBattlePanel.gameObject.activeSelf)
             {
+                AdvanceDungeonClearVfx(Time.deltaTime);
                 if (dungeonBattle.IsRunning)
                 {
                     AdvanceEquipmentDungeonBattle(
@@ -3820,11 +3830,16 @@ namespace HeroLog.Prototype
             dungeonPanel = CreateImage(
                 "EquipmentDungeonPanel",
                 safeArea,
-                HeroLogUiTheme.Canvas,
+                new Color32(245, 248, 226, 245),
                 new Vector2(0.04f, 0.15f),
                 new Vector2(0.96f, 0.82f),
                 Vector2.zero,
                 Vector2.zero);
+            StyleRoundedPanel(
+                dungeonPanel,
+                new Color32(245, 248, 226, 245),
+                SkillUiTokens.Outline,
+                addShadow: true);
 
             CreateText(
                 "DungeonEyebrow",
@@ -3880,11 +3895,23 @@ namespace HeroLog.Prototype
                 HeroLogUiTheme.LabelSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.72f),
+                new Vector2(0.18f, 0.70f),
                 new Vector2(0.58f, 0.78f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
+            RectTransform ticketIcon = CreateImage(
+                "DungeonTicketIcon",
+                dungeonPanel,
+                Color.white,
+                new Vector2(0.06f, 0.695f),
+                new Vector2(0.17f, 0.785f),
+                Vector2.zero,
+                Vector2.zero);
+            dungeonTicketIcon = ticketIcon.GetComponent<Image>();
+            dungeonTicketIcon.sprite = dungeonArtCatalog.TicketIcon;
+            dungeonTicketIcon.preserveAspect = true;
+            dungeonTicketIcon.raycastTarget = false;
             dungeonTierText = CreateText(
                 "DungeonTier",
                 dungeonPanel,
@@ -3921,6 +3948,26 @@ namespace HeroLog.Prototype
                     new Vector2(maximumX, maximumY),
                     Vector2.zero,
                     Vector2.zero);
+                StyleRoundedButton(
+                    dungeonSlotButtons[index],
+                    HeroLogUiTheme.Surface);
+                TMP_Text slotLabel = dungeonSlotButtons[index]
+                    .GetComponentInChildren<TMP_Text>();
+                slotLabel.alignment = TextAlignmentOptions.Bottom;
+                slotLabel.margin = new Vector4(3f, 3f, 3f, 5f);
+                RectTransform icon = CreateImage(
+                    "SlotIcon",
+                    dungeonSlotButtons[index].transform,
+                    Color.white,
+                    new Vector2(0.22f, 0.26f),
+                    new Vector2(0.78f, 0.88f),
+                    Vector2.zero,
+                    Vector2.zero);
+                dungeonSlotIcons[index] = icon.GetComponent<Image>();
+                dungeonSlotIcons[index].sprite =
+                    GetSpriteAt(equipmentSlotSprites, index);
+                dungeonSlotIcons[index].preserveAspect = true;
+                dungeonSlotIcons[index].raycastTarget = false;
                 dungeonSlotButtons[index].onClick.AddListener(
                     () => SelectDungeonSlot(capturedIndex));
             }
@@ -3945,6 +3992,11 @@ namespace HeroLog.Prototype
                 new Vector2(0.95f, 0.29f),
                 Vector2.zero,
                 Vector2.zero);
+            StyleRoundedPanel(
+                resultCard,
+                Color.white,
+                new Color32(175, 186, 194, 150),
+                addShadow: false);
             dungeonResultText = CreateText(
                 "DungeonResult",
                 resultCard,
@@ -3968,6 +4020,7 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 Vector2.zero);
             dungeonEnterButton.onClick.AddListener(RunSelectedDungeon);
+            StyleRoundedButton(dungeonEnterButton, Gold);
 
             dungeonPanel.gameObject.SetActive(false);
             RefreshDungeonInterface();
@@ -3978,46 +4031,73 @@ namespace HeroLog.Prototype
             dungeonBattlePanel = CreateImage(
                 "EquipmentDungeonBattlePanel",
                 safeArea,
-                new Color32(245, 248, 226, 255),
+                Color.white,
                 new Vector2(0.04f, 0.15f),
                 new Vector2(0.96f, 0.82f),
                 Vector2.zero,
                 Vector2.zero);
-            dungeonBattlePanel.GetComponent<Image>().raycastTarget = true;
+            Image dungeonBackground =
+                dungeonBattlePanel.GetComponent<Image>();
+            dungeonBackground.sprite =
+                dungeonArtCatalog.BattleBackground;
+            dungeonBackground.preserveAspect = false;
+            dungeonBackground.raycastTarget = true;
+            RectTransform dungeonShade = CreateImage(
+                "DungeonReadabilityShade",
+                dungeonBattlePanel,
+                new Color32(240, 245, 224, 55),
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero);
+            dungeonShade.GetComponent<Image>().raycastTarget = false;
 
+            RectTransform headerCard = CreateImage(
+                "DungeonBattleHeaderCard",
+                dungeonBattlePanel,
+                new Color32(255, 253, 246, 235),
+                new Vector2(0.04f, 0.82f),
+                new Vector2(0.96f, 0.98f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                headerCard,
+                new Color32(255, 253, 246, 235),
+                SkillUiTokens.Outline,
+                addShadow: true);
             CreateText(
                 "DungeonBattleEyebrow",
-                dungeonBattlePanel,
+                headerCard,
                 T(HeroLogTextKey.DungeonTitle),
-                HeroLogUiTheme.TitleSize,
-                Navy,
-                TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.90f),
-                new Vector2(0.94f, 0.98f),
+                HeroLogUiTheme.CaptionSize,
+                HeroLogUiTheme.Secondary,
+                TextAnchor.MiddleLeft,
+                new Vector2(0.05f, 0.58f),
+                new Vector2(0.95f, 0.92f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
             dungeonBattleWaveText = CreateText(
                 "DungeonBattleWave",
-                dungeonBattlePanel,
+                headerCard,
                 F(HeroLogTextKey.DungeonWave, 1),
                 HeroLogUiTheme.SubtitleSize,
                 Navy,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.07f, 0.82f),
-                new Vector2(0.57f, 0.90f),
+                new Vector2(0.05f, 0.08f),
+                new Vector2(0.62f, 0.58f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
             dungeonBattleTimerText = CreateText(
                 "DungeonBattleTimer",
-                dungeonBattlePanel,
+                headerCard,
                 F(HeroLogTextKey.DungeonTimer, 1, 0),
                 HeroLogUiTheme.SubtitleSize,
                 Coral,
                 TextAnchor.MiddleRight,
-                new Vector2(0.52f, 0.82f),
-                new Vector2(0.93f, 0.90f),
+                new Vector2(0.55f, 0.08f),
+                new Vector2(0.95f, 0.58f),
                 Vector2.zero,
                 Vector2.zero,
                 FontStyle.Bold);
@@ -4025,11 +4105,16 @@ namespace HeroLog.Prototype
             RectTransform enemyCard = CreateImage(
                 "DungeonEnemyCard",
                 dungeonBattlePanel,
-                new Color32(217, 239, 217, 255),
-                new Vector2(0.07f, 0.45f),
-                new Vector2(0.93f, 0.80f),
+                new Color32(255, 255, 255, 42),
+                new Vector2(0.04f, 0.43f),
+                new Vector2(0.96f, 0.80f),
                 Vector2.zero,
                 Vector2.zero);
+            StyleRoundedPanel(
+                enemyCard,
+                new Color32(255, 255, 255, 42),
+                new Color32(37, 52, 67, 150),
+                addShadow: true);
             RectTransform monster = CreateImage(
                 "DungeonMonster",
                 enemyCard,
@@ -4079,11 +4164,16 @@ namespace HeroLog.Prototype
             RectTransform partyCard = CreateImage(
                 "DungeonPartyCard",
                 dungeonBattlePanel,
-                Color.white,
-                new Vector2(0.07f, 0.35f),
-                new Vector2(0.93f, 0.44f),
+                new Color32(255, 253, 246, 235),
+                new Vector2(0.04f, 0.345f),
+                new Vector2(0.96f, 0.425f),
                 Vector2.zero,
                 Vector2.zero);
+            StyleRoundedPanel(
+                partyCard,
+                new Color32(255, 253, 246, 235),
+                new Color32(175, 186, 194, 150),
+                addShadow: false);
             dungeonBattlePartyText = CreateText(
                 "DungeonParty",
                 partyCard,
@@ -4097,18 +4187,43 @@ namespace HeroLog.Prototype
                 new Vector2(-10f, -6f),
                 FontStyle.Bold);
 
+            dungeonBattleResultCard = CreateImage(
+                "DungeonBattleResultCard",
+                dungeonBattlePanel,
+                new Color32(255, 253, 246, 235),
+                new Vector2(0.04f, 0.30f),
+                new Vector2(0.96f, 0.345f),
+                Vector2.zero,
+                Vector2.zero);
+            StyleRoundedPanel(
+                dungeonBattleResultCard,
+                new Color32(255, 253, 246, 235),
+                new Color32(175, 186, 194, 125),
+                addShadow: false);
             dungeonBattleResultText = CreateText(
                 "DungeonBattleResult",
-                dungeonBattlePanel,
+                dungeonBattleResultCard,
                 T(HeroLogTextKey.DungeonEntryConsume),
                 HeroLogUiTheme.SubtitleSize,
                 Navy,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.08f, 0.30f),
-                new Vector2(0.92f, 0.35f),
                 Vector2.zero,
-                Vector2.zero,
+                Vector2.one,
+                new Vector2(8f, 3f),
+                new Vector2(-8f, -3f),
                 FontStyle.Bold);
+            RectTransform clearVfx = CreateImage(
+                "DungeonClearVfx",
+                dungeonBattlePanel,
+                Color.white,
+                new Vector2(0.26f, 0.42f),
+                new Vector2(0.74f, 0.68f),
+                Vector2.zero,
+                Vector2.zero);
+            dungeonClearVfxImage = clearVfx.GetComponent<Image>();
+            dungeonClearVfxImage.preserveAspect = true;
+            dungeonClearVfxImage.raycastTarget = false;
+            dungeonClearVfxImage.gameObject.SetActive(false);
             dungeonBattleReturnButton = CreateButton(
                 "DungeonBattleReturn",
                 dungeonBattlePanel,
@@ -4121,6 +4236,9 @@ namespace HeroLog.Prototype
                 Vector2.zero);
             dungeonBattleReturnButton.onClick.AddListener(
                 ReturnToDungeonSelection);
+            StyleRoundedButton(
+                dungeonBattleReturnButton,
+                HeroLogUiTheme.SurfaceSubtle);
             dungeonBattleRetryButton = CreateButton(
                 "DungeonBattleRetry",
                 dungeonBattlePanel,
@@ -4133,6 +4251,7 @@ namespace HeroLog.Prototype
                 Vector2.zero);
             dungeonBattleRetryButton.onClick.AddListener(
                 RetryEquipmentDungeon);
+            StyleRoundedButton(dungeonBattleRetryButton, Gold);
             dungeonBattleReturnButton.gameObject.SetActive(false);
             dungeonBattleRetryButton.gameObject.SetActive(false);
             dungeonBattlePanel.gameObject.SetActive(false);
@@ -4197,7 +4316,7 @@ namespace HeroLog.Prototype
                         SkillBattleContext.MainWave));
             }
 
-            RectTransform dungeonSkillBar = CreateImage(
+            dungeonSkillSection = CreateImage(
                 "DungeonSkillSection",
                 dungeonBattlePanel,
                 SkillUiTokens.Card,
@@ -4206,13 +4325,13 @@ namespace HeroLog.Prototype
                 Vector2.zero,
                 Vector2.zero);
             StyleRoundedPanel(
-                dungeonSkillBar,
+                dungeonSkillSection,
                 SkillUiTokens.Card,
                 new Color32(38, 54, 67, 35),
                 addShadow: false);
             CreateText(
                 "DungeonSkillHeader",
-                dungeonSkillBar,
+                dungeonSkillSection,
                 "모험가 전투 스킬",
                 HeroLogUiTheme.MicroSize,
                 Navy,
@@ -4228,7 +4347,7 @@ namespace HeroLog.Prototype
                 float left = 0.012f + index * 0.248f;
                 SkillCardView card = CreateSkillCardView(
                     $"DungeonSkill{index + 1}",
-                    dungeonSkillBar,
+                    dungeonSkillSection,
                     new Vector2(left, 0.04f),
                     new Vector2(left + 0.232f, 0.75f),
                     compact: true);
@@ -4643,6 +4762,9 @@ namespace HeroLog.Prototype
                     GetDeployedAdventurerSnapshots());
             dungeonBattle.Start(entry.Tier);
             skillLoadouts.ResetRuntime();
+            HideDungeonClearVfx();
+            dungeonSkillSection?.gameObject.SetActive(true);
+            SetDungeonResultCardExpanded(false);
             dungeonBattleResultText.text =
                 T(HeroLogTextKey.DungeonEntryConsume);
             dungeonBattleReturnButton.gameObject.SetActive(false);
@@ -4849,6 +4971,7 @@ namespace HeroLog.Prototype
                 DateTimeOffset.UtcNow);
             if (resultCode == EquipmentDungeonRunPolicy.ClearResult)
             {
+                PlayDungeonClearVfx();
                 if (rewardGranted)
                 {
                     string itemName =
@@ -4877,6 +5000,7 @@ namespace HeroLog.Prototype
             }
             else
             {
+                HideDungeonClearVfx();
                 dungeonBattleResultText.text =
                     resultCode ==
                     EquipmentDungeonRunPolicy.PartyDefeatedResult
@@ -4888,6 +5012,8 @@ namespace HeroLog.Prototype
 
             dungeonBattleReturnButton.gameObject.SetActive(true);
             dungeonBattleRetryButton.gameObject.SetActive(true);
+            dungeonSkillSection?.gameObject.SetActive(false);
+            SetDungeonResultCardExpanded(true);
             dungeonBattleRetryButton.interactable =
                 dungeonState.entryTickets > 0;
             dungeonBattleRetryButton.targetGraphic.color =
@@ -4896,6 +5022,72 @@ namespace HeroLog.Prototype
                     : HeroLogUiTheme.Disabled;
             SaveEquipmentFlowState();
             RefreshEquipmentInterface();
+        }
+
+        private void PlayDungeonClearVfx()
+        {
+            if (dungeonClearVfxImage == null ||
+                dungeonArtCatalog == null)
+            {
+                return;
+            }
+
+            dungeonClearVfxElapsed = 0f;
+            isDungeonClearVfxPlaying = true;
+            dungeonClearVfxImage.sprite =
+                dungeonArtCatalog.ClearFrames[0];
+            dungeonClearVfxImage.gameObject.SetActive(true);
+            dungeonClearVfxImage.transform.SetAsLastSibling();
+            dungeonBattleReturnButton.transform.SetAsLastSibling();
+            dungeonBattleRetryButton.transform.SetAsLastSibling();
+        }
+
+        private void HideDungeonClearVfx()
+        {
+            isDungeonClearVfxPlaying = false;
+            dungeonClearVfxElapsed = 0f;
+            if (dungeonClearVfxImage != null)
+            {
+                dungeonClearVfxImage.gameObject.SetActive(false);
+            }
+        }
+
+        private void AdvanceDungeonClearVfx(float deltaTime)
+        {
+            if (!isDungeonClearVfxPlaying ||
+                dungeonClearVfxImage == null)
+            {
+                return;
+            }
+
+            dungeonClearVfxElapsed += Mathf.Max(0f, deltaTime);
+            int frameIndex = Mathf.Min(
+                EquipmentDungeonArtCatalog.ClearFrameCount - 1,
+                Mathf.FloorToInt(dungeonClearVfxElapsed * 12f));
+            dungeonClearVfxImage.sprite =
+                dungeonArtCatalog.ClearFrames[frameIndex];
+            if (frameIndex ==
+                EquipmentDungeonArtCatalog.ClearFrameCount - 1)
+            {
+                isDungeonClearVfxPlaying = false;
+            }
+        }
+
+        private void SetDungeonResultCardExpanded(bool expanded)
+        {
+            if (dungeonBattleResultCard == null)
+            {
+                return;
+            }
+
+            dungeonBattleResultCard.anchorMin = new Vector2(
+                0.04f,
+                expanded ? 0.16f : 0.30f);
+            dungeonBattleResultCard.anchorMax = new Vector2(
+                0.96f,
+                expanded ? 0.34f : 0.345f);
+            dungeonBattleResultCard.offsetMin = Vector2.zero;
+            dungeonBattleResultCard.offsetMax = Vector2.zero;
         }
 
         private void RefreshDungeonBattleInterface()
@@ -4978,6 +5170,7 @@ namespace HeroLog.Prototype
 
         private void ReturnToDungeonSelection()
         {
+            HideDungeonClearVfx();
             dungeonBattlePanel.gameObject.SetActive(false);
             dungeonPanel.gameObject.SetActive(true);
             RefreshNavigation();
@@ -4986,6 +5179,7 @@ namespace HeroLog.Prototype
 
         private void RetryEquipmentDungeon()
         {
+            HideDungeonClearVfx();
             dungeonBattlePanel.gameObject.SetActive(false);
             dungeonPanel.gameObject.SetActive(true);
             RefreshNavigation();
@@ -5173,6 +5367,7 @@ namespace HeroLog.Prototype
 
         public void ShowDungeonPreviewForCapture()
         {
+            HideTransientPanelsForCapture();
             ShowDungeonView();
             highestClearedStage = Mathf.Max(
                 highestClearedStage,
@@ -5188,6 +5383,7 @@ namespace HeroLog.Prototype
 
         public string ShowEquipmentDungeonBattlePreviewForCapture()
         {
+            HideTransientPanelsForCapture();
             highestClearedStage = Mathf.Max(
                 highestClearedStage,
                 10);
@@ -5218,6 +5414,9 @@ namespace HeroLog.Prototype
                     HeroLogTextKey.DungeonReward,
                     GetSlotDisplayName(
                         equipmentFlow.SelectedDungeonSlot));
+            HideDungeonClearVfx();
+            dungeonSkillSection?.gameObject.SetActive(true);
+            SetDungeonResultCardExpanded(false);
             dungeonBattleReturnButton.gameObject.SetActive(false);
             dungeonBattleRetryButton.gameObject.SetActive(false);
             battlefieldRoot.gameObject.SetActive(false);
@@ -5245,7 +5444,24 @@ namespace HeroLog.Prototype
             dungeonBattleRetryButton.gameObject.SetActive(true);
             dungeonBattleRetryButton.interactable = true;
             dungeonBattleRetryButton.targetGraphic.color = Gold;
+            dungeonSkillSection?.gameObject.SetActive(false);
+            SetDungeonResultCardExpanded(true);
+            dungeonClearVfxImage.sprite =
+                dungeonArtCatalog.ClearFrames[
+                    EquipmentDungeonArtCatalog.ClearFrameCount - 1];
+            dungeonClearVfxImage.gameObject.SetActive(true);
+            dungeonClearVfxImage.transform.SetAsLastSibling();
+            dungeonBattleReturnButton.transform.SetAsLastSibling();
+            dungeonBattleRetryButton.transform.SetAsLastSibling();
             return "dungeon=result-clear,reward=rare-boots";
+        }
+
+        private void HideTransientPanelsForCapture()
+        {
+            saveStatusPanel?.gameObject.SetActive(false);
+            offlinePanel?.gameObject.SetActive(false);
+            petGachaResultOverlay?.gameObject.SetActive(false);
+            skillInfoOverlay?.gameObject.SetActive(false);
         }
 
         public void ShowOfflinePreviewForCapture()
