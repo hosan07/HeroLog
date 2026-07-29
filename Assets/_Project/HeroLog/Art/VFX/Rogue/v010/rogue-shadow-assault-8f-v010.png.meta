@@ -1,0 +1,459 @@
+fileFormatVersion: 2
+guid: d85180f168fdb4301a7bd2771b2e129f
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -1068374988820217616
+    second: rogue-shadow-assault-8f-v010_0
+  - first:
+      213: -1368166161114289530
+    second: rogue-shadow-assault-8f-v010_1
+  - first:
+      213: 4250996666241132621
+    second: rogue-shadow-assault-8f-v010_2
+  - first:
+      213: 3411450018376864346
+    second: rogue-shadow-assault-8f-v010_3
+  - first:
+      213: 8988371928947335143
+    second: rogue-shadow-assault-8f-v010_4
+  - first:
+      213: 9047337201877046641
+    second: rogue-shadow-assault-8f-v010_5
+  - first:
+      213: -720749114008666410
+    second: rogue-shadow-assault-8f-v010_6
+  - first:
+      213: -4502368645369269437
+    second: rogue-shadow-assault-8f-v010_7
+  - first:
+      213: 4105044818037713061
+    second: rogue-shadow-assault-8f-v010_8
+  - first:
+      213: -3874344675996098555
+    second: rogue-shadow-assault-8f-v010_9
+  - first:
+      213: 3184507015385256566
+    second: rogue-shadow-assault-8f-v010_10
+  - first:
+      213: -6921879101289074275
+    second: rogue-shadow-assault-8f-v010_11
+  - first:
+      213: 8786837269734628437
+    second: rogue-shadow-assault-8f-v010_12
+  - first:
+      213: 6095440706209211170
+    second: rogue-shadow-assault-8f-v010_13
+  - first:
+      213: 5383102043050495489
+    second: rogue-shadow-assault-8f-v010_14
+  - first:
+      213: 4962815229241740088
+    second: rogue-shadow-assault-8f-v010_15
+  - first:
+      213: 6375081049249381331
+    second: rogue-shadow-assault-8f-v010_16
+  - first:
+      213: 6383872375283455796
+    second: rogue-shadow-assault-8f-v010_17
+  - first:
+      213: 7465437917006764289
+    second: rogue-shadow-assault-8f-v010_18
+  - first:
+      213: -4653185062851407341
+    second: rogue-shadow-assault-8f-v010_19
+  - first:
+      213: -7822984788328543859
+    second: rogue-shadow-assault-8f-v010_20
+  - first:
+      213: -893892937846913651
+    second: rogue-shadow-assault-8f-v010_21
+  - first:
+      213: -3445716208587255524
+    second: rogue-shadow-assault-8f-v010_22
+  - first:
+      213: -4175410147911006251
+    second: rogue-shadow-assault-8f-v010_23
+  - first:
+      213: 2342200320515645274
+    second: rogue-shadow-assault-8f-v010_24
+  - first:
+      213: -9103282757698116364
+    second: rogue-shadow-assault-8f-v010_25
+  - first:
+      213: -3950950596060687942
+    second: rogue-shadow-assault-8f-v010_26
+  - first:
+      213: 5117225236092933879
+    second: rogue-shadow-assault-8f-v010_27
+  - first:
+      213: -711689608275517908
+    second: rogue-shadow-assault-8f-v010_28
+  - first:
+      213: -4719429345919052008
+    second: rogue-shadow-assault-8f-v010_29
+  - first:
+      213: -4803529128078737081
+    second: rogue-shadow-assault-8f-v010_30
+  - first:
+      213: -1642375288554287552
+    second: rogue-shadow-assault-8f-v010_31
+  - first:
+      213: -7961790496968131776
+    second: rogue-shadow-assault-8f-v010_32
+  - first:
+      213: 5199279380178948083
+    second: rogue-shadow-assault-8f-v010_33
+  - first:
+      213: 3542210952438501710
+    second: rogue-shadow-assault-8f-v010_34
+  - first:
+      213: -7837623504503081470
+    second: rogue-shadow-assault-8f-v010_35
+  - first:
+      213: 5532927601269060536
+    second: rogue-shadow-assault-8f-v010_36
+  - first:
+      213: 5367626754416715396
+    second: rogue-shadow-assault-8f-v010_37
+  - first:
+      213: -2979798559109354523
+    second: rogue-shadow-assault-8f-v010_38
+  - first:
+      213: 2198361758311149350
+    second: rogue-shadow-assault-8f-v010_39
+  - first:
+      213: -5683261128919470591
+    second: rogue-shadow-assault-8f-v010_40
+  - first:
+      213: 4914819657473364218
+    second: rogue-shadow-assault-8f-v010_41
+  - first:
+      213: -1592502869718130881
+    second: rogue-shadow-assault-8f-v010_42
+  - first:
+      213: -5009357657784578154
+    second: rogue-shadow-assault-8f-v010_43
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: iOS
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: RogueShadowAssault_00
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c87206eca8d0d4d1692ee7fbd5878e23
+      internalID: -264030411
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueShadowAssault_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dee17a739e8cc4e4dafd6ae6f66e1f4d
+      internalID: -1596512506
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueShadowAssault_02
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5947a1482563f4820819bd33bd6fd64d
+      internalID: 2059520608
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueShadowAssault_03
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dd10fc763b5a447b18dc12eef92aa74e
+      internalID: 1406055992
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueShadowAssault_04
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dbfd80c03bec84a00bd4d9fe84c50783
+      internalID: 1037197218
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueShadowAssault_05
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 030a4a43c31714be791fa620f07fbfbb
+      internalID: 1151246912
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueShadowAssault_06
+      rect:
+        serializedVersion: 2
+        x: 1536
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4eafb0c0ef7bb4a2394b926cb9ac1ef8
+      internalID: 653171494
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: RogueShadowAssault_07
+      rect:
+        serializedVersion: 2
+        x: 1792
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 79aed8f33232b4359b4dc208469ed0e0
+      internalID: -1541870983
+      vertices: []
+      indices:
+      edges: []
+      weights: []
+    outline: []
+    customData:
+    physicsShape: []
+    bones: []
+    spriteID: 153e354aa02894a0187965c787f2a6ea
+    internalID: 0
+    vertices: []
+    indices:
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      RogueShadowAssault_00: -264030411
+      RogueShadowAssault_01: -1596512506
+      RogueShadowAssault_02: 2059520608
+      RogueShadowAssault_03: 1406055992
+      RogueShadowAssault_04: 1037197218
+      RogueShadowAssault_05: 1151246912
+      RogueShadowAssault_06: 653171494
+      RogueShadowAssault_07: -1541870983
+  mipmapLimitGroupName:
+  pSDRemoveMatte: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

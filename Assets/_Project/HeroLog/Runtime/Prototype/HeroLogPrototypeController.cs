@@ -132,6 +132,7 @@ namespace HeroLog.Prototype
         private EquipmentDungeonArtCatalog dungeonArtCatalog;
         private MissionArtCatalog missionArtCatalog;
         private MageArtCatalog mageArtCatalog;
+        private RogueArtCatalog rogueArtCatalog;
         private readonly MissionClaimVfxState missionClaimVfx =
             new MissionClaimVfxState();
         private HeroLogSaveStore saveStore;
@@ -306,6 +307,12 @@ namespace HeroLog.Prototype
         private Image mageMagicBoltImage;
         private RectTransform mageStarlightBurst;
         private Image mageStarlightBurstImage;
+        private RectTransform rogueTwinDaggerTrail;
+        private Image rogueTwinDaggerTrailImage;
+        private RectTransform rogueShadowAssault;
+        private Image rogueShadowAssaultImage;
+        private RectTransform rogueSmokeStep;
+        private Image rogueSmokeStepImage;
         private Animator heroAnimator;
         private Animator warriorAnimator;
         private MonsterVisual firstMonster;
@@ -338,6 +345,14 @@ namespace HeroLog.Prototype
         private float mageAttackTimeRemaining;
         private float mageDeathElapsed;
         private float mageStarlightBurstTimeRemaining;
+        private float rogueAttackTimeRemaining;
+        private float rogueDeathElapsed;
+        private float rogueTwinDaggerTrailTimeRemaining;
+        private float rogueShadowAssaultTimeRemaining;
+        private float rogueSmokeStepTimeRemaining;
+        private float rogueIdleAfterSafeReturnTimeRemaining;
+        private int rogueAttackPreviousFrame = -1;
+        private int rogueVfxTargetId;
         private float safeReturnTimeRemaining;
         private float bossAttackPulse;
         private float bossVictoryTimeRemaining;
@@ -418,11 +433,14 @@ namespace HeroLog.Prototype
             new GameObject[10];
         private RectTransform mageRecruitmentOverlay;
         private TMP_Text mageRecruitmentEyebrowText;
+        private TMP_Text mageRecruitmentTitleText;
         private TMP_Text mageRecruitmentNameText;
         private TMP_Text mageRecruitmentConditionText;
         private TMP_Text mageRecruitmentStatusText;
         private Button mageRecruitmentConfirmButton;
         private Image mageRecruitmentCutoutImage;
+        private Image mageRecruitmentArtCardImage;
+        private Outline mageRecruitmentArtCardOutline;
         private AdventurerClass pendingRecruitmentClass =
             AdventurerClass.Mage;
 
@@ -502,6 +520,7 @@ namespace HeroLog.Prototype
             dungeonArtCatalog = EquipmentDungeonArtCatalog.Load();
             missionArtCatalog = MissionArtCatalog.Load();
             mageArtCatalog = MageArtCatalog.Load();
+            rogueArtCatalog = RogueArtCatalog.Load();
             petCollection = new PetCollectionService(petConfig);
             petCollection.Restore(activeSave.progress.pets);
             PetRecoveryResult petRecovery =
@@ -737,6 +756,7 @@ namespace HeroLog.Prototype
                 projectileProgress = 0f;
                 projectileTargetId = result.LastTargetId;
                 arrowImage.enabled = true;
+                StartRogueAttackVisual(result.LastTargetId);
             }
 
             if (result.LastHitMonsterId > 0)
@@ -849,6 +869,7 @@ namespace HeroLog.Prototype
             mageStarlightBurstTimeRemaining = Mathf.Max(
                 0f,
                 mageStarlightBurstTimeRemaining - deltaTime);
+            AdvanceRogueVisualTimers(deltaTime);
             projectileProgress = Mathf.MoveTowards(
                 projectileProgress,
                 1f,
@@ -872,6 +893,74 @@ namespace HeroLog.Prototype
                 {
                     SaveEquipmentFlowState();
                 }
+            }
+        }
+
+        private void StartRogueAttackVisual(int targetId)
+        {
+            if (!party.GetSnapshot(
+                    AdventurerClass.Rogue).IsDeployed ||
+                !partySurvival.IsAlive(AdventurerClass.Rogue))
+            {
+                return;
+            }
+
+            rogueAttackTimeRemaining =
+                RogueArtCatalog.AttackFrameCount /
+                RogueArtCatalog.AttackFramesPerSecond;
+            rogueAttackPreviousFrame = -1;
+            rogueVfxTargetId = targetId;
+        }
+
+        private void AdvanceRogueVisualTimers(float deltaTime)
+        {
+            if (rogueAttackTimeRemaining > 0f)
+            {
+                float attackDuration =
+                    RogueArtCatalog.AttackFrameCount /
+                    RogueArtCatalog.AttackFramesPerSecond;
+                float elapsed =
+                    attackDuration - rogueAttackTimeRemaining;
+                int currentFrame =
+                    rogueArtCatalog.GetAttackFrameIndex(elapsed);
+                for (int frame = rogueAttackPreviousFrame + 1;
+                     frame <= currentFrame;
+                     frame++)
+                {
+                    if (RogueArtCatalog.IsAttackImpactFrame(frame))
+                    {
+                        rogueTwinDaggerTrailTimeRemaining =
+                            RogueArtCatalog.TwinDaggerTrailFrameCount /
+                            RogueArtCatalog
+                                .TwinDaggerTrailFramesPerSecond;
+                    }
+                }
+
+                rogueAttackPreviousFrame = currentFrame;
+                rogueAttackTimeRemaining = Mathf.Max(
+                    0f,
+                    rogueAttackTimeRemaining - deltaTime);
+            }
+
+            rogueTwinDaggerTrailTimeRemaining = Mathf.Max(
+                0f,
+                rogueTwinDaggerTrailTimeRemaining - deltaTime);
+            rogueShadowAssaultTimeRemaining = Mathf.Max(
+                0f,
+                rogueShadowAssaultTimeRemaining - deltaTime);
+            rogueSmokeStepTimeRemaining = Mathf.Max(
+                0f,
+                rogueSmokeStepTimeRemaining - deltaTime);
+            rogueIdleAfterSafeReturnTimeRemaining = Mathf.Max(
+                0f,
+                rogueIdleAfterSafeReturnTimeRemaining - deltaTime);
+            if (partySurvival.IsAlive(AdventurerClass.Rogue))
+            {
+                rogueDeathElapsed = 0f;
+            }
+            else
+            {
+                rogueDeathElapsed += deltaTime;
             }
         }
 
@@ -914,6 +1003,7 @@ namespace HeroLog.Prototype
                 projectileProgress = 0f;
                 projectileTargetId = firstMonster.Id;
                 arrowImage.enabled = true;
+                StartRogueAttackVisual(firstMonster.Id);
             }
 
             if (bossResult.DamageDealt > 0)
@@ -988,6 +1078,12 @@ namespace HeroLog.Prototype
             equipmentFlow.LastSafeStageId = bossBattle.StageId;
             partySurvival.RestoreFullHealth();
             skillLoadouts.ResetRuntime();
+            rogueDeathElapsed = 0f;
+            rogueAttackTimeRemaining = 0f;
+            rogueTwinDaggerTrailTimeRemaining = 0f;
+            rogueShadowAssaultTimeRemaining = 0f;
+            rogueSmokeStepTimeRemaining = 0f;
+            rogueIdleAfterSafeReturnTimeRemaining = 0.75f;
             RefreshActivePartyDamage();
             isBossVictoryTransition = true;
             bossVictoryTimeRemaining = 0.9f;
@@ -1111,6 +1207,35 @@ namespace HeroLog.Prototype
                         context == SkillBattleContext.Boss
                             ? firstMonster.Id
                             : simulation.CurrentTarget.Id;
+                }
+                if (activation.AdventurerClass ==
+                        AdventurerClass.Rogue &&
+                    context != SkillBattleContext.EquipmentDungeon)
+                {
+                    rogueVfxTargetId =
+                        context == SkillBattleContext.Boss
+                            ? firstMonster.Id
+                            : simulation.CurrentTarget.Id;
+                    if (string.Equals(
+                            skill.skillId,
+                            "rogue_shadow_assault",
+                            StringComparison.Ordinal))
+                    {
+                        rogueShadowAssaultTimeRemaining =
+                            RogueArtCatalog.ShadowAssaultFrameCount /
+                            RogueArtCatalog
+                                .ShadowAssaultFramesPerSecond;
+                    }
+                    else if (string.Equals(
+                                 skill.skillId,
+                                 "rogue_smoke_step",
+                                 StringComparison.Ordinal))
+                    {
+                        rogueSmokeStepTimeRemaining =
+                            RogueArtCatalog.SmokeStepFrameCount /
+                            RogueArtCatalog
+                                .SmokeStepFramesPerSecond;
+                    }
                 }
                 if (skill.EffectType !=
                     AdventurerSkillEffectType.AreaDamage)
@@ -1339,6 +1464,9 @@ namespace HeroLog.Prototype
                 arrowImage.enabled = false;
                 mageMagicBoltImage.enabled = false;
                 mageStarlightBurstImage.enabled = false;
+                rogueTwinDaggerTrailImage.enabled = false;
+                rogueShadowAssaultImage.enabled = false;
+                rogueSmokeStepImage.enabled = false;
                 if (!isReturningToSafeStage)
                 {
                     statusText.text = T(HeroLogTextKey.NextEncounter);
@@ -1469,6 +1597,100 @@ namespace HeroLog.Prototype
             {
                 mageStarlightBurstImage.enabled = false;
             }
+
+            AnimateRogueVfx();
+        }
+
+        private void AnimateRogueVfx()
+        {
+            bool rogueAlive =
+                party.GetSnapshot(AdventurerClass.Rogue).IsDeployed &&
+                partySurvival.IsAlive(AdventurerClass.Rogue);
+            if (!rogueAlive || isReturningToSafeStage)
+            {
+                rogueTwinDaggerTrailImage.enabled = false;
+                rogueShadowAssaultImage.enabled = false;
+                rogueSmokeStepImage.enabled = false;
+                return;
+            }
+
+            if (rogueTwinDaggerTrailTimeRemaining > 0f)
+            {
+                float duration =
+                    RogueArtCatalog.TwinDaggerTrailFrameCount /
+                    RogueArtCatalog.TwinDaggerTrailFramesPerSecond;
+                float elapsed =
+                    duration - rogueTwinDaggerTrailTimeRemaining;
+                rogueTwinDaggerTrailImage.enabled = true;
+                rogueTwinDaggerTrailImage.sprite =
+                    rogueArtCatalog.GetFrame(
+                        rogueArtCatalog.TwinDaggerTrailFrames,
+                        elapsed,
+                        RogueArtCatalog
+                            .TwinDaggerTrailFramesPerSecond,
+                        loop: false);
+                MonsterVisual target =
+                    GetMonsterVisual(rogueVfxTargetId);
+                rogueTwinDaggerTrail.anchoredPosition =
+                    Vector2.Lerp(
+                        rogueAvatar.anchoredPosition,
+                        target.Root.anchoredPosition,
+                        0.58f) +
+                    new Vector2(0f, 8f);
+            }
+            else
+            {
+                rogueTwinDaggerTrailImage.enabled = false;
+            }
+
+            if (rogueShadowAssaultTimeRemaining > 0f)
+            {
+                float duration =
+                    RogueArtCatalog.ShadowAssaultFrameCount /
+                    RogueArtCatalog.ShadowAssaultFramesPerSecond;
+                float elapsed =
+                    duration - rogueShadowAssaultTimeRemaining;
+                rogueShadowAssaultImage.enabled = true;
+                rogueShadowAssaultImage.sprite =
+                    rogueArtCatalog.GetFrame(
+                        rogueArtCatalog.ShadowAssaultFrames,
+                        elapsed,
+                        RogueArtCatalog
+                            .ShadowAssaultFramesPerSecond,
+                        loop: false);
+                MonsterVisual target =
+                    GetMonsterVisual(rogueVfxTargetId);
+                rogueShadowAssault.anchoredPosition =
+                    target.Root.anchoredPosition +
+                    new Vector2(-8f, 10f);
+            }
+            else
+            {
+                rogueShadowAssaultImage.enabled = false;
+            }
+
+            if (rogueSmokeStepTimeRemaining > 0f)
+            {
+                float duration =
+                    RogueArtCatalog.SmokeStepFrameCount /
+                    RogueArtCatalog.SmokeStepFramesPerSecond;
+                float elapsed =
+                    duration - rogueSmokeStepTimeRemaining;
+                rogueSmokeStepImage.enabled = true;
+                rogueSmokeStepImage.sprite =
+                    rogueArtCatalog.GetFrame(
+                        rogueArtCatalog.SmokeStepFrames,
+                        elapsed,
+                        RogueArtCatalog.SmokeStepFramesPerSecond,
+                        loop: false);
+                rogueSmokeStep.anchoredPosition =
+                    rogueAvatar.anchoredPosition +
+                    new Vector2(0f, 6f);
+            }
+            else
+            {
+                rogueSmokeStepImage.enabled = false;
+            }
         }
 
         private void AnimateWarrior()
@@ -1559,7 +1781,7 @@ namespace HeroLog.Prototype
                 : 0.35f;
             float joinScale = Mathf.Lerp(
                 0.55f,
-                0.92f,
+                1f,
                 1f - Mathf.Pow(1f - rogueJoinReveal, 2f));
             float pulse = rogueAlive
                 ? 1f + rogueHitPulse * 0.05f +
@@ -1573,12 +1795,72 @@ namespace HeroLog.Prototype
                 0f,
                 0f,
                 rogueAlive ? 0f : 8f);
+            Sprite[] frames;
+            float elapsed;
+            float framesPerSecond;
+            bool loop;
+            RogueAnimationState animationState =
+                RogueArtCatalog.SelectAnimationState(
+                    rogueAlive,
+                    rogueHitPulse > 0f,
+                    rogueAttackTimeRemaining > 0f,
+                    rogueIdleAfterSafeReturnTimeRemaining > 0f,
+                    simulation.HasCurrentTarget);
+            if (animationState == RogueAnimationState.Death)
+            {
+                frames = rogueArtCatalog.DeathFrames;
+                elapsed = rogueDeathElapsed;
+                framesPerSecond =
+                    RogueArtCatalog.DeathFramesPerSecond;
+                loop = false;
+            }
+            else if (animationState == RogueAnimationState.Hit)
+            {
+                frames = rogueArtCatalog.HitFrames;
+                elapsed = 1f - rogueHitPulse;
+                framesPerSecond =
+                    RogueArtCatalog.HitFramesPerSecond;
+                loop = false;
+            }
+            else if (animationState == RogueAnimationState.Attack)
+            {
+                frames = rogueArtCatalog.AttackFrames;
+                elapsed =
+                    RogueArtCatalog.AttackFrameCount /
+                    RogueArtCatalog.AttackFramesPerSecond -
+                    rogueAttackTimeRemaining;
+                framesPerSecond =
+                    RogueArtCatalog.AttackFramesPerSecond;
+                loop = false;
+            }
+            else if (animationState == RogueAnimationState.Idle)
+            {
+                frames = rogueArtCatalog.IdleFrames;
+                elapsed = Time.time;
+                framesPerSecond =
+                    RogueArtCatalog.IdleFramesPerSecond;
+                loop = true;
+            }
+            else
+            {
+                frames = rogueArtCatalog.RunFrames;
+                elapsed = Time.time;
+                framesPerSecond =
+                    RogueArtCatalog.RunFramesPerSecond;
+                loop = true;
+            }
+
+            rogueAvatarImage.sprite = rogueArtCatalog.GetFrame(
+                frames,
+                elapsed,
+                framesPerSecond,
+                loop);
             rogueAvatarImage.color = rogueAlive
                 ? Color.Lerp(
-                    new Color32(91, 80, 125, 255),
-                    new Color(1f, 0.45f, 0.45f, 1f),
+                    Color.white,
+                    new Color(1f, 0.55f, 0.58f, 1f),
                     rogueHitPulse)
-                : new Color(0.38f, 0.39f, 0.44f, 1f);
+                : new Color(0.48f, 0.5f, 0.54f, 1f);
             rogueAvatar.anchoredPosition = new Vector2(
                 -18f,
                 -25f + Mathf.Sin(Time.time * 2.8f + 1.2f) * 2f);
@@ -2055,9 +2337,9 @@ namespace HeroLog.Prototype
             view.Icon.sprite =
                 LoadSkillIcon(
                     slot.Skill.iconResourceId);
-            bool usesFinalMageIcon =
-                IsFinalMageSkillIcon(slot.Skill.iconResourceId);
-            view.Icon.color = usesFinalMageIcon
+            bool usesFinalIcon =
+                IsFinalSkillIcon(slot.Skill.iconResourceId);
+            view.Icon.color = usesFinalIcon
                 ? Color.white
                 : Navy;
             view.NameText.text = slot.Skill.koreanName;
@@ -2173,7 +2455,7 @@ namespace HeroLog.Prototype
                     rogue.MaxHealth);
                 rogueHealthFill.fillAmount = rogue.HealthRatio;
                 rogueHealthFill.color = rogue.IsAlive
-                    ? new Color32(105, 91, 142, 255)
+                    ? new Color32(58, 152, 120, 255)
                     : HeroLogUiTheme.Disabled;
             }
         }
@@ -2321,6 +2603,10 @@ namespace HeroLog.Prototype
                 new Color32(226, 227, 251, 255),
                 new Color32(95, 79, 178, 180),
                 addShadow: false);
+            mageRecruitmentArtCardImage =
+                artCard.GetComponent<Image>();
+            mageRecruitmentArtCardOutline =
+                artCard.GetComponent<Outline>();
             RectTransform cutout = CreateImage(
                 "MageJoinCutout",
                 artCard,
@@ -2336,7 +2622,7 @@ namespace HeroLog.Prototype
             mageRecruitmentCutoutImage.preserveAspect = true;
             mageRecruitmentCutoutImage.raycastTarget = false;
 
-            CreateText(
+            mageRecruitmentTitleText = CreateText(
                 "Title",
                 card,
                 "새로운 모험가 합류",
@@ -2466,18 +2752,28 @@ namespace HeroLog.Prototype
             bool goldReady = gold >= cost;
             mageRecruitmentEyebrowText.text =
                 $"NEW ADVENTURER · PARTY {(isRogue ? 4 : 3)}";
+            mageRecruitmentTitleText.text = isRogue
+                ? "마지막 모험가 합류"
+                : "새로운 모험가 합류";
             mageRecruitmentNameText.text = isRogue
                 ? "그림자 · 도적"
                 : "별빛 · 마법사";
             mageRecruitmentNameText.color = isRogue
-                ? new Color32(105, 91, 142, 255)
+                ? new Color32(58, 152, 120, 255)
                 : Coral;
             mageRecruitmentCutoutImage.sprite = isRogue
-                ? warriorSprite
+                ? rogueArtCatalog.JoinCutout
                 : mageArtCatalog.JoinCutout;
-            mageRecruitmentCutoutImage.color = isRogue
-                ? new Color32(91, 80, 125, 255)
-                : Color.white;
+            mageRecruitmentCutoutImage.color = Color.white;
+            mageRecruitmentArtCardImage.color = isRogue
+                ? new Color32(221, 244, 233, 255)
+                : new Color32(226, 227, 251, 255);
+            if (mageRecruitmentArtCardOutline != null)
+            {
+                mageRecruitmentArtCardOutline.effectColor = isRogue
+                    ? new Color32(58, 152, 120, 180)
+                    : new Color32(95, 79, 178, 180);
+            }
             mageRecruitmentConditionText.text =
                 $"{(stageReady ? "✓" : "·")} 메인 스테이지 {requiredStage} 클리어" +
                 $"  <size=8>{(stageReady ? "달성" : "미달성")}</size>\n" +
@@ -3874,12 +4170,15 @@ namespace HeroLog.Prototype
         private void ApplyBackgroundSprite(RectTransform tile)
         {
             Image image = tile.GetComponent<Image>();
-            Sprite selectedBackground =
-                simulation != null &&
-                simulation.Stage >= 2 &&
-                forestBackgroundSprite != null
-                    ? forestBackgroundSprite
-                    : backgroundSprite;
+            Sprite selectedBackground = simulation != null &&
+                simulation.Stage >= 41 &&
+                rogueArtCatalog != null
+                    ? rogueArtCatalog.Stage05Background
+                    : simulation != null &&
+                      simulation.Stage >= 2 &&
+                      forestBackgroundSprite != null
+                        ? forestBackgroundSprite
+                        : backgroundSprite;
             if (selectedBackground == null)
             {
                 image.color = Sky;
@@ -4031,29 +4330,29 @@ namespace HeroLog.Prototype
             bossTimerText.gameObject.SetActive(false);
 
             CreatePartyHealthBar(
-                "ArcherHealth",
-                field,
-                Mint,
-                new Vector2(0.03f, 0.69f),
-                new Vector2(0.255f, 0.755f),
-                out archerHealthFill,
-                out archerHealthText);
-            CreatePartyHealthBar(
                 "WarriorHealth",
                 field,
                 Coral,
-                new Vector2(0.265f, 0.69f),
-                new Vector2(0.49f, 0.755f),
+                new Vector2(0.03f, 0.69f),
+                new Vector2(0.255f, 0.755f),
                 out warriorHealthFill,
                 out warriorHealthText);
             CreatePartyHealthBar(
                 "RogueHealth",
                 field,
-                new Color32(105, 91, 142, 255),
-                new Vector2(0.50f, 0.69f),
-                new Vector2(0.725f, 0.755f),
+                new Color32(58, 152, 120, 255),
+                new Vector2(0.265f, 0.69f),
+                new Vector2(0.49f, 0.755f),
                 out rogueHealthFill,
                 out rogueHealthText);
+            CreatePartyHealthBar(
+                "ArcherHealth",
+                field,
+                Mint,
+                new Vector2(0.50f, 0.69f),
+                new Vector2(0.725f, 0.755f),
+                out archerHealthFill,
+                out archerHealthText);
             CreatePartyHealthBar(
                 "MageHealth",
                 field,
@@ -4147,11 +4446,11 @@ namespace HeroLog.Prototype
             rogueAvatar = CreateAvatar(
                 "Rogue",
                 field,
-                new Color32(105, 91, 142, 255),
+                Color.white,
                 new Vector2(-18f, -25f),
                 HeroLogLocalization.ClassName(AdventurerClass.Rogue),
-                warriorSprite,
-                new Vector2(76f, 116f),
+                rogueArtCatalog.RunFrames[0],
+                new Vector2(96f, 128f),
                 animatorController: null);
             rogueAvatarImage = rogueAvatar.GetComponent<Image>();
             rogueAvatarImage.preserveAspect = true;
@@ -4216,6 +4515,51 @@ namespace HeroLog.Prototype
             mageStarlightBurstImage.preserveAspect = true;
             mageStarlightBurstImage.raycastTarget = false;
             mageStarlightBurstImage.enabled = false;
+
+            rogueTwinDaggerTrail = CreateImage(
+                "RogueTwinDaggerTrail",
+                field,
+                Color.white,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            rogueTwinDaggerTrail.sizeDelta = new Vector2(96f, 96f);
+            rogueTwinDaggerTrailImage =
+                rogueTwinDaggerTrail.GetComponent<Image>();
+            rogueTwinDaggerTrailImage.preserveAspect = true;
+            rogueTwinDaggerTrailImage.raycastTarget = false;
+            rogueTwinDaggerTrailImage.enabled = false;
+
+            rogueShadowAssault = CreateImage(
+                "RogueShadowAssault",
+                field,
+                Color.white,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            rogueShadowAssault.sizeDelta = new Vector2(158f, 158f);
+            rogueShadowAssaultImage =
+                rogueShadowAssault.GetComponent<Image>();
+            rogueShadowAssaultImage.preserveAspect = true;
+            rogueShadowAssaultImage.raycastTarget = false;
+            rogueShadowAssaultImage.enabled = false;
+
+            rogueSmokeStep = CreateImage(
+                "RogueSmokeStep",
+                field,
+                Color.white,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
+                Vector2.zero,
+                Vector2.zero);
+            rogueSmokeStep.sizeDelta = new Vector2(132f, 132f);
+            rogueSmokeStepImage =
+                rogueSmokeStep.GetComponent<Image>();
+            rogueSmokeStepImage.preserveAspect = true;
+            rogueSmokeStepImage.raycastTarget = false;
+            rogueSmokeStepImage.enabled = false;
 
             RectTransform healthBar = CreateImage(
                 "MonsterHealthBar",
@@ -5737,6 +6081,7 @@ namespace HeroLog.Prototype
                     AdventurerClass.Warrior => warriorSprite,
                     AdventurerClass.Archer => heroSprite,
                     AdventurerClass.Mage => mageArtCatalog.Portrait,
+                    AdventurerClass.Rogue => rogueArtCatalog.Portrait,
                     _ => null
                 };
             equipmentPortraitImage.color =
@@ -6731,7 +7076,7 @@ namespace HeroLog.Prototype
                 skillInfoIcon.color = slot.State ==
                     SkillSlotVisualState.Incapacitated
                         ? SkillUiTokens.Locked
-                        : IsFinalMageSkillIcon(
+                        : IsFinalSkillIcon(
                             slot.Skill.iconResourceId)
                             ? Color.white
                             : Navy;
@@ -9075,7 +9420,7 @@ namespace HeroLog.Prototype
             growthEquippedSkillIcon.color =
                 equipped == null
                     ? SkillUiTokens.Locked
-                    : IsFinalMageSkillIcon(
+                    : IsFinalSkillIcon(
                         equipped.iconResourceId)
                         ? Color.white
                         : Navy;
@@ -9107,7 +9452,7 @@ namespace HeroLog.Prototype
                         skill.Definition.iconResourceId);
                 view.Icon.color =
                     skill.IsUnlocked
-                        ? IsFinalMageSkillIcon(
+                        ? IsFinalSkillIcon(
                             skill.Definition.iconResourceId)
                             ? Color.white
                             : Navy
@@ -10386,6 +10731,7 @@ namespace HeroLog.Prototype
                     AdventurerClass.Warrior => warriorSprite,
                     AdventurerClass.Archer => heroSprite,
                     AdventurerClass.Mage => mageArtCatalog.Portrait,
+                    AdventurerClass.Rogue => rogueArtCatalog.Portrait,
                     _ => null
                 };
             growthPortraitImage.color = growthPortraitImage.sprite == null
@@ -10590,6 +10936,14 @@ namespace HeroLog.Prototype
 
         private Sprite LoadSkillIcon(string iconResourceId)
         {
+            if (rogueArtCatalog != null &&
+                rogueArtCatalog.TryGetSkillIcon(
+                    iconResourceId,
+                    out Sprite rogueIcon))
+            {
+                return rogueIcon;
+            }
+
             if (mageArtCatalog != null &&
                 mageArtCatalog.TryGetSkillIcon(
                     iconResourceId,
@@ -10601,22 +10955,32 @@ namespace HeroLog.Prototype
             return SkillUiVisualFactory.LoadSkillIcon(iconResourceId);
         }
 
-        private bool IsFinalMageSkillIcon(string iconResourceId)
+        private bool IsFinalSkillIcon(string iconResourceId)
         {
-            return mageArtCatalog != null &&
-                mageArtCatalog.TryGetSkillIcon(
-                    iconResourceId,
-                    out _);
+            return rogueArtCatalog != null &&
+                    rogueArtCatalog.TryGetSkillIcon(
+                        iconResourceId,
+                        out _) ||
+                mageArtCatalog != null &&
+                    mageArtCatalog.TryGetSkillIcon(
+                        iconResourceId,
+                        out _);
         }
 
         private Sprite GetEquipmentSprite(
             AdventurerClass adventurerClass,
             int slotIndex)
         {
+            if (adventurerClass == AdventurerClass.Rogue &&
+                rogueArtCatalog != null)
+            {
+                return rogueArtCatalog.GetEquipmentSlot(slotIndex);
+            }
+
             return adventurerClass == AdventurerClass.Mage &&
-                mageArtCatalog != null
-                    ? mageArtCatalog.GetEquipmentSlot(slotIndex)
-                    : GetSpriteAt(equipmentSlotSprites, slotIndex);
+                   mageArtCatalog != null
+                ? mageArtCatalog.GetEquipmentSlot(slotIndex)
+                : GetSpriteAt(equipmentSlotSprites, slotIndex);
         }
 
         private static string T(HeroLogTextKey key)

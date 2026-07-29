@@ -1,0 +1,94 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e7b22feec205e454b8896220127fb8ad, type: 3}
+  m_Name: RogueArtCatalog_v010
+  m_EditorClassIdentifier: HeroLog.Runtime::HeroLog.UI.RogueArtCatalog
+  joinCutout: {fileID: 21300000, guid: 1c59874d220254e0aad7003b241e1f9f, type: 3}
+  portrait: {fileID: 21300000, guid: a2e1713517ca348dda33943281be7982, type: 3}
+  stage05Background: {fileID: 21300000, guid: d7d01823b88e34ce1815a4b11c42af6d, type: 3}
+  idleFrames:
+  - {fileID: 811309102, guid: 84bc7c131791d4e0ba5577193e56f1e8, type: 3}
+  - {fileID: 275744067, guid: 84bc7c131791d4e0ba5577193e56f1e8, type: 3}
+  - {fileID: -1173950103, guid: 84bc7c131791d4e0ba5577193e56f1e8, type: 3}
+  - {fileID: 1557984083, guid: 84bc7c131791d4e0ba5577193e56f1e8, type: 3}
+  - {fileID: -382423903, guid: 84bc7c131791d4e0ba5577193e56f1e8, type: 3}
+  - {fileID: 2140608536, guid: 84bc7c131791d4e0ba5577193e56f1e8, type: 3}
+  runFrames:
+  - {fileID: -1596663389, guid: 8b7e19b82a32243798915d19900f6b44, type: 3}
+  - {fileID: 2072383879, guid: 8b7e19b82a32243798915d19900f6b44, type: 3}
+  - {fileID: -1840464729, guid: 8b7e19b82a32243798915d19900f6b44, type: 3}
+  - {fileID: 303409238, guid: 8b7e19b82a32243798915d19900f6b44, type: 3}
+  - {fileID: 669872218, guid: 8b7e19b82a32243798915d19900f6b44, type: 3}
+  - {fileID: -876886771, guid: 8b7e19b82a32243798915d19900f6b44, type: 3}
+  attackFrames:
+  - {fileID: -860317300, guid: 7768957ef24344ece90ed253b0eda24d, type: 3}
+  - {fileID: 1918990762, guid: 7768957ef24344ece90ed253b0eda24d, type: 3}
+  - {fileID: 1211525290, guid: 7768957ef24344ece90ed253b0eda24d, type: 3}
+  - {fileID: 275919047, guid: 7768957ef24344ece90ed253b0eda24d, type: 3}
+  - {fileID: -568845050, guid: 7768957ef24344ece90ed253b0eda24d, type: 3}
+  - {fileID: -1991900490, guid: 7768957ef24344ece90ed253b0eda24d, type: 3}
+  - {fileID: -949025691, guid: 7768957ef24344ece90ed253b0eda24d, type: 3}
+  - {fileID: -491794225, guid: 7768957ef24344ece90ed253b0eda24d, type: 3}
+  hitFrames:
+  - {fileID: 589403531, guid: aaeb9bbec921545b6befb5417087f843, type: 3}
+  - {fileID: -589817834, guid: aaeb9bbec921545b6befb5417087f843, type: 3}
+  - {fileID: 710664114, guid: aaeb9bbec921545b6befb5417087f843, type: 3}
+  - {fileID: -1585919896, guid: aaeb9bbec921545b6befb5417087f843, type: 3}
+  - {fileID: -113603589, guid: aaeb9bbec921545b6befb5417087f843, type: 3}
+  - {fileID: 1714682748, guid: aaeb9bbec921545b6befb5417087f843, type: 3}
+  deathFrames:
+  - {fileID: -1359379978, guid: 7b7fcf79c73c844a2b8ab61d2ff7c251, type: 3}
+  - {fileID: 897334641, guid: 7b7fcf79c73c844a2b8ab61d2ff7c251, type: 3}
+  - {fileID: -2112439258, guid: 7b7fcf79c73c844a2b8ab61d2ff7c251, type: 3}
+  - {fileID: 791254901, guid: 7b7fcf79c73c844a2b8ab61d2ff7c251, type: 3}
+  - {fileID: 1750615522, guid: 7b7fcf79c73c844a2b8ab61d2ff7c251, type: 3}
+  - {fileID: 1976519401, guid: 7b7fcf79c73c844a2b8ab61d2ff7c251, type: 3}
+  - {fileID: -204646492, guid: 7b7fcf79c73c844a2b8ab61d2ff7c251, type: 3}
+  - {fileID: 1273221783, guid: 7b7fcf79c73c844a2b8ab61d2ff7c251, type: 3}
+  twinDaggerTrailFrames:
+  - {fileID: 842505750, guid: 993ff1255841f4ce7965a743aa568270, type: 3}
+  - {fileID: 1153147706, guid: 993ff1255841f4ce7965a743aa568270, type: 3}
+  - {fileID: -1033219150, guid: 993ff1255841f4ce7965a743aa568270, type: 3}
+  - {fileID: 1213493626, guid: 993ff1255841f4ce7965a743aa568270, type: 3}
+  shadowAssaultFrames:
+  - {fileID: -264030411, guid: d85180f168fdb4301a7bd2771b2e129f, type: 3}
+  - {fileID: -1596512506, guid: d85180f168fdb4301a7bd2771b2e129f, type: 3}
+  - {fileID: 2059520608, guid: d85180f168fdb4301a7bd2771b2e129f, type: 3}
+  - {fileID: 1406055992, guid: d85180f168fdb4301a7bd2771b2e129f, type: 3}
+  - {fileID: 1037197218, guid: d85180f168fdb4301a7bd2771b2e129f, type: 3}
+  - {fileID: 1151246912, guid: d85180f168fdb4301a7bd2771b2e129f, type: 3}
+  - {fileID: 653171494, guid: d85180f168fdb4301a7bd2771b2e129f, type: 3}
+  - {fileID: -1541870983, guid: d85180f168fdb4301a7bd2771b2e129f, type: 3}
+  smokeStepFrames:
+  - {fileID: 1705705242, guid: fdeffdc4191e540929c54947c3793d0b, type: 3}
+  - {fileID: -1004630145, guid: fdeffdc4191e540929c54947c3793d0b, type: 3}
+  - {fileID: 485097371, guid: fdeffdc4191e540929c54947c3793d0b, type: 3}
+  - {fileID: -361199617, guid: fdeffdc4191e540929c54947c3793d0b, type: 3}
+  - {fileID: 254205028, guid: fdeffdc4191e540929c54947c3793d0b, type: 3}
+  - {fileID: -1397246698, guid: fdeffdc4191e540929c54947c3793d0b, type: 3}
+  skillIcons:
+  - iconResourceId: skill_rogue_shadow_assault
+    icon: {fileID: 21300000, guid: 5301aae7a347f4ec592ec70377f69c4b, type: 3}
+  - iconResourceId: skill_rogue_smoke_step
+    icon: {fileID: 21300000, guid: 299aa6c165df04d08935b93c9efb69b2, type: 3}
+  - iconResourceId: skill_rogue_weakness_mark
+    icon: {fileID: 21300000, guid: ce580a467ff7640f4903e188e5a44119, type: 3}
+  equipmentSlots:
+  - {fileID: -2008339182, guid: cb21a5304b4804e3f85809f1af268e16, type: 3}
+  - {fileID: 2039247321, guid: cb21a5304b4804e3f85809f1af268e16, type: 3}
+  - {fileID: -666670910, guid: cb21a5304b4804e3f85809f1af268e16, type: 3}
+  - {fileID: -2024817492, guid: cb21a5304b4804e3f85809f1af268e16, type: 3}
+  - {fileID: 451486851, guid: cb21a5304b4804e3f85809f1af268e16, type: 3}
+  - {fileID: 1063671159, guid: cb21a5304b4804e3f85809f1af268e16, type: 3}
+  - {fileID: 885420713, guid: cb21a5304b4804e3f85809f1af268e16, type: 3}
+  - {fileID: 587107153, guid: cb21a5304b4804e3f85809f1af268e16, type: 3}
+  - {fileID: 989066454, guid: cb21a5304b4804e3f85809f1af268e16, type: 3}
