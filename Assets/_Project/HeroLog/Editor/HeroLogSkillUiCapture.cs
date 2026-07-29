@@ -162,7 +162,7 @@ namespace HeroLog.EditorTools
                 $"HERO LOG capture saved: {path} ({state})");
         }
 
-        private static void RenderCanvasToPng(string path)
+        public static void RenderCanvasToPng(string path)
         {
             Canvas[] canvases = UnityEngine.Object.FindObjectsByType<
                 Canvas>(

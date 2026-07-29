@@ -191,6 +191,7 @@ namespace HeroLog.Prototype
         private Button petSummonSingleButton;
         private Button petSummonTenButton;
         private Button petSummonTutorialButton;
+        private Button petGachaCloseButton;
         private RectTransform petGrowthRoot;
         private RectTransform petGachaResultOverlay;
         private TMP_Text petGachaResultText;
@@ -337,6 +338,7 @@ namespace HeroLog.Prototype
         private RectTransform dungeonBattleResultCard;
         private RectTransform dungeonBattleHeaderCard;
         private RectTransform dungeonBattleEnemyCard;
+        private RectTransform dungeonBattleActorViewport;
         private RectTransform dungeonBattlePartyCard;
         private RectTransform battlePartyHpGrid;
         private RectTransform dungeonPartyHpGrid;
@@ -455,6 +457,12 @@ namespace HeroLog.Prototype
             new ResultVfxGate();
         private readonly ResultVfxGate goldMineResultVfxGate =
             new ResultVfxGate();
+        private readonly PetGachaRevealTimeline petGachaRevealTimeline =
+            new PetGachaRevealTimeline();
+        private readonly MageAttackVisualTimeline mageAttackVisualTimeline =
+            new MageAttackVisualTimeline();
+        private GoldMineBattleActorSnapshot activeGoldMineActorSnapshot;
+        private bool mageCaptureImpactVfxStarted;
         private PetViewSnapshot? activePetViewSnapshot;
         private DungeonResultSnapshot? activeDungeonResultSnapshot;
         private GoldMineResultSnapshot? activeGoldMineResultSnapshot;
@@ -796,6 +804,7 @@ namespace HeroLog.Prototype
             }
 
             AdvanceMissionClaimVfx(Time.deltaTime);
+            AdvancePetGachaReveal(Time.unscaledDeltaTime);
             AdvanceCombatResultPresentation(Time.deltaTime);
             if (dungeonBattlePanel != null &&
                 dungeonBattlePanel.gameObject.activeSelf)
@@ -909,6 +918,7 @@ namespace HeroLog.Prototype
                 projectileProgress = 0f;
                 projectileTargetId = result.LastTargetId;
                 arrowImage.enabled = true;
+                mageAttackVisualTimeline.Begin();
                 StartRogueAttackVisual(result.LastTargetId);
             }
 
@@ -1022,6 +1032,7 @@ namespace HeroLog.Prototype
             mageStarlightBurstTimeRemaining = Mathf.Max(
                 0f,
                 mageStarlightBurstTimeRemaining - deltaTime);
+            mageAttackVisualTimeline.Advance(deltaTime);
             AdvanceRogueVisualTimers(deltaTime);
             projectileProgress = Mathf.MoveTowards(
                 projectileProgress,
@@ -1156,6 +1167,7 @@ namespace HeroLog.Prototype
                 projectileProgress = 0f;
                 projectileTargetId = firstMonster.Id;
                 arrowImage.enabled = true;
+                mageAttackVisualTimeline.Begin();
                 StartRogueAttackVisual(firstMonster.Id);
             }
 
@@ -1729,6 +1741,7 @@ namespace HeroLog.Prototype
                 ? 1f + attackPulse * 0.05f +
                     archerHitPulse * 0.04f
                 : 0.82f;
+            heroScale *= GetBattlePartyVisualScale();
             heroAvatar.localScale = new Vector3(
                 heroScale,
                 heroScale,
@@ -1757,19 +1770,19 @@ namespace HeroLog.Prototype
                     archerAlive || heroDeathAnimatorController != null);
             }
             heroAvatar.anchoredPosition = new Vector2(
-                party.GetSnapshot(AdventurerClass.Warrior).IsDeployed
-                    ? party.GetSnapshot(
-                        AdventurerClass.Rogue).IsDeployed
-                        ? 28f
-                        : 18f
-                    : 0f,
-                -20f + Mathf.Sin(Time.time * 2.4f) * 2f);
+                HeroLogCombatActorLayout.GetLocalX(
+                    AdventurerClass.Archer),
+                HeroLogCombatActorLayout.GetLocalY(
+                    AdventurerClass.Archer,
+                    Time.time * 2.4f));
             AnimateWarrior();
             AnimateRogue();
             AnimateMage();
             RefreshSurvivalEffect();
 
-            if (projectileProgress >= 1f)
+            if (projectileProgress >= 1f &&
+                (!mageAttackVisualTimeline.BoltLaunched ||
+                 mageAttackVisualTimeline.ImpactRaised))
             {
                 arrowImage.enabled = false;
                 mageMagicBoltImage.enabled = false;
@@ -1784,7 +1797,7 @@ namespace HeroLog.Prototype
                     new Vector2(-direction * 25f, 10f);
                 float easedProgress =
                     1f - Mathf.Pow(1f - projectileProgress, 2f);
-                if (archerAlive)
+                if (archerAlive && projectileProgress < 1f)
                 {
                     Vector2 origin =
                         new Vector2(direction * 22f, -8f);
@@ -1804,22 +1817,29 @@ namespace HeroLog.Prototype
                 bool mageAlive =
                     party.GetSnapshot(AdventurerClass.Mage).IsDeployed &&
                     partySurvival.IsAlive(AdventurerClass.Mage);
-                mageMagicBoltImage.enabled = mageAlive;
-                if (mageAlive)
+                mageMagicBoltImage.enabled =
+                    mageAlive &&
+                    mageAttackVisualTimeline.BoltLaunched;
+                if (mageMagicBoltImage.enabled)
                 {
+                    float mageProjectileProgress =
+                        mageAttackVisualTimeline.ProjectileProgress;
                     float boltDuration =
                         MageArtCatalog.MagicBoltFrameCount /
                         MageArtCatalog.VfxFramesPerSecond;
                     mageMagicBoltImage.sprite =
                         mageArtCatalog.GetFrame(
                             mageArtCatalog.MagicBoltFrames,
-                            projectileProgress * boltDuration,
+                            mageProjectileProgress * boltDuration,
                             MageArtCatalog.VfxFramesPerSecond,
                             loop: false);
                     mageMagicBolt.anchoredPosition = Vector2.Lerp(
-                        new Vector2(72f, -7f),
+                        mageAvatar.anchoredPosition +
+                            new Vector2(20f, 16f),
                         destination,
-                        easedProgress);
+                        1f - Mathf.Pow(
+                            1f - mageProjectileProgress,
+                            2f));
                 }
             }
 
@@ -1973,8 +1993,10 @@ namespace HeroLog.Prototype
                 ? 1f + warriorHitPulse * 0.04f
                 : 0.82f;
             warriorAvatar.localScale = new Vector3(
-                joinScale * runPulse * survivalScale,
-                joinScale * runPulse * survivalScale,
+                joinScale * runPulse * survivalScale *
+                    GetBattlePartyVisualScale(),
+                joinScale * runPulse * survivalScale *
+                    GetBattlePartyVisualScale(),
                 1f);
             warriorAvatar.localRotation = Quaternion.Euler(
                 0f,
@@ -2003,10 +2025,11 @@ namespace HeroLog.Prototype
                     warriorDeathAnimatorController != null);
             }
             warriorAvatar.anchoredPosition = new Vector2(
-                party.GetSnapshot(AdventurerClass.Rogue).IsDeployed
-                    ? -64f
-                    : -48f,
-                -24f + Mathf.Sin(Time.time * 2.4f + 0.8f) * 2f);
+                HeroLogCombatActorLayout.GetLocalX(
+                    AdventurerClass.Warrior),
+                HeroLogCombatActorLayout.GetLocalY(
+                    AdventurerClass.Warrior,
+                    Time.time * 2.4f));
         }
 
         private void AnimateRogue()
@@ -2038,8 +2061,8 @@ namespace HeroLog.Prototype
                     Mathf.Sin(Time.time * 8f) * 0.012f
                 : 0.82f;
             rogueAvatar.localScale = new Vector3(
-                joinScale * pulse,
-                joinScale * pulse,
+                joinScale * pulse * GetBattlePartyVisualScale(),
+                joinScale * pulse * GetBattlePartyVisualScale(),
                 1f);
             rogueAvatar.localRotation = Quaternion.Euler(
                 0f,
@@ -2112,8 +2135,11 @@ namespace HeroLog.Prototype
                     rogueHitPulse)
                 : new Color(0.48f, 0.5f, 0.54f, 1f);
             rogueAvatar.anchoredPosition = new Vector2(
-                -18f,
-                -25f + Mathf.Sin(Time.time * 2.8f + 1.2f) * 2f);
+                HeroLogCombatActorLayout.GetLocalX(
+                    AdventurerClass.Rogue),
+                HeroLogCombatActorLayout.GetLocalY(
+                    AdventurerClass.Rogue,
+                    Time.time * 2.4f));
         }
 
         private void AnimateMage()
@@ -2144,8 +2170,8 @@ namespace HeroLog.Prototype
                 ? 1f + mageHitPulse * 0.05f
                 : 0.82f;
             mageAvatar.localScale = new Vector3(
-                joinScale * pulse,
-                joinScale * pulse,
+                joinScale * pulse * GetBattlePartyVisualScale(),
+                joinScale * pulse * GetBattlePartyVisualScale(),
                 1f);
             mageAvatar.localRotation = Quaternion.Euler(
                 0f,
@@ -2182,6 +2208,14 @@ namespace HeroLog.Prototype
                     MageArtCatalog.AttackFramesPerSecond;
                 loop = false;
             }
+            else if (!simulation.HasCurrentTarget)
+            {
+                frames = mageArtCatalog.IdleFrames;
+                elapsed = Time.time;
+                framesPerSecond =
+                    MageArtCatalog.IdleFramesPerSecond;
+                loop = true;
+            }
             else
             {
                 frames = mageArtCatalog.RunFrames;
@@ -2203,10 +2237,19 @@ namespace HeroLog.Prototype
                     mageHitPulse)
                 : new Color(0.48f, 0.5f, 0.54f, 1f);
             mageAvatar.anchoredPosition = new Vector2(
-                party.GetSnapshot(AdventurerClass.Rogue).IsDeployed
-                    ? 72f
-                    : 62f,
-                -22f + Mathf.Sin(Time.time * 2.4f + 1.6f) * 2f);
+                HeroLogCombatActorLayout.GetLocalX(
+                    AdventurerClass.Mage),
+                HeroLogCombatActorLayout.GetLocalY(
+                    AdventurerClass.Mage,
+                    Time.time * 2.4f));
+        }
+
+        private float GetBattlePartyVisualScale()
+        {
+            return party != null &&
+                party.GetDeployedClasses().Length >= 4
+                    ? 0.62f
+                    : 1f;
         }
 
         private static void UpdateMonsterVisual(
@@ -2589,6 +2632,7 @@ namespace HeroLog.Prototype
                 return;
             }
 
+            StopLiveCombatVfxForResult();
             combatResultOverlayRoot.SetAsLastSibling();
             combatResultTitleText.text = result.Title;
             combatResultDescriptionText.text = result.Description;
@@ -2731,9 +2775,28 @@ namespace HeroLog.Prototype
             view.CooldownText.gameObject.SetActive(false);
             view.IncapacitatedText.transform.parent.gameObject.SetActive(
                 false);
-            view.ReadyPulse.Update(
-                slot.State,
-                Time.unscaledDeltaTime);
+            bool reduceMotion =
+                deviceSettings != null &&
+                deviceSettings.reduceMotion;
+            if (reduceMotion)
+            {
+                view.ReadyPulse.Reset(slot.State);
+                view.Crossfade.Reset(slot.State);
+                view.CanvasGroup.alpha = 1f;
+            }
+            else
+            {
+                view.ReadyPulse.Update(
+                    slot.State,
+                    Time.unscaledDeltaTime);
+                view.Crossfade.Update(
+                    slot.State,
+                    Time.unscaledDeltaTime);
+                view.CanvasGroup.alpha = Mathf.Lerp(
+                    0.35f,
+                    1f,
+                    view.Crossfade.Alpha);
+            }
             view.ReadyGlow.effectColor =
                 view.ReadyPulse.IsGlowing
                     ? new Color32(98, 201, 151, 115)
@@ -8079,17 +8142,33 @@ namespace HeroLog.Prototype
                 new Color32(255, 255, 255, 42),
                 new Color32(37, 52, 67, 150),
                 addShadow: true);
+            dungeonBattleActorViewport = CreateImage(
+                "DungeonActiveActorViewport",
+                enemyCard,
+                new Color32(255, 255, 255, 0),
+                new Vector2(0.5f, 0.52f),
+                new Vector2(0.5f, 0.52f),
+                Vector2.zero,
+                Vector2.zero);
+            dungeonBattleActorViewport.sizeDelta =
+                new Vector2(122f, 190f);
+            dungeonBattleActorViewport
+                .gameObject.AddComponent<RectMask2D>();
+            dungeonBattleActorViewport
+                .GetComponent<Image>().raycastTarget = false;
             RectTransform monster = CreateImage(
                 "DungeonMonster",
-                enemyCard,
+                dungeonBattleActorViewport,
                 Color.white,
-                new Vector2(0.5f, 0.52f),
-                new Vector2(0.5f, 0.52f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f),
                 Vector2.zero,
                 Vector2.zero);
             monster.sizeDelta = new Vector2(158f, 172f);
             dungeonBattleMonsterImage = monster.GetComponent<Image>();
             dungeonBattleMonsterImage.preserveAspect = true;
+            dungeonBattleMonsterImage.type = Image.Type.Simple;
+            dungeonBattleMonsterImage.useSpriteMesh = false;
             dungeonBattleMonsterImage.sprite = monsterSprite;
             dungeonBattleEnemyText = CreateText(
                 "DungeonEnemy",
@@ -9980,6 +10059,14 @@ namespace HeroLog.Prototype
             int waveIndex = isGoldMineBattleActive
                 ? goldMineBattle.WaveIndex
                 : dungeonBattle.WaveIndex;
+            if (isGoldMineBattleActive)
+            {
+                activeGoldMineActorSnapshot =
+                    GoldMineBattleActorSnapshot.Create(
+                        goldMineState.pendingRunId,
+                        waveNumber,
+                        enemiesRemaining);
+            }
             EquipmentDungeonWaveConfig wave =
                 isGoldMineBattleActive
                     ? goldMineBattle.CurrentWave
@@ -10069,7 +10156,11 @@ namespace HeroLog.Prototype
                     };
             }
             dungeonBattleMonsterImage.enabled =
-                dungeonBattleMonsterImage.sprite != null;
+                dungeonBattleMonsterImage.sprite != null &&
+                (!isGoldMineBattleActive ||
+                 activeGoldMineActorSnapshot.ActiveActorCount == 1);
+            dungeonBattleActorViewport?.gameObject.SetActive(
+                dungeonBattleMonsterImage.enabled);
 
             RefreshPartyHpGrid(
                 dungeonPartyHpCardViews,
@@ -10196,6 +10287,7 @@ namespace HeroLog.Prototype
 
         private void ShowStepBResultOverlay()
         {
+            StopLiveCombatVfxForResult();
             dungeonBattleHeaderCard?.gameObject.SetActive(false);
             dungeonBattleEnemyCard?.gameObject.SetActive(false);
             dungeonBattlePartyCard?.gameObject.SetActive(false);
@@ -10206,6 +10298,28 @@ namespace HeroLog.Prototype
             PositionDungeonVfxForResult(true);
             dungeonResultOverlay?.gameObject.SetActive(true);
             dungeonResultOverlay?.SetAsLastSibling();
+        }
+
+        private void StopLiveCombatVfxForResult()
+        {
+            projectileProgress = 1f;
+            mageAttackTimeRemaining = 0f;
+            mageStarlightBurstTimeRemaining = 0f;
+            rogueAttackTimeRemaining = 0f;
+            rogueTwinDaggerTrailTimeRemaining = 0f;
+            rogueShadowAssaultTimeRemaining = 0f;
+            rogueSmokeStepTimeRemaining = 0f;
+            if (arrowImage != null) arrowImage.enabled = false;
+            if (mageMagicBoltImage != null)
+                mageMagicBoltImage.enabled = false;
+            if (mageStarlightBurstImage != null)
+                mageStarlightBurstImage.enabled = false;
+            if (rogueTwinDaggerTrailImage != null)
+                rogueTwinDaggerTrailImage.enabled = false;
+            if (rogueShadowAssaultImage != null)
+                rogueShadowAssaultImage.enabled = false;
+            if (rogueSmokeStepImage != null)
+                rogueSmokeStepImage.enabled = false;
         }
 
         private void HideStepBResultOverlay()
@@ -10498,6 +10612,7 @@ namespace HeroLog.Prototype
             diamonds = 320;
             ShowBattleDropPreviewForCapture();
             RefreshInterface();
+            AnimateBattle();
             return "screen=01,tab=adventure,party=4,shell=c1";
         }
 
@@ -10922,6 +11037,46 @@ namespace HeroLog.Prototype
             return "mage=battle,stage=3-1,deployed=true,skill=starlight-burst";
         }
 
+        public string PrepareMageAttackMotionPreviewForCapture()
+        {
+            string state = ShowMageBattlePreviewForCapture();
+            projectileTargetId = firstMonster.Id;
+            projectileProgress = 1f;
+            mageAttackTimeRemaining =
+                MageArtCatalog.AttackFrameCount /
+                MageArtCatalog.AttackFramesPerSecond;
+            mageAttackVisualTimeline.Begin();
+            mageCaptureImpactVfxStarted = false;
+            AnimateBattle();
+            return state + ",motion=attack-bolt-hit";
+        }
+
+        public void AdvanceMageAttackMotionPreviewForCapture(
+            float combatDeltaTime)
+        {
+            mageAttackTimeRemaining = Mathf.Max(
+                0f,
+                mageAttackTimeRemaining - combatDeltaTime);
+            mageAttackVisualTimeline.Advance(combatDeltaTime);
+            if (mageAttackVisualTimeline.ImpactRaised &&
+                !mageCaptureImpactVfxStarted)
+            {
+                mageCaptureImpactVfxStarted = true;
+                firstMonster.HitPulse = 1f;
+                mageStarlightBurstTimeRemaining =
+                    MageArtCatalog.StarlightBurstFrameCount /
+                    MageArtCatalog.VfxFramesPerSecond;
+            }
+            else
+            {
+                mageStarlightBurstTimeRemaining = Mathf.Max(
+                    0f,
+                    mageStarlightBurstTimeRemaining -
+                    combatDeltaTime);
+            }
+            AnimateBattle();
+        }
+
         private void SetMageCaptureState(
             bool isUnlocked,
             int level)
@@ -11054,6 +11209,21 @@ namespace HeroLog.Prototype
             return "rogue=battle,stage=5-1,deployed=true,skill=shadow-assault";
         }
 
+        public string PrepareRogueAttackMotionPreviewForCapture()
+        {
+            string state = ShowRogueBattlePreviewForCapture();
+            StartRogueAttackVisual(firstMonster.Id);
+            AnimateBattle();
+            return state + ",motion=attack-two-hit";
+        }
+
+        public void AdvanceRogueAttackMotionPreviewForCapture(
+            float combatDeltaTime)
+        {
+            AdvanceRogueVisualTimers(combatDeltaTime);
+            AnimateBattle();
+        }
+
         private void SetRogueCaptureState(
             bool isUnlocked,
             int level)
@@ -11101,6 +11271,8 @@ namespace HeroLog.Prototype
                 skillLoadouts.Capture(),
                 party);
             SynchronizePartySurvival();
+            warriorJoinReveal = 1f;
+            mageJoinReveal = 1f;
             rogueJoinReveal = 1f;
         }
 
@@ -11413,7 +11585,30 @@ namespace HeroLog.Prototype
                     essence,
                     90),
                 recovered: false);
+            AdvancePetGachaReveal(2f);
             return "petGachaResult=10, essence=90";
+        }
+
+        public string PreparePetGachaMotionPreviewForCapture()
+        {
+            string state = ShowPetGachaResultPreviewForCapture();
+            petGachaRevealTimeline.Begin(10);
+            for (int index = 0;
+                 index < petGachaResultCardViews.Length;
+                 index++)
+            {
+                PetGachaResultCardView view =
+                    petGachaResultCardViews[index];
+                view.AnimationGroup.alpha = 0f;
+                view.Root.localScale = Vector3.one * 0.82f;
+            }
+            return state + ",motion=stagger";
+        }
+
+        public void AdvancePetGachaMotionPreviewForCapture(
+            float unscaledDeltaTime)
+        {
+            AdvancePetGachaReveal(unscaledDeltaTime);
         }
 
         public string ShowPetLevelTwoPreviewForCapture()
@@ -11492,6 +11687,7 @@ namespace HeroLog.Prototype
 
         public string ShowSkillBarPreviewForCapture()
         {
+            HideTransientPanelsForCapture();
             if (saveStatusPanel != null)
             {
                 saveStatusPanel.gameObject.SetActive(false);
@@ -11574,6 +11770,37 @@ namespace HeroLog.Prototype
                     0f));
             return "skillVisualStates=ready,cooldown-2.4," +
                 "incapacitated,locked";
+        }
+
+        public string PrepareSkillCooldownMotionPreviewForCapture()
+        {
+            ShowSkillVisualStatesPreviewForCapture();
+            return "skillMotion=cooldown-to-ready";
+        }
+
+        public void AdvanceSkillCooldownMotionPreviewForCapture(
+            float elapsedSeconds)
+        {
+            AdventurerSkillSnapshot[] warriorSkills =
+                skillLoadouts.GetSkills(
+                    AdventurerClass.Warrior,
+                    party);
+            float remaining = Mathf.Max(
+                0f,
+                2.4f - elapsedSeconds);
+            ApplySkillCardVisual(
+                battleSkillCardViews[0],
+                new SkillBarSlotSnapshot(
+                    1,
+                    AdventurerClass.Warrior,
+                    true,
+                    warriorSkills[0].Definition,
+                    warriorSkills[0].Level,
+                    remaining > 0f
+                        ? SkillSlotVisualState.Cooldown
+                        : SkillSlotVisualState.Ready,
+                    remaining));
+            battleSkillCardViews[0].CanvasGroup.alpha = 1f;
         }
 
         public string ShowSkillInfoPreviewForCapture()
@@ -13031,6 +13258,8 @@ namespace HeroLog.Prototype
                     PetUiTokens.Card,
                     new Color32(37, 52, 67, 75),
                     addShadow: false);
+                CanvasGroup animationGroup =
+                    item.gameObject.AddComponent<CanvasGroup>();
                 TMP_Text order = CreateText(
                     "Order",
                     item,
@@ -13083,6 +13312,7 @@ namespace HeroLog.Prototype
                 petGachaResultCardViews[index] =
                     new PetGachaResultCardView(
                         item,
+                        animationGroup,
                         item.GetComponent<Outline>(),
                         summonImage,
                         order,
@@ -13105,7 +13335,7 @@ namespace HeroLog.Prototype
             petGachaResultText.enableAutoSizing = true;
             petGachaResultText.fontSizeMin = 9f;
             petGachaResultText.fontSizeMax = 13f;
-            Button closeButton = CreateButton(
+            petGachaCloseButton = CreateButton(
                 "PetGachaClose",
                 resultCard,
                 "확인",
@@ -13115,9 +13345,54 @@ namespace HeroLog.Prototype
                 new Vector2(0.95f, 0.16f),
                 Vector2.zero,
                 Vector2.zero);
-            StyleRoundedButton(closeButton, Gold);
-            closeButton.onClick.AddListener(ClosePetGachaResult);
+            StyleRoundedButton(petGachaCloseButton, Gold);
+            petGachaCloseButton.onClick.AddListener(
+                ClosePetGachaResult);
             petGachaResultOverlay.gameObject.SetActive(false);
+        }
+
+        private void AdvancePetGachaReveal(float unscaledDeltaTime)
+        {
+            if (petGachaResultOverlay == null ||
+                !petGachaResultOverlay.gameObject.activeSelf)
+            {
+                return;
+            }
+
+            petGachaRevealTimeline.Advance(unscaledDeltaTime);
+            for (int index = 0;
+                 index < petGachaResultCardViews.Length;
+                 index++)
+            {
+                PetGachaResultCardView view =
+                    petGachaResultCardViews[index];
+                if (view == null ||
+                    !view.Root.gameObject.activeSelf)
+                {
+                    continue;
+                }
+
+                float progress =
+                    petGachaRevealTimeline.GetCardProgress(index);
+                view.AnimationGroup.alpha = progress;
+                float eased = 1f -
+                    Mathf.Pow(1f - progress, 3f);
+                view.Root.localScale =
+                    Vector3.one * Mathf.Lerp(0.82f, 1f, eased);
+                view.Border.effectDistance =
+                    petGachaRevealTimeline.IsRareGlowActive(
+                        index,
+                        view.RareOrHigher)
+                        ? new Vector2(3f, -3f)
+                        : view.DefaultBorderDistance;
+            }
+            if (petGachaCloseButton != null)
+            {
+                petGachaCloseButton.interactable =
+                    petGachaRevealTimeline.ResultCount == 0 ||
+                    petGachaRevealTimeline.GetCardProgress(
+                        petGachaRevealTimeline.ResultCount - 1) >= 1f;
+            }
         }
 
         private void SelectGrowthTab(bool petTab)
@@ -13656,8 +13931,8 @@ namespace HeroLog.Prototype
                 view.OrderText.text = $"{index + 1}";
                 view.NameText.text = entry.koreanName;
                 view.StatusText.text = duplicate
-                    ? $"중복 +{result.Essence[index]}"
-                    : "신규";
+                    ? $"중복 · 정수 +{result.Essence[index]}"
+                    : "새로운 동행!";
                 view.StatusText.color = duplicate
                     ? HeroLogUiTheme.Secondary
                     : SkillUiTokens.Ready;
@@ -13682,11 +13957,46 @@ namespace HeroLog.Prototype
             }
 
             petGachaRecoveryText.text = recovered
-                ? "중단된 소환 결과를 복구했어요."
-                : string.Empty;
+                ? "중단된 소환 결과를 복구했어요. · 동일 결과 1회"
+                : "결과 순서 저장 · 중단 시 동일 결과 1회 복구";
             petGachaResultText.text =
                 $"새 펫 {newCount} · 중복 {duplicateCount} · " +
                 $"동행의 정수 +{essence}";
+            petGachaRevealTimeline.Begin(result.PetIds.Length);
+            bool reduceMotion =
+                deviceSettings != null &&
+                deviceSettings.reduceMotion;
+            if (reduceMotion)
+            {
+                petGachaRevealTimeline.Advance(10f);
+            }
+            for (int index = 0;
+                 index < petGachaResultCardViews.Length;
+                 index++)
+            {
+                PetGachaResultCardView view =
+                    petGachaResultCardViews[index];
+                if (view == null)
+                {
+                    continue;
+                }
+
+                view.RareOrHigher =
+                    index < result.PetIds.Length &&
+                    PetGachaGrowthConfig.ParseRarity(
+                        petConfig.GetPet(result.PetIds[index]).rarity) >=
+                    PetRarity.Rare;
+                view.DefaultBorderDistance =
+                    view.Border.effectDistance;
+                view.AnimationGroup.alpha =
+                    reduceMotion ? 1f : 0f;
+                view.Root.localScale = Vector3.one *
+                    (reduceMotion ? 1f : 0.82f);
+            }
+            if (petGachaCloseButton != null)
+            {
+                petGachaCloseButton.interactable = reduceMotion;
+            }
             petGachaResultOverlay.gameObject.SetActive(true);
             petGachaResultOverlay.SetAsLastSibling();
         }
@@ -14811,6 +15121,7 @@ namespace HeroLog.Prototype
                 addShadow: false);
             Image cardImage = root.GetComponent<Image>();
             cardImage.raycastTarget = true;
+            root.gameObject.AddComponent<CanvasGroup>();
             Button button = root.gameObject.AddComponent<Button>();
             button.targetGraphic = cardImage;
             Shadow readyGlow = root.gameObject.AddComponent<Shadow>();
@@ -15276,6 +15587,7 @@ namespace HeroLog.Prototype
         {
             public PetGachaResultCardView(
                 RectTransform root,
+                CanvasGroup animationGroup,
                 Outline border,
                 Image summonImage,
                 TMP_Text orderText,
@@ -15283,6 +15595,7 @@ namespace HeroLog.Prototype
                 TMP_Text statusText)
             {
                 Root = root;
+                AnimationGroup = animationGroup;
                 Border = border;
                 SummonImage = summonImage;
                 OrderText = orderText;
@@ -15291,11 +15604,14 @@ namespace HeroLog.Prototype
             }
 
             public RectTransform Root { get; }
+            public CanvasGroup AnimationGroup { get; }
             public Outline Border { get; }
             public Image SummonImage { get; }
             public TMP_Text OrderText { get; }
             public TMP_Text NameText { get; }
             public TMP_Text StatusText { get; }
+            public bool RareOrHigher { get; set; }
+            public Vector2 DefaultBorderDistance { get; set; }
         }
 
         private sealed class PartyHpCardView
@@ -15360,6 +15676,10 @@ namespace HeroLog.Prototype
             public Shadow ReadyGlow { get; }
             public SkillReadyPulseTracker ReadyPulse { get; } =
                 new SkillReadyPulseTracker();
+            public SkillStateCrossfadeTracker Crossfade { get; } =
+                new SkillStateCrossfadeTracker();
+            public CanvasGroup CanvasGroup =>
+                Button.GetComponent<CanvasGroup>();
             public Image IconTile { get; }
             public Image Icon { get; }
             public TMP_Text PartyNumberText { get; }

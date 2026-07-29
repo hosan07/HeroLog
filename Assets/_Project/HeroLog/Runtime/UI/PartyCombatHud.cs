@@ -107,7 +107,8 @@ namespace HeroLog.UI
         public const float CardGap = 6f;
         public const float IconSize = 39f;
         public const float SlotNumberSize = 16f;
-        public const float ReadyGlowDuration = 0.35f;
+        public const float ReadyGlowDuration = 0.18f;
+        public const float StateCrossfadeDuration = 0.08f;
 
         public static float GetCooldownFill(
             float remainingSeconds,
@@ -158,6 +159,44 @@ namespace HeroLog.UI
             previousState = state;
             remainingGlowSeconds = 0f;
             TriggerCount = 0;
+        }
+    }
+
+    public sealed class SkillStateCrossfadeTracker
+    {
+        private SkillSlotVisualState previousState =
+            SkillSlotVisualState.Locked;
+        private float elapsed = PartySkillDock.StateCrossfadeDuration;
+
+        public float Alpha => PartySkillDock.StateCrossfadeDuration <= 0f
+            ? 1f
+            : Mathf.Clamp01(
+                elapsed / PartySkillDock.StateCrossfadeDuration);
+
+        public bool Update(
+            SkillSlotVisualState state,
+            float unscaledDeltaTime)
+        {
+            bool changed = state != previousState;
+            if (changed)
+            {
+                elapsed = 0f;
+                previousState = state;
+            }
+            else
+            {
+                elapsed = Mathf.Min(
+                    PartySkillDock.StateCrossfadeDuration,
+                    elapsed + Mathf.Max(0f, unscaledDeltaTime));
+            }
+
+            return changed;
+        }
+
+        public void Reset(SkillSlotVisualState state)
+        {
+            previousState = state;
+            elapsed = PartySkillDock.StateCrossfadeDuration;
         }
     }
 
