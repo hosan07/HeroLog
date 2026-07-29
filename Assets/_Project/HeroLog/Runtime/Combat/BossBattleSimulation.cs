@@ -174,5 +174,32 @@ namespace HeroLog.Combat
                 bossDefeated: false,
                 timedOut);
         }
+
+        public BossBattleStepResult ApplySkillDamage(int damage)
+        {
+            if (damage < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(damage));
+            }
+
+            if (!IsActive || damage == 0)
+            {
+                return default;
+            }
+
+            int applied = Math.Min(CurrentHealth, damage);
+            CurrentHealth -= applied;
+            bool defeated = CurrentHealth <= 0;
+            if (defeated)
+            {
+                Outcome = BossBattleOutcome.Victory;
+            }
+
+            return new BossBattleStepResult(
+                1,
+                applied,
+                defeated,
+                timedOut: false);
+        }
     }
 }

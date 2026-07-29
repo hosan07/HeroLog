@@ -407,7 +407,9 @@ namespace HeroLog.Tests.EditMode
                 out string error);
 
             Assert.That(migrated, Is.True, error);
-            Assert.That(result.schemaVersion, Is.EqualTo(4));
+            Assert.That(
+                result.schemaVersion,
+                Is.EqualTo(HeroLogSaveMigrator.CurrentSchemaVersion));
             Assert.That(result.progress.pets, Is.Not.Null);
             Assert.That(result.progress.pets.ownedPets, Is.Empty);
             Assert.That(result.progress.pets.equippedPetId, Is.Empty);

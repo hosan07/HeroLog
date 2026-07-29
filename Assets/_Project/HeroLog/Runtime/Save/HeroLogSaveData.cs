@@ -2,6 +2,7 @@ using System;
 using HeroLog.Acquisition;
 using HeroLog.Party;
 using HeroLog.Pets;
+using HeroLog.Skills;
 
 namespace HeroLog.Save
 {
@@ -34,6 +35,8 @@ namespace HeroLog.Save
             new EquipmentFlowSaveData();
         public DungeonSaveData dungeon = new DungeonSaveData();
         public PetSaveData pets = new PetSaveData();
+        public AdventurerSkillLoadoutSaveData skills =
+            new AdventurerSkillLoadoutSaveData();
         public string selectedGrowthClass = AdventurerClass.Archer.ToString();
         public string selectedEquipmentClass =
             AdventurerClass.Archer.ToString();

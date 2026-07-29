@@ -478,6 +478,73 @@ namespace HeroLog.Combat
             return true;
         }
 
+        public EquipmentDungeonBattleStepResult ApplySkillDamage(
+            int damage,
+            int maximumTargets)
+        {
+            if (damage < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(damage));
+            }
+
+            if (maximumTargets < 1)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(maximumTargets));
+            }
+
+            if (Outcome != EquipmentDungeonBattleOutcome.Active ||
+                damage == 0)
+            {
+                return default;
+            }
+
+            int defeated = 0;
+            for (int index = 0;
+                 index < maximumTargets &&
+                 Outcome == EquipmentDungeonBattleOutcome.Active;
+                 index++)
+            {
+                CurrentEnemyHealth = Math.Max(
+                    0,
+                    CurrentEnemyHealth - damage);
+                if (CurrentEnemyHealth > 0)
+                {
+                    break;
+                }
+
+                defeated++;
+                TotalEnemiesDefeated++;
+                EnemiesRemaining--;
+                if (EnemiesRemaining > 0)
+                {
+                    CurrentEnemyHealth = CurrentEnemyMaxHealth;
+                    continue;
+                }
+
+                if (WaveIndex >= config.waves.Length - 1)
+                {
+                    Outcome =
+                        EquipmentDungeonBattleOutcome.Cleared;
+                    break;
+                }
+
+                Outcome =
+                    EquipmentDungeonBattleOutcome.WaveTransition;
+                transitionRemainingSeconds =
+                    config.waveTransitionSeconds;
+            }
+
+            return new EquipmentDungeonBattleStepResult(
+                1,
+                defeated,
+                0,
+                0,
+                false,
+                Outcome == EquipmentDungeonBattleOutcome.Cleared,
+                timedOut: false);
+        }
+
         private void BeginWave()
         {
             EquipmentDungeonWaveConfig wave =

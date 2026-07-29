@@ -180,6 +180,65 @@ namespace HeroLog.Combat
                 respawnedMonsterMask);
         }
 
+        public ForwardBattleStepResult ApplySkillDamage(
+            int damage,
+            int maximumTargets)
+        {
+            if (damage < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(damage));
+            }
+
+            if (maximumTargets < 1)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(maximumTargets));
+            }
+
+            int attacks = 0;
+            int defeated = 0;
+            int lastTargetId = 0;
+            int lastHitId = 0;
+            int lastDefeatedId = 0;
+            bool stageAdvanced = false;
+            for (int index = 0;
+                 index < maximumTargets &&
+                 TryGetNearestMonster(out MonsterState target);
+                 index++)
+            {
+                attacks++;
+                lastTargetId = target.Id;
+                lastHitId = target.Id;
+                target.Health = Math.Max(0, target.Health - damage);
+                if (target.Health > 0)
+                {
+                    break;
+                }
+
+                target.BeginDefeat();
+                lastDefeatedId = target.Id;
+                defeated++;
+                TotalKills++;
+                KillsInStage++;
+                if (KillsInStage >= config.KillsPerStage)
+                {
+                    Stage++;
+                    KillsInStage = 0;
+                    stageAdvanced = true;
+                }
+            }
+
+            return new ForwardBattleStepResult(
+                attacks,
+                defeated,
+                stageAdvanced,
+                lastTargetId,
+                lastHitId,
+                lastDefeatedId,
+                0,
+                0);
+        }
+
         private static void MoveMonster(
             MonsterState monster,
             float deltaTimeSeconds)

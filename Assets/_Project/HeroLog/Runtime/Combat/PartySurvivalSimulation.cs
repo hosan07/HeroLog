@@ -240,6 +240,21 @@ namespace HeroLog.Combat
             int stage,
             bool canMonsterAttack)
         {
+            return Advance(
+                deltaTimeSeconds,
+                stage,
+                canMonsterAttack,
+                null,
+                null);
+        }
+
+        public PartySurvivalStepResult Advance(
+            float deltaTimeSeconds,
+            int stage,
+            bool canMonsterAttack,
+            AdventurerClass? forcedTarget,
+            Func<AdventurerClass, float> damageMultiplier)
+        {
             if (deltaTimeSeconds < 0f)
             {
                 throw new ArgumentOutOfRangeException(
@@ -255,13 +270,30 @@ namespace HeroLog.Combat
             return AdvanceWithDamage(
                 deltaTimeSeconds,
                 attackDamage,
-                canMonsterAttack);
+                canMonsterAttack,
+                forcedTarget,
+                damageMultiplier);
         }
 
         public PartySurvivalStepResult AdvanceWithDamage(
             float deltaTimeSeconds,
             int attackDamage,
             bool canMonsterAttack)
+        {
+            return AdvanceWithDamage(
+                deltaTimeSeconds,
+                attackDamage,
+                canMonsterAttack,
+                null,
+                null);
+        }
+
+        public PartySurvivalStepResult AdvanceWithDamage(
+            float deltaTimeSeconds,
+            int attackDamage,
+            bool canMonsterAttack,
+            AdventurerClass? forcedTarget,
+            Func<AdventurerClass, float> damageMultiplier)
         {
             if (deltaTimeSeconds < 0f)
             {
@@ -296,12 +328,29 @@ namespace HeroLog.Combat
             attackElapsedSeconds -=
                 scheduledAttacks *
                 config.MonsterAttackIntervalSeconds;
-            return ApplyAttacks(scheduledAttacks, attackDamage);
+            return ApplyAttacks(
+                scheduledAttacks,
+                attackDamage,
+                forcedTarget,
+                damageMultiplier);
         }
 
         public PartySurvivalStepResult ApplyAttacks(
             int attackCount,
             int attackDamage)
+        {
+            return ApplyAttacks(
+                attackCount,
+                attackDamage,
+                null,
+                null);
+        }
+
+        public PartySurvivalStepResult ApplyAttacks(
+            int attackCount,
+            int attackDamage,
+            AdventurerClass? forcedTarget,
+            Func<AdventurerClass, float> damageMultiplier)
         {
             if (attackCount < 0)
             {
@@ -329,7 +378,7 @@ namespace HeroLog.Combat
 
             for (int index = 0; index < attackCount; index++)
             {
-                MemberState target = SelectTarget();
+                MemberState target = SelectTarget(forcedTarget);
                 if (target == null)
                 {
                     break;
@@ -338,7 +387,14 @@ namespace HeroLog.Combat
                 performedAttacks++;
                 hasTarget = true;
                 lastTarget = target.Class;
-                lastDamage = target.TakeDamage(attackDamage);
+                float multiplier = damageMultiplier?.Invoke(
+                    target.Class) ?? 1f;
+                int modifiedDamage = Math.Max(
+                    1,
+                    (int)Math.Round(
+                        attackDamage * Math.Max(0f, multiplier),
+                        MidpointRounding.AwayFromZero));
+                lastDamage = target.TakeDamage(modifiedDamage);
                 if (!target.IsAlive)
                 {
                     adventurerDefeated = true;
@@ -373,8 +429,18 @@ namespace HeroLog.Combat
             partyDefeatReported = false;
         }
 
-        private MemberState SelectTarget()
+        private MemberState SelectTarget(
+            AdventurerClass? forcedTarget)
         {
+            if (forcedTarget.HasValue &&
+                members.TryGetValue(
+                    forcedTarget.Value,
+                    out MemberState forced) &&
+                forced.IsAlive)
+            {
+                return forced;
+            }
+
             return members.Values
                 .Where(member => member.IsAlive)
                 .OrderBy(member =>

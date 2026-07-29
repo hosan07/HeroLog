@@ -4,7 +4,7 @@ namespace HeroLog.Save
 {
     public sealed class HeroLogSaveMigrator
     {
-        public const int CurrentSchemaVersion = 4;
+        public const int CurrentSchemaVersion = 5;
 
         public bool TryMigrate(
             HeroLogSaveData data,
@@ -39,6 +39,9 @@ namespace HeroLog.Save
                         break;
                     case 3:
                         MigrateV3ToV4(migrated);
+                        break;
+                    case 4:
+                        MigrateV4ToV5(migrated);
                         break;
                     default:
                         error =
@@ -150,6 +153,17 @@ namespace HeroLog.Save
             pets.lastResultCode ??= string.Empty;
             pets.recentGachaTransactionIds ??= Array.Empty<string>();
             data.schemaVersion = 4;
+        }
+
+        private static void MigrateV4ToV5(HeroLogSaveData data)
+        {
+            data.progress ??= new HeroLogProgressData();
+            data.progress.skills ??=
+                new HeroLog.Skills.AdventurerSkillLoadoutSaveData();
+            data.progress.skills.adventurerSkillLoadouts ??=
+                Array.Empty<
+                    HeroLog.Skills.AdventurerSkillLoadoutSaveRecord>();
+            data.schemaVersion = 5;
         }
     }
 }

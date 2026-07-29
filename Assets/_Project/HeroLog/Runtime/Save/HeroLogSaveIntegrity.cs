@@ -5,6 +5,7 @@ using System.Text;
 using HeroLog.Acquisition;
 using HeroLog.Party;
 using HeroLog.Pets;
+using HeroLog.Skills;
 using UnityEngine;
 
 namespace HeroLog.Save
@@ -90,7 +91,8 @@ namespace HeroLog.Save
             if (!ValidateParty(progress.party, out error) ||
                 !ValidateEquipment(progress.equipmentFlow, out error) ||
                 !ValidateDungeon(progress.dungeon, out error) ||
-                !ValidatePets(progress.pets, out error))
+                !ValidatePets(progress.pets, out error) ||
+                !ValidateSkills(progress.skills, out error))
             {
                 return false;
             }
@@ -281,6 +283,81 @@ namespace HeroLog.Save
             {
                 error = "대표 펫이 보유 목록에 없습니다.";
                 return false;
+            }
+
+            error = string.Empty;
+            return true;
+        }
+
+        private static bool ValidateSkills(
+            AdventurerSkillLoadoutSaveData skills,
+            out string error)
+        {
+            if (skills == null ||
+                skills.adventurerSkillLoadouts == null)
+            {
+                error = "대표 전투 스킬 저장 데이터가 없습니다.";
+                return false;
+            }
+
+            HashSet<string> heroes =
+                new HashSet<string>(StringComparer.Ordinal);
+            for (int index = 0;
+                 index < skills.adventurerSkillLoadouts.Length;
+                 index++)
+            {
+                AdventurerSkillLoadoutSaveRecord record =
+                    skills.adventurerSkillLoadouts[index];
+                if (record == null ||
+                    string.IsNullOrWhiteSpace(record.heroId) ||
+                    !heroes.Add(record.heroId) ||
+                    record.unlockedSkillIds == null ||
+                    record.skillLevels == null ||
+                    !Enum.TryParse(
+                        record.heroId,
+                        ignoreCase: false,
+                        out AdventurerClass heroClass) ||
+                    !Enum.IsDefined(
+                        typeof(AdventurerClass),
+                        heroClass))
+                {
+                    error = "대표 전투 스킬 모험가 상태가 올바르지 않습니다.";
+                    return false;
+                }
+
+                HashSet<string> unlocked =
+                    new HashSet<string>(StringComparer.Ordinal);
+                for (int skillIndex = 0;
+                     skillIndex < record.unlockedSkillIds.Length;
+                     skillIndex++)
+                {
+                    string skillId =
+                        record.unlockedSkillIds[skillIndex];
+                    if (string.IsNullOrWhiteSpace(skillId) ||
+                        !unlocked.Add(skillId))
+                    {
+                        error = "대표 전투 스킬 해금 목록이 올바르지 않습니다.";
+                        return false;
+                    }
+                }
+
+                HashSet<string> levels =
+                    new HashSet<string>(StringComparer.Ordinal);
+                for (int skillIndex = 0;
+                     skillIndex < record.skillLevels.Length;
+                     skillIndex++)
+                {
+                    SkillLevelSaveRecord level =
+                        record.skillLevels[skillIndex];
+                    if (level == null ||
+                        string.IsNullOrWhiteSpace(level.skillId) ||
+                        !levels.Add(level.skillId) ||
+                        level.level < 1)
+                    {
+                        error = "대표 전투 스킬 레벨이 올바르지 않습니다.";
+                        return false;
+                    }
+                }
             }
 
             error = string.Empty;

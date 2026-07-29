@@ -4,6 +4,7 @@ using HeroLog.Combat;
 using HeroLog.Party;
 using HeroLog.Pets;
 using HeroLog.Save;
+using HeroLog.Skills;
 using HeroLog.UI;
 using TMPro;
 using UnityEngine;
@@ -118,6 +119,7 @@ namespace HeroLog.Prototype
         private PartySurvivalSimulation partySurvival;
         private EquipmentDungeonBattleConfig dungeonBattleConfig;
         private EquipmentDungeonBattleSimulation dungeonBattle;
+        private AdventurerSkillLoadoutService skillLoadouts;
         private EquipmentDungeonRunPolicy dungeonRunPolicy;
         private PartySurvivalSimulation dungeonPartySurvival;
         private AdventurerParty party;
@@ -297,6 +299,25 @@ namespace HeroLog.Prototype
         private readonly TMP_Text[] equipmentInventoryTexts = new TMP_Text[3];
         private readonly Button[] dungeonSlotButtons = new Button[9];
         private readonly Button[] petSelectionButtons = new Button[8];
+        private readonly Button[] battleSkillButtons = new Button[4];
+        private readonly TMP_Text[] battleSkillTexts = new TMP_Text[4];
+        private readonly Button[] dungeonSkillButtons = new Button[4];
+        private readonly TMP_Text[] dungeonSkillTexts = new TMP_Text[4];
+        private readonly Button[] growthSkillButtons = new Button[3];
+        private RectTransform skillInfoOverlay;
+        private TMP_Text skillInfoTitleText;
+        private TMP_Text skillInfoDescriptionText;
+        private Button skillManageButton;
+        private TMP_Text skillManageButtonText;
+        private RectTransform growthSkillRoot;
+        private Button growthStatsTabButton;
+        private Button growthSkillsTabButton;
+        private TMP_Text growthSkillEquippedText;
+        private TMP_Text growthSkillCompareText;
+        private TMP_Text growthSkillStatusText;
+        private bool isGrowthSkillSubtab;
+        private AdventurerClass selectedSkillInfoClass;
+        private SkillBattleContext selectedSkillInfoContext;
         private readonly GameObject[] adventurerGrowthObjects =
             new GameObject[10];
 
@@ -329,6 +350,11 @@ namespace HeroLog.Prototype
             {
                 party.RestorePartyState(activeSave.progress.party);
             }
+            skillLoadouts = new AdventurerSkillLoadoutService(
+                AdventurerSkillConfig.Load());
+            skillLoadouts.Restore(
+                activeSave.progress.skills,
+                party);
 
             equipmentFlow = new EquipmentAcquisitionService(
                 party,
@@ -536,7 +562,29 @@ namespace HeroLog.Prototype
                 return;
             }
 
+            AdvanceRepresentativeSkills(
+                Time.deltaTime,
+                SkillBattleContext.MainWave,
+                partySurvival,
+                simulation.HasCurrentTarget);
             ForwardBattleStepResult result = simulation.Advance(Time.deltaTime);
+            HandleForwardBattleStep(result);
+            PartySurvivalStepResult survivalResult =
+                partySurvival.Advance(
+                    Time.deltaTime *
+                        skillLoadouts.GetEnemyAttackTimeMultiplier(),
+                    simulation.Stage,
+                    simulation.HasMonsterInAttackRange,
+                    skillLoadouts.GetForcedTarget(),
+                    skillLoadouts.GetIncomingDamageMultiplier);
+            HandlePartySurvivalResult(survivalResult);
+
+            FinishBattleFrame(Time.deltaTime);
+        }
+
+        private void HandleForwardBattleStep(
+            ForwardBattleStepResult result)
+        {
             if (result.AttackCount > 0)
             {
                 attackPulse = 1f;
@@ -598,15 +646,6 @@ namespace HeroLog.Prototype
             {
                 statusText.text = T(HeroLogTextKey.NewMonster);
             }
-
-            PartySurvivalStepResult survivalResult =
-                partySurvival.Advance(
-                    Time.deltaTime,
-                    simulation.Stage,
-                    simulation.HasMonsterInAttackRange);
-            HandlePartySurvivalResult(survivalResult);
-
-            FinishBattleFrame(Time.deltaTime);
         }
 
         private void FinishBattleFrame(float deltaTime)
@@ -651,6 +690,7 @@ namespace HeroLog.Prototype
             }
 
             bossBattle.Start();
+            skillLoadouts.ResetRuntime();
             projectileProgress = 1f;
             arrowImage.enabled = false;
             statusText.text = T(HeroLogTextKey.BossIntro);
@@ -658,6 +698,15 @@ namespace HeroLog.Prototype
 
         private void AdvanceBossBattle(float deltaTime)
         {
+            if (AdvanceRepresentativeSkills(
+                    deltaTime,
+                    SkillBattleContext.Boss,
+                    partySurvival,
+                    bossBattle.IsActive))
+            {
+                return;
+            }
+
             BossBattleStepResult bossResult = bossBattle.Advance(
                 deltaTime,
                 GetAlivePartyDamage());
@@ -688,9 +737,12 @@ namespace HeroLog.Prototype
 
             PartySurvivalStepResult survivalResult =
                 partySurvival.AdvanceWithDamage(
-                    deltaTime,
+                    deltaTime *
+                        skillLoadouts.GetEnemyAttackTimeMultiplier(),
                     bossBattle.BossAttackDamage,
-                    canMonsterAttack: true);
+                    canMonsterAttack: true,
+                    skillLoadouts.GetForcedTarget(),
+                    skillLoadouts.GetIncomingDamageMultiplier);
             if (survivalResult.AttackCount > 0)
             {
                 bossAttackPulse = 1f;
@@ -722,6 +774,7 @@ namespace HeroLog.Prototype
                 bossBattle.StageNumber);
             equipmentFlow.LastSafeStageId = bossBattle.StageId;
             partySurvival.RestoreFullHealth();
+            skillLoadouts.ResetRuntime();
             RefreshActivePartyDamage();
             isBossVictoryTransition = true;
             bossVictoryTimeRemaining = 0.9f;
@@ -788,12 +841,93 @@ namespace HeroLog.Prototype
                     deployedClasses[index];
                 if (partySurvival.IsAlive(adventurerClass))
                 {
-                    totalDamage +=
+                    int attack =
                         party.GetSnapshot(adventurerClass).AttackDamage;
+                    totalDamage += Mathf.RoundToInt(
+                        attack *
+                        skillLoadouts.GetOutgoingDamageMultiplier(
+                            adventurerClass,
+                            SkillBattleContext.Boss));
                 }
             }
 
             return Mathf.Max(0, totalDamage);
+        }
+
+        private bool AdvanceRepresentativeSkills(
+            float deltaTime,
+            SkillBattleContext context,
+            PartySurvivalSimulation survival,
+            bool hasTarget)
+        {
+            if (skillLoadouts == null || survival == null)
+            {
+                return false;
+            }
+
+            SkillActivation[] activations = skillLoadouts.Advance(
+                deltaTime,
+                context,
+                party,
+                survival.IsAlive,
+                hero => survival.GetSnapshot(hero).HealthRatio,
+                hasTarget);
+            for (int index = 0; index < activations.Length; index++)
+            {
+                SkillActivation activation = activations[index];
+                AdventurerSkillDefinition skill =
+                    activation.Skill;
+                statusText.text =
+                    F(
+                        HeroLogTextKey.SkillAutoActivated,
+                        GetClassDisplayName(
+                            activation.AdventurerClass),
+                        skill.koreanName);
+                if (skill.EffectType !=
+                    AdventurerSkillEffectType.AreaDamage)
+                {
+                    continue;
+                }
+
+                int damage = Mathf.Max(
+                    1,
+                    Mathf.RoundToInt(
+                        party.GetSnapshot(
+                            activation.AdventurerClass).AttackDamage *
+                        skill.damageMultiplier));
+                if (context == SkillBattleContext.MainWave)
+                {
+                    HandleForwardBattleStep(
+                        simulation.ApplySkillDamage(
+                            damage,
+                            skill.maximumTargets));
+                }
+                else if (context == SkillBattleContext.Boss)
+                {
+                    BossBattleStepResult result =
+                        bossBattle.ApplySkillDamage(damage);
+                    if (result.BossDefeated)
+                    {
+                        HandleBossVictory();
+                        return true;
+                    }
+                }
+                else
+                {
+                    EquipmentDungeonBattleStepResult result =
+                        dungeonBattle.ApplySkillDamage(
+                            damage,
+                            skill.maximumTargets);
+                    if (result.Cleared)
+                    {
+                        CompleteEquipmentDungeon(
+                            EquipmentDungeonRunPolicy.ClearResult);
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         private void HandlePartySurvivalResult(
@@ -869,6 +1003,7 @@ namespace HeroLog.Prototype
             }
 
             partySurvival.RestoreFullHealth();
+            skillLoadouts.ResetRuntime();
             RefreshActivePartyDamage();
             isReturningToSafeStage = false;
             statusText.text = T(HeroLogTextKey.PartyRecovered);
@@ -1354,6 +1489,10 @@ namespace HeroLog.Prototype
             RefreshPetInterface();
             RefreshEquipmentInterface();
             RefreshNavigation();
+            RefreshSkillBar(
+                battleSkillButtons,
+                battleSkillTexts,
+                partySurvival);
 
             if (isBossPresentation)
             {
@@ -1378,6 +1517,70 @@ namespace HeroLog.Prototype
             monsterHealthText.text =
                 $"오른쪽 적  {target.Health}/{target.MaxHealth}";
             monsterHealthFill.fillAmount = target.HealthRatio;
+        }
+
+        private void RefreshSkillBar(
+            Button[] buttons,
+            TMP_Text[] labels,
+            PartySurvivalSimulation survival)
+        {
+            if (buttons == null || labels == null ||
+                skillLoadouts == null)
+            {
+                return;
+            }
+
+            SkillBarSlotSnapshot[] slots = skillLoadouts.GetSkillBar(
+                party,
+                hero => survival != null && survival.IsAlive(hero));
+            for (int index = 0;
+                 index < buttons.Length && index < slots.Length;
+                 index++)
+            {
+                SkillBarSlotSnapshot slot = slots[index];
+                Button button = buttons[index];
+                TMP_Text label = labels[index];
+                if (button == null || label == null)
+                {
+                    continue;
+                }
+
+                string className =
+                    GetClassDisplayName(slot.AdventurerClass);
+                if (!slot.IsJoined || slot.Skill == null)
+                {
+                    label.text = $"잠금\n{className}\n합류 전";
+                    button.targetGraphic.color =
+                        new Color32(226, 229, 222, 255);
+                    continue;
+                }
+
+                label.text = slot.State switch
+                {
+                    SkillSlotVisualState.Ready =>
+                        $"{slot.Skill.koreanName}\nLv.{slot.SkillLevel}",
+                    SkillSlotVisualState.Cooldown =>
+                        $"{slot.Skill.koreanName}\n" +
+                        $"{Mathf.CeilToInt(slot.CooldownRemaining)}",
+                    SkillSlotVisualState.Incapacitated =>
+                        $"{slot.Skill.koreanName}\n전투불능",
+                    _ => $"{slot.Skill.koreanName}\n잠김"
+                };
+                button.targetGraphic.color = slot.State switch
+                {
+                    SkillSlotVisualState.Ready =>
+                        new Color32(174, 233, 186, 255),
+                    SkillSlotVisualState.Cooldown =>
+                        new Color32(72, 86, 96, 235),
+                    SkillSlotVisualState.Incapacitated =>
+                        HeroLogUiTheme.Disabled,
+                    _ => HeroLogUiTheme.SurfaceSubtle
+                };
+                label.color =
+                    slot.State == SkillSlotVisualState.Cooldown
+                        ? Color.white
+                        : Navy;
+            }
         }
 
         private void RefreshPartyHealthInterface()
@@ -1457,6 +1660,7 @@ namespace HeroLog.Prototype
             BuildEquipmentForgeOverlay(safeArea);
             BuildDungeonPanel(safeArea);
             BuildDungeonBattlePanel(safeArea);
+            BuildSkillInterfaces(safeArea);
             BuildBottomNavigation(safeArea);
             BuildOfflinePanel(safeArea);
             BuildSaveStatusInterface(safeArea);
@@ -2237,6 +2441,7 @@ namespace HeroLog.Prototype
                 equipmentFlow = flow,
                 dungeon = dungeonState,
                 pets = petCollection.Capture(),
+                skills = skillLoadouts.Capture(),
                 selectedGrowthClass = selectedGrowthClass.ToString(),
                 selectedEquipmentClass =
                     selectedEquipmentClass.ToString(),
@@ -3843,6 +4048,224 @@ namespace HeroLog.Prototype
             dungeonBattlePanel.gameObject.SetActive(false);
         }
 
+        private void BuildSkillInterfaces(RectTransform safeArea)
+        {
+            for (int index = 0; index < battleSkillButtons.Length; index++)
+            {
+                int slotIndex = index;
+                float left = 0.02f + index * 0.245f;
+                battleSkillButtons[index] = CreateButton(
+                    $"BattleSkill{index + 1}",
+                    battlefieldRoot,
+                    "합류 전",
+                    HeroLogUiTheme.SurfaceSubtle,
+                    Navy,
+                    new Vector2(left, 0.58f),
+                    new Vector2(left + 0.225f, 0.68f),
+                    Vector2.zero,
+                    Vector2.zero);
+                battleSkillTexts[index] = battleSkillButtons[index]
+                    .GetComponentInChildren<TMP_Text>();
+                battleSkillButtons[index].onClick.AddListener(
+                    () => OpenSkillInfo(
+                        slotIndex,
+                        SkillBattleContext.MainWave));
+            }
+
+            RectTransform dungeonSkillBar = CreateImage(
+                "DungeonSkillBar",
+                dungeonBattlePanel,
+                new Color(0f, 0f, 0f, 0f),
+                new Vector2(0.08f, 0.28f),
+                new Vector2(0.92f, 0.36f),
+                Vector2.zero,
+                Vector2.zero);
+            for (int index = 0; index < dungeonSkillButtons.Length; index++)
+            {
+                int slotIndex = index;
+                float left = index * 0.25f;
+                dungeonSkillButtons[index] = CreateButton(
+                    $"DungeonSkill{index + 1}",
+                    dungeonSkillBar,
+                    "합류 전",
+                    HeroLogUiTheme.SurfaceSubtle,
+                    Navy,
+                    new Vector2(left + 0.01f, 0f),
+                    new Vector2(left + 0.24f, 1f),
+                    Vector2.zero,
+                    Vector2.zero);
+                dungeonSkillTexts[index] = dungeonSkillButtons[index]
+                    .GetComponentInChildren<TMP_Text>();
+                dungeonSkillButtons[index].onClick.AddListener(
+                    () => OpenSkillInfo(
+                        slotIndex,
+                        SkillBattleContext.EquipmentDungeon));
+            }
+
+            skillInfoOverlay = CreateImage(
+                "SkillInfoOverlay",
+                safeArea,
+                new Color32(18, 35, 48, 238),
+                new Vector2(0.04f, 0.15f),
+                new Vector2(0.96f, 0.82f),
+                Vector2.zero,
+                Vector2.zero);
+            skillInfoOverlay.GetComponent<Image>().raycastTarget = true;
+            RectTransform card = CreateImage(
+                "SkillInfoCard",
+                skillInfoOverlay,
+                Cream,
+                new Vector2(0.07f, 0.19f),
+                new Vector2(0.93f, 0.81f),
+                Vector2.zero,
+                Vector2.zero);
+            skillInfoTitleText = CreateText(
+                "SkillInfoTitle",
+                card,
+                "파티 1번\n모험가 · 직업\n장착 전투 스킬",
+                HeroLogUiTheme.TitleSize,
+                Navy,
+                TextAnchor.UpperLeft,
+                new Vector2(0.07f, 0.64f),
+                new Vector2(0.93f, 0.92f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            skillInfoDescriptionText = CreateText(
+                "SkillInfoDescription",
+                card,
+                string.Empty,
+                HeroLogUiTheme.BodySize,
+                HeroLogUiTheme.Secondary,
+                TextAnchor.UpperLeft,
+                new Vector2(0.07f, 0.27f),
+                new Vector2(0.93f, 0.63f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Normal);
+            skillManageButton = CreateButton(
+                "SkillManage",
+                card,
+                "스킬 관리",
+                Gold,
+                Navy,
+                new Vector2(0.07f, 0.09f),
+                new Vector2(0.62f, 0.23f),
+                Vector2.zero,
+                Vector2.zero);
+            skillManageButtonText =
+                skillManageButton.GetComponentInChildren<TMP_Text>();
+            skillManageButton.onClick.AddListener(
+                OpenSelectedSkillManagement);
+            Button close = CreateButton(
+                "SkillInfoClose",
+                card,
+                "닫기",
+                HeroLogUiTheme.SurfaceSubtle,
+                Navy,
+                new Vector2(0.66f, 0.09f),
+                new Vector2(0.93f, 0.23f),
+                Vector2.zero,
+                Vector2.zero);
+            close.onClick.AddListener(
+                () => skillInfoOverlay.gameObject.SetActive(false));
+            skillInfoOverlay.gameObject.SetActive(false);
+        }
+
+        private void OpenSkillInfo(
+            int slotIndex,
+            SkillBattleContext context)
+        {
+            PartySurvivalSimulation survival =
+                context == SkillBattleContext.EquipmentDungeon
+                    ? dungeonPartySurvival
+                    : partySurvival;
+            SkillBarSlotSnapshot[] slots = skillLoadouts.GetSkillBar(
+                party,
+                hero => survival != null && survival.IsAlive(hero));
+            if (slotIndex < 0 || slotIndex >= slots.Length)
+            {
+                return;
+            }
+
+            SkillBarSlotSnapshot slot = slots[slotIndex];
+            selectedSkillInfoClass = slot.AdventurerClass;
+            selectedSkillInfoContext =
+                context == SkillBattleContext.MainWave &&
+                simulation.Stage == bossBattle.StageNumber
+                    ? SkillBattleContext.Boss
+                    : context;
+            string className =
+                GetClassDisplayName(slot.AdventurerClass);
+            if (!slot.IsJoined || slot.Skill == null)
+            {
+                skillInfoTitleText.text =
+                    $"파티 {slot.PartySlot}번\n" +
+                    $"{className} · 미합류\n장착 전투 스킬";
+                skillInfoDescriptionText.text =
+                    "잠금 아이콘  ·  합류 전\n" +
+                    "모험가가 합류하면 대표 전투 스킬을 장착할 수 있습니다.";
+                skillManageButton.interactable = false;
+                skillManageButton.targetGraphic.color =
+                    HeroLogUiTheme.Disabled;
+                skillManageButtonText.text = "합류 필요";
+            }
+            else
+            {
+                string state = slot.State switch
+                {
+                    SkillSlotVisualState.Ready => "사용 가능",
+                    SkillSlotVisualState.Cooldown =>
+                        $"재사용 대기 {Mathf.CeilToInt(slot.CooldownRemaining)}초",
+                    SkillSlotVisualState.Incapacitated => "전투불능",
+                    _ => "잠김"
+                };
+                skillInfoTitleText.text =
+                    $"파티 {slot.PartySlot}번\n" +
+                    $"{className} · {className}\n장착 전투 스킬";
+                skillInfoDescriptionText.text =
+                    $"{slot.Skill.koreanName} · Lv.{slot.SkillLevel}\n" +
+                    $"{slot.Skill.effectDescription}\n" +
+                    $"대상/조건: {slot.Skill.targetDescription}\n" +
+                    $"쿨타임: {slot.Skill.cooldownSeconds:0.#}초\n" +
+                    $"현재 상태: {state}";
+                bool canManage =
+                    selectedSkillInfoContext ==
+                    SkillBattleContext.MainWave;
+                skillManageButton.interactable = canManage;
+                skillManageButton.targetGraphic.color =
+                    canManage ? Gold : HeroLogUiTheme.Disabled;
+                skillManageButtonText.text = canManage
+                    ? "스킬 관리"
+                    : "현재 전투가 끝난 후 변경";
+                if (!canManage)
+                {
+                    skillInfoDescriptionText.text +=
+                        "\n" + T(HeroLogTextKey.SkillChangeBlocked);
+                }
+            }
+
+            skillInfoOverlay.SetAsLastSibling();
+            skillInfoOverlay.gameObject.SetActive(true);
+        }
+
+        private void OpenSelectedSkillManagement()
+        {
+            if (selectedSkillInfoContext !=
+                SkillBattleContext.MainWave)
+            {
+                return;
+            }
+
+            skillInfoOverlay.gameObject.SetActive(false);
+            selectedGrowthClass = selectedSkillInfoClass;
+            isPetGrowthTab = false;
+            isGrowthSkillSubtab = true;
+            ShowGrowthView();
+            SelectGrowthTab(false);
+            SelectGrowthSkillSubtab(true);
+        }
+
         private void ShowDungeonView()
         {
             if (equipmentForgeOverlay != null)
@@ -3931,6 +4354,7 @@ namespace HeroLog.Prototype
                     PartySurvivalConfigData.Load(),
                     GetDeployedAdventurerSnapshots());
             dungeonBattle.Start(entry.Tier);
+            skillLoadouts.ResetRuntime();
             dungeonBattleResultText.text =
                 T(HeroLogTextKey.DungeonEntryConsume);
             dungeonBattleReturnButton.gameObject.SetActive(false);
@@ -4016,6 +4440,16 @@ namespace HeroLog.Prototype
 
         private void AdvanceEquipmentDungeonBattle(float deltaTime)
         {
+            if (AdvanceRepresentativeSkills(
+                    deltaTime,
+                    SkillBattleContext.EquipmentDungeon,
+                    dungeonPartySurvival,
+                    dungeonBattle.Outcome ==
+                        EquipmentDungeonBattleOutcome.Active))
+            {
+                return;
+            }
+
             EquipmentDungeonBattleStepResult step =
                 dungeonBattle.Advance(
                     deltaTime,
@@ -4036,7 +4470,9 @@ namespace HeroLog.Prototype
             {
                 survival = dungeonPartySurvival.ApplyAttacks(
                     step.MonsterAttackCount,
-                    step.MonsterAttackDamage);
+                    step.MonsterAttackDamage,
+                    skillLoadouts.GetForcedTarget(),
+                    skillLoadouts.GetIncomingDamageMultiplier);
             }
 
             if (survival.PartyDefeated)
@@ -4245,6 +4681,10 @@ namespace HeroLog.Prototype
             }
 
             dungeonBattlePartyText.text = partyHealth;
+            RefreshSkillBar(
+                dungeonSkillButtons,
+                dungeonSkillTexts,
+                dungeonPartySurvival);
         }
 
         private void ReturnToDungeonSelection()
@@ -4553,6 +4993,10 @@ namespace HeroLog.Prototype
             {
                 saveStatusPanel.gameObject.SetActive(false);
             }
+            if (offlinePanel != null)
+            {
+                offlinePanel.gameObject.SetActive(false);
+            }
             highestClearedStage = Mathf.Max(
                 highestClearedStage,
                 5);
@@ -4599,6 +5043,52 @@ namespace HeroLog.Prototype
                     90),
                 recovered: false);
             return "petGachaResult=10, essence=90";
+        }
+
+        public string ShowSkillBarPreviewForCapture()
+        {
+            if (saveStatusPanel != null)
+            {
+                saveStatusPanel.gameObject.SetActive(false);
+            }
+            ShowAdventureView();
+            skillLoadouts.ResetRuntime();
+            RefreshSkillBar(
+                battleSkillButtons,
+                battleSkillTexts,
+                partySurvival);
+            return
+                $"skillBar=main, deployed={party.GetDeployedClasses().Length}";
+        }
+
+        public string ShowSkillInfoPreviewForCapture()
+        {
+            ShowSkillBarPreviewForCapture();
+            OpenSkillInfo(
+                0,
+                simulation.Stage == bossBattle.StageNumber
+                    ? SkillBattleContext.Boss
+                    : SkillBattleContext.MainWave);
+            return "skillInfo=party1";
+        }
+
+        public string ShowSkillGrowthPreviewForCapture()
+        {
+            if (skillInfoOverlay != null)
+            {
+                skillInfoOverlay.gameObject.SetActive(false);
+            }
+            if (offlinePanel != null)
+            {
+                offlinePanel.gameObject.SetActive(false);
+            }
+            ShowGrowthView();
+            SelectGrowthTab(false);
+            isGrowthSkillSubtab = true;
+            SelectGrowthSkillSubtab(true);
+            return
+                $"skillGrowth={selectedGrowthClass}," +
+                $"skills={skillLoadouts.GetSkills(selectedGrowthClass, party).Length}";
         }
 
         private void PrepareEquipmentForgePreview(
@@ -4672,6 +5162,7 @@ namespace HeroLog.Prototype
             simulation.RestoreStage(bossBattle.StageNumber);
             partySurvival.RestoreFullHealth();
             bossBattle.Start();
+            skillLoadouts.ResetRuntime();
             isReturningToSafeStage = false;
             isBossVictoryTransition = false;
             RefreshActivePartyDamage();
@@ -4851,6 +5342,31 @@ namespace HeroLog.Prototype
             warriorGrowthButton.onClick.AddListener(
                 () => SelectGrowthClass(AdventurerClass.Warrior));
 
+            growthStatsTabButton = CreateButton(
+                "GrowthStatsSubtab",
+                growthPanel,
+                "능력치",
+                Gold,
+                Navy,
+                new Vector2(0.04f, 0.50f),
+                new Vector2(0.49f, 0.57f),
+                Vector2.zero,
+                Vector2.zero);
+            growthSkillsTabButton = CreateButton(
+                "GrowthSkillsSubtab",
+                growthPanel,
+                "스킬",
+                HeroLogUiTheme.SurfaceSubtle,
+                Navy,
+                new Vector2(0.51f, 0.50f),
+                new Vector2(0.96f, 0.57f),
+                Vector2.zero,
+                Vector2.zero);
+            growthStatsTabButton.onClick.AddListener(
+                () => SelectGrowthSkillSubtab(false));
+            growthSkillsTabButton.onClick.AddListener(
+                () => SelectGrowthSkillSubtab(true));
+
             RectTransform heroCard = CreateImage(
                 "GrowthHeroCard",
                 growthPanel,
@@ -4983,10 +5499,211 @@ namespace HeroLog.Prototype
             adventurerGrowthObjects[9] =
                 growthLevelUpButton.gameObject;
 
+            BuildGrowthSkillPanel();
             BuildPetGrowthPanel();
             BuildPetGachaResultOverlay();
 
             growthPanel.gameObject.SetActive(false);
+        }
+
+        private void BuildGrowthSkillPanel()
+        {
+            growthSkillRoot = CreateImage(
+                "GrowthSkillRoot",
+                growthPanel,
+                new Color(0f, 0f, 0f, 0f),
+                new Vector2(0.04f, 0.01f),
+                new Vector2(0.96f, 0.49f),
+                Vector2.zero,
+                Vector2.zero);
+            growthSkillEquippedText = CreateText(
+                "EquippedSkill",
+                growthSkillRoot,
+                "장착 스킬",
+                HeroLogUiTheme.SubtitleSize,
+                Navy,
+                TextAnchor.MiddleLeft,
+                new Vector2(0f, 0.82f),
+                new Vector2(1f, 1f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+
+            for (int index = 0; index < growthSkillButtons.Length; index++)
+            {
+                int skillIndex = index;
+                float top = 0.80f - index * 0.20f;
+                growthSkillButtons[index] = CreateButton(
+                    $"GrowthSkill{index + 1}",
+                    growthSkillRoot,
+                    "스킬",
+                    HeroLogUiTheme.Surface,
+                    Navy,
+                    new Vector2(0f, top - 0.17f),
+                    new Vector2(1f, top),
+                    Vector2.zero,
+                    Vector2.zero);
+                growthSkillButtons[index].onClick.AddListener(
+                    () => SelectGrowthSkill(skillIndex));
+            }
+
+            growthSkillCompareText = CreateText(
+                "SkillCompare",
+                growthSkillRoot,
+                string.Empty,
+                HeroLogUiTheme.LabelSize,
+                HeroLogUiTheme.Secondary,
+                TextAnchor.MiddleLeft,
+                new Vector2(0f, 0.04f),
+                new Vector2(0.72f, 0.20f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Normal);
+            growthSkillStatusText = CreateText(
+                "SkillStatus",
+                growthSkillRoot,
+                "장착할 스킬을 선택하세요.",
+                HeroLogUiTheme.MicroSize,
+                Navy,
+                TextAnchor.MiddleRight,
+                new Vector2(0.72f, 0.04f),
+                new Vector2(1f, 0.20f),
+                Vector2.zero,
+                Vector2.zero,
+                FontStyle.Bold);
+            growthSkillRoot.gameObject.SetActive(false);
+        }
+
+        private void SelectGrowthSkillSubtab(bool skillTab)
+        {
+            isGrowthSkillSubtab = skillTab;
+            if (isPetGrowthTab)
+            {
+                return;
+            }
+
+            for (int index = 4;
+                 index < adventurerGrowthObjects.Length;
+                 index++)
+            {
+                if (adventurerGrowthObjects[index] != null)
+                {
+                    adventurerGrowthObjects[index].SetActive(!skillTab);
+                }
+            }
+
+            growthSkillRoot.gameObject.SetActive(skillTab);
+            growthStatsTabButton.targetGraphic.color =
+                skillTab ? HeroLogUiTheme.SurfaceSubtle : Gold;
+            growthSkillsTabButton.targetGraphic.color =
+                skillTab ? Gold : HeroLogUiTheme.SurfaceSubtle;
+            if (skillTab)
+            {
+                RefreshGrowthSkillPanel();
+            }
+        }
+
+        private void SelectGrowthSkill(int skillIndex)
+        {
+            AdventurerSkillSnapshot[] skills =
+                skillLoadouts.GetSkills(selectedGrowthClass, party);
+            if (skillIndex < 0 || skillIndex >= skills.Length)
+            {
+                return;
+            }
+
+            AdventurerSkillSnapshot selected = skills[skillIndex];
+            if (!selected.IsUnlocked)
+            {
+                growthSkillStatusText.text =
+                    $"Lv.{selected.Definition.unlockHeroLevel}에 해금됩니다.";
+                return;
+            }
+
+            if (selected.IsEquipped)
+            {
+                growthSkillCompareText.text = string.Empty;
+                growthSkillStatusText.text = "현재 장착 중인 스킬입니다.";
+                return;
+            }
+
+            AdventurerSkillDefinition equipped =
+                skillLoadouts.GetEquippedSkill(selectedGrowthClass);
+            growthSkillCompareText.text =
+                $"{equipped?.koreanName ?? "없음"} → " +
+                $"{selected.Definition.koreanName}\n" +
+                $"쿨타임 {equipped?.cooldownSeconds ?? 0:0.#}초 → " +
+                $"{selected.Definition.cooldownSeconds:0.#}초";
+            SkillBattleContext context =
+                simulation.Stage == bossBattle.StageNumber
+                    ? SkillBattleContext.Boss
+                    : SkillBattleContext.MainWave;
+            SkillEquipResult result = skillLoadouts.TryEquip(
+                selectedGrowthClass,
+                selected.Definition.skillId,
+                context,
+                party);
+            if (!result.Succeeded)
+            {
+                growthSkillStatusText.text =
+                    result.Status == SkillEquipStatus.ContextBlocked
+                        ? T(HeroLogTextKey.SkillChangeBlocked)
+                        : "스킬을 장착할 수 없습니다.";
+                return;
+            }
+
+            growthSkillStatusText.text =
+                $"{selected.Definition.koreanName} 장착 완료";
+            SaveEquipmentFlowState();
+            RefreshGrowthSkillPanel();
+            growthSkillCompareText.text = string.Empty;
+        }
+
+        private void RefreshGrowthSkillPanel()
+        {
+            if (growthSkillRoot == null ||
+                !growthSkillRoot.gameObject.activeSelf)
+            {
+                return;
+            }
+
+            AdventurerSkillSnapshot[] skills =
+                skillLoadouts.GetSkills(selectedGrowthClass, party);
+            AdventurerSkillDefinition equipped =
+                skillLoadouts.GetEquippedSkill(selectedGrowthClass);
+            growthSkillEquippedText.text =
+                $"장착 스킬 · {equipped?.koreanName ?? "없음"}";
+            for (int index = 0;
+                 index < growthSkillButtons.Length;
+                 index++)
+            {
+                Button button = growthSkillButtons[index];
+                if (index >= skills.Length)
+                {
+                    button.gameObject.SetActive(false);
+                    continue;
+                }
+
+                button.gameObject.SetActive(true);
+                AdventurerSkillSnapshot skill = skills[index];
+                TMP_Text label =
+                    button.GetComponentInChildren<TMP_Text>();
+                label.text =
+                    $"{skill.Definition.koreanName} · Lv.{skill.Level}\n" +
+                    $"{skill.Definition.role} · " +
+                    $"{skill.Definition.cooldownSeconds:0.#}초" +
+                    (skill.IsEquipped
+                        ? " · 장착 중"
+                        : skill.IsUnlocked
+                            ? " · 장착"
+                            : $" · Lv.{skill.Definition.unlockHeroLevel} 잠김");
+                button.interactable = skill.IsUnlocked;
+                button.targetGraphic.color = skill.IsEquipped
+                    ? Mint
+                    : skill.IsUnlocked
+                        ? HeroLogUiTheme.Surface
+                        : HeroLogUiTheme.Disabled;
+            }
         }
 
         private void BuildPetGrowthPanel()
@@ -5202,6 +5919,12 @@ namespace HeroLog.Prototype
 
             petGrowthRoot.gameObject.SetActive(petTab);
             growthRosterText.gameObject.SetActive(!petTab);
+            growthStatsTabButton.gameObject.SetActive(!petTab);
+            growthSkillsTabButton.gameObject.SetActive(!petTab);
+            if (petTab)
+            {
+                growthSkillRoot.gameObject.SetActive(false);
+            }
             adventurerGrowthTabButton.targetGraphic.color =
                 petTab ? HeroLogUiTheme.SurfaceSubtle : Gold;
             petGrowthTabButton.targetGraphic.color =
@@ -5213,6 +5936,7 @@ namespace HeroLog.Prototype
             else
             {
                 RefreshGrowthInterface();
+                SelectGrowthSkillSubtab(isGrowthSkillSubtab);
             }
         }
 
@@ -5757,6 +6481,7 @@ namespace HeroLog.Prototype
                 selected.Level >= AdventurerParty.MaximumLevel
                     ? T(HeroLogTextKey.MaximumLevel)
                     : F(HeroLogTextKey.Grow, selected.LevelUpCost);
+            RefreshGrowthSkillPanel();
         }
 
         private void RefreshGrowthClassButton(
